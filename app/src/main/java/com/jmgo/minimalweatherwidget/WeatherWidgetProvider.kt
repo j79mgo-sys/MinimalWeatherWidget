@@ -2,7 +2,6 @@ package com.jmgo.minimalweatherwidget
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -15,7 +14,6 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
-import android.os.SystemClock
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,26 +51,25 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
-        scheduleAutoRefresh(context)
+        try {
+            WeatherWidgetWorker.schedulePeriodicWork(context)
+        } catch (_: Exception) {}
     }
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        if (!hasAnyWidgets(context)) {
-            cancelAutoRefresh(context)
-        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH || intent.action == ACTION_AUTO_REFRESH) {
+        if (intent.action == ACTION_REFRESH) {
             context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                 .edit()
                 .putLong("last_fetch_time", 0L)
-                .apply()
+                .commit()
 
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
+            val ids = manager.getAppWidgetIds(ComponentName(context, LightWeatherWidgetProvider::class.java))
             onUpdate(context, manager, ids)
         }
     }
@@ -82,7 +79,9 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        scheduleAutoRefresh(context)
+        try {
+            WeatherWidgetWorker.schedulePeriodicWork(context)
+        } catch (_: Exception) {}
 
         val pendingResult = goAsync()
 
@@ -164,8 +163,15 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                         currentUv = prefs.getInt("cached_current_uv", 0)
                         updateTimeStr = prefs.getString("cached_widget_update_time", "--:--") ?: "--:--"
 
+                        val cachedDateStr = prefs.getString("cached_date", null)
+                        val baseDate = try {
+                            if (!cachedDateStr.isNullOrEmpty()) java.time.LocalDate.parse(cachedDateStr) else nowDate
+                        } catch (_: Exception) {
+                            nowDate
+                        }
+
                         for (i in 0 until 7) {
-                            val targetDate = nowDate.plusDays(i.toLong())
+                            val targetDate = baseDate.plusDays(i.toLong())
                             val expectedDayName = diasSemana[targetDate.dayOfWeek.value % 7]
                             val savedTemp = prefs.getString("c_temp_$i", "") ?: ""
                             val parts = savedTemp.split("/")
@@ -228,17 +234,10 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     } catch (e: Exception) {
                     }
 
-                    val darkIds = appWidgetManager.getAppWidgetIds(
-                        ComponentName(context, WeatherWidgetProvider::class.java)
-                    )
-                    val lightIds = appWidgetManager.getAppWidgetIds(
+                    val lightIds = if (appWidgetIds.isNotEmpty()) appWidgetIds else appWidgetManager.getAppWidgetIds(
                         ComponentName(context, LightWeatherWidgetProvider::class.java)
                     )
 
-                    applyToWidgets(
-                        context, appWidgetManager, darkIds, R.layout.widget_weather,
-                        locInfo.cityName, currentTemp, currentUv, anyGoodMoonPhoto, updateTimeStr, daysData, multiDayWarnings
-                    )
                     applyToWidgets(
                         context, appWidgetManager, lightIds, R.layout.widget_weather_light,
                         locInfo.cityName, currentTemp, currentUv, anyGoodMoonPhoto, updateTimeStr, daysData, multiDayWarnings
@@ -255,8 +254,6 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
     companion object {
         // Fuerza una descarga nueva de datos (ignora la caché) y actualiza los widgets
         const val ACTION_REFRESH = "com.jmgo.minimalweatherwidget.ACTION_REFRESH"
-        // La envía la alarma automática cada 30 minutos
-        const val ACTION_AUTO_REFRESH = "com.jmgo.minimalweatherwidget.ACTION_AUTO_REFRESH"
 
         // Extra que se añade al abrir la app desde el widget
         const val EXTRA_REFRESH_FROM_WIDGET = "refresh_from_widget"
@@ -264,7 +261,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         private const val CACHE_VERSION = 25
         // 29 minutos para que la alarma de 30 minutos siempre encuentre la caché caducada
         private const val CACHE_MILLIS = 29 * 60 * 1000L
-        // Evita que el widget oscuro y el claro descarguen datos a la vez
+        // Evita descargas concurrentes simultáneas de datos del widget
         private val updateLock = Any()
 
         fun getAemetApiKey(context: Context): String {
@@ -281,21 +278,14 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         )
 
         /**
-         * Pide a los widgets (oscuro y claro) que descarguen datos nuevos y se redibujen.
+         * Pide al widget que descargue datos nuevos y se redibuje.
          * Se puede llamar desde la app (cambio de ubicación, al abrirla, etc.).
          */
         fun requestRefresh(context: Context) {
-            val darkIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
-                action = ACTION_REFRESH
-            }
-            context.sendBroadcast(darkIntent)
-
             val lightIntent = Intent(context, LightWeatherWidgetProvider::class.java).apply {
                 action = ACTION_REFRESH
             }
             context.sendBroadcast(lightIntent)
-
-            AemetOnly4x1WidgetProvider.requestRefresh(context)
         }
 
         @JvmStatic
@@ -581,15 +571,13 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
     ) {
         if (ids.isEmpty()) return
 
-        val isDark = (layoutRes == R.layout.widget_weather)
-        val rootBg = if (isDark) R.drawable.bg_widget else R.drawable.bg_widget_light
+        val rootBg = R.drawable.bg_widget_light
 
         ids.forEach { appWidgetId ->
             val views = RemoteViews(context.packageName, layoutRes)
             views.setInt(R.id.widgetRoot, "setBackgroundResource", rootBg)
 
             val serviceIntent = Intent(context, Weather7DaysWidgetService::class.java).apply {
-                putExtra("is_dark_theme", isDark)
                 data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
             }
             views.setRemoteAdapter(R.id.lvWidgetDays, serviceIntent)
@@ -606,7 +594,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent)
 
             // Al pulsar la hora del widget (tvUpdateTime) o la vista vacía se fuerza una descarga inmediata
-            val refreshIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
+            val refreshIntent = Intent(context, LightWeatherWidgetProvider::class.java).apply {
                 action = ACTION_REFRESH
             }
             val refreshPendingIntent = PendingIntent.getBroadcast(
@@ -622,7 +610,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.tvHeaderCityTemp, "📍 $cityName $currentTemp°$uvHeaderStr")
 
             // Hora de actualización del widget
-            val timeColor = if (isDark) Color.parseColor("#A0AEC0") else Color.parseColor("#718096")
+            val timeColor = Color.parseColor("#718096")
             val displayTime = if (updateTimeStr == "--:--" || updateTimeStr.isEmpty()) "" else updateTimeStr
 
             views.setTextViewText(R.id.tvUpdateTime, displayTime)
@@ -633,45 +621,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun hasAnyWidgets(context: Context): Boolean {
-        val manager = AppWidgetManager.getInstance(context)
-        val darkIds = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
-        val lightIds = manager.getAppWidgetIds(ComponentName(context, LightWeatherWidgetProvider::class.java))
-        return darkIds.isNotEmpty() || lightIds.isNotEmpty()
-    }
 
-    private fun autoRefreshPendingIntent(context: Context): PendingIntent {
-        val intent = Intent(context, WeatherWidgetProvider::class.java).apply {
-            action = ACTION_AUTO_REFRESH
-        }
-        return PendingIntent.getBroadcast(
-            context, 1, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun scheduleAutoRefresh(context: Context) {
-        try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + AlarmManager.INTERVAL_HALF_HOUR,
-                AlarmManager.INTERVAL_HALF_HOUR,
-                autoRefreshPendingIntent(context)
-            )
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    private fun cancelAutoRefresh(context: Context) {
-        try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.cancel(autoRefreshPendingIntent(context))
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
 
     @JvmStatic
     fun sanitizeWidgetWind(raw: String): String {
@@ -783,11 +733,6 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         } catch (_: Exception) {}
 
         return null
-    }
-
-    @JvmStatic
-    fun fetchAemetForecast(context: Context, municipioCode: String, lat: Double, lon: Double, days: Int = 4): List<DayForecast> {
-        return emptyList()
     }
 
     @JvmStatic
