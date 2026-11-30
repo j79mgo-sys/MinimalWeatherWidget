@@ -142,6 +142,7 @@ class MainActivity : ComponentActivity() {
     ) { isGranted ->
         if (isGranted) {
             WeatherNotificationHelper.scheduleOrCancelWorker(this)
+            WeatherNotificationHelper.updatePersistentCurrentNotification(this)
         }
     }
 
@@ -166,6 +167,7 @@ class MainActivity : ComponentActivity() {
         wasBgLocationGranted = hasBackgroundLocationPermission()
 
         WeatherNotificationHelper.scheduleOrCancelWorker(this)
+        WeatherNotificationHelper.updatePersistentCurrentNotification(this)
         WeatherWidgetWorker.schedulePeriodicWork(this)
         LocationUpdateReceiver.syncLocationUpdates(this)
 
@@ -403,6 +405,7 @@ class MainActivity : ComponentActivity() {
             LocationUpdateReceiver.syncLocationUpdates(this, forceReRegister = true)
             WeatherWidgetProvider.requestRefresh(this)
         }
+        WeatherNotificationHelper.updatePersistentCurrentNotification(this)
         // Al volver a la app, solo recarga si los datos tienen más de 30 minutos
         if (permissionFlowDone) {
             checkCacheAndLoadData(forceRefresh = false)

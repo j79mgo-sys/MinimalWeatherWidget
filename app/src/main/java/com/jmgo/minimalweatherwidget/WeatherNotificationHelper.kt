@@ -1,11 +1,23 @@
 package com.jmgo.minimalweatherwidget
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -16,6 +28,8 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -29,7 +43,257 @@ import java.util.concurrent.TimeUnit
 object WeatherNotificationHelper {
 
     const val EXTRA_SHOW_CURRENT_ALERTS = "extra_show_current_alerts"
+    const val PREF_PERSISTENT_CURRENT_ENABLED = "notif_persistent_current_enabled"
     private const val WORK_TAG = "weather_notification_periodic_work"
+    private const val LEGACY_PERSISTENT_CHANNEL_ID = "weather_persistent_current_channel"
+    private const val PERSISTENT_CHANNEL_ID = "weather_persistent_live_channel_v2"
+    private const val PERSISTENT_CHANNEL_NAME = "Tiempo actual (permanente)"
+    private const val PERSISTENT_NOTIFICATION_ID = 2002
+
+    private fun drawTextFitted(
+        canvas: Canvas,
+        text: String,
+        topY: Float,
+        boxHeight: Float,
+        canvasWidth: Float,
+        heightFillRatio: Float = 0.90f,
+        weight: Int = 900,
+        condensed: Boolean = false,
+        letterSpacingEm: Float = 0f
+    ) {
+        val baseFamily = if (condensed) {
+            Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        } else {
+            Typeface.SANS_SERIF
+        }
+        val tf = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Typeface.create(baseFamily, weight, false)
+        } else {
+            Typeface.create(baseFamily, if (weight >= 700) Typeface.BOLD else Typeface.NORMAL)
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = tf
+            textAlign = Paint.Align.CENTER
+            textSize = 100f
+            letterSpacing = letterSpacingEm
+        }
+        val bounds = Rect()
+        paint.getTextBounds(text, 0, text.length, bounds)
+        if (bounds.height() <= 0 || bounds.width() <= 0) return
+
+        val targetH = boxHeight * heightFillRatio
+        val sizeByH = 100f * (targetH / bounds.height().toFloat())
+        paint.textSize = sizeByH
+        paint.getTextBounds(text, 0, text.length, bounds)
+
+        val maxW = canvasWidth * 0.98f
+        if (bounds.width() > maxW) {
+            val minScaleX = if (condensed) 0.72f else 0.85f
+            val scaleX = (maxW / bounds.width().toFloat()).coerceAtLeast(minScaleX)
+            paint.textScaleX = scaleX
+            paint.getTextBounds(text, 0, text.length, bounds)
+            if (bounds.width() > maxW) {
+                paint.textSize *= (maxW / bounds.width().toFloat())
+                paint.getTextBounds(text, 0, text.length, bounds)
+            }
+        }
+
+        val x = canvasWidth / 2f
+        val centerY = topY + boxHeight / 2f
+        val baseline = centerY - (bounds.top + bounds.bottom) / 2f
+        canvas.drawText(text, x, baseline, paint)
+    }
+
+    private fun createStatusTextSmallIcon(
+        topText: String,
+        topWeight: Int = 900,
+        topHeightRatio: Float = 0.84f,
+        topCondensed: Boolean = false,
+        topLetterSpacing: Float = 0f,
+        bottomText: String? = null,
+        bottomWeight: Int = 400
+    ): IconCompat? {
+        if (topText.isBlank()) return null
+        return try {
+            val size = 96
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            if (!bottomText.isNullOrBlank()) {
+                drawTextFitted(canvas, topText, topY = 0f, boxHeight = 54f, canvasWidth = size.toFloat(), heightFillRatio = 0.92f, weight = topWeight, condensed = topCondensed, letterSpacingEm = topLetterSpacing)
+                drawTextFitted(canvas, bottomText, topY = 56f, boxHeight = 40f, canvasWidth = size.toFloat(), heightFillRatio = 0.92f, weight = bottomWeight, condensed = false, letterSpacingEm = 0.03f)
+            } else {
+                drawTextFitted(canvas, topText, topY = 0f, boxHeight = size.toFloat(), canvasWidth = size.toFloat(), heightFillRatio = topHeightRatio, weight = topWeight, condensed = topCondensed, letterSpacingEm = topLetterSpacing)
+            }
+            IconCompat.createWithBitmap(bitmap)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun canPostPromoted(notificationManager: NotificationManager): Boolean {
+        return if (Build.VERSION.SDK_INT >= 36) {
+            try {
+                notificationManager.canPostPromotedNotifications()
+            } catch (_: Exception) {
+                false
+            }
+        } else {
+            false
+        }
+    }
+
+    /**
+     * Muestra, actualiza o cancela la notificación permanente con la temperatura actual
+     * y el índice UV actual (solo si UV >= 3), usando los últimos datos cacheados.
+     * En Android 16+ usa Live Update Status Chip:
+     * - Si UV >= 3: icono izquierdo = "UV3" en peso normal (400), texto derecho del chip = "17°" en negrita del sistema.
+     * - Si UV < 3: icono izquierdo = "17°" en negrita extra (900), sin texto adicional.
+     */
+    @JvmStatic
+    fun updatePersistentCurrentNotification(context: Context) {
+        try {
+            val appContext = context.applicationContext
+            val notificationManager =
+                appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val prefs = appContext.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+            val enabled = prefs.getBoolean(PREF_PERSISTENT_CURRENT_ENABLED, false)
+
+            if (!enabled) {
+                notificationManager.cancel(PERSISTENT_NOTIFICATION_ID)
+                return
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+
+            try {
+                notificationManager.deleteNotificationChannel(LEGACY_PERSISTENT_CHANNEL_ID)
+            } catch (_: Exception) {}
+
+            // IMPORTANCE_DEFAULT silencioso (sin sonido ni vibración) para ser elegible como chip en Android 16+
+            val channel = NotificationChannel(
+                PERSISTENT_CHANNEL_ID,
+                PERSISTENT_CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Notificación permanente silenciosa con la temperatura actual y el UV (si es 3 o superior)"
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+                enableLights(false)
+            }
+            notificationManager.createNotificationChannel(channel)
+
+            val city = prefs.getString("main_screen_location", null)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: prefs.getString("widget_header_city_v2", null)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: prefs.getString("city", "")?.trim().orEmpty()
+
+            val rawTemp = prefs.getString("main_screen_temp", null)?.replace("°", "")?.trim()
+                ?.takeIf { it.isNotEmpty() && it != "--" }
+                ?: prefs.getString("widget_header_temp_v2", null)?.replace("°", "")?.trim()
+                    ?.takeIf { it.isNotEmpty() && it != "--" }
+                ?: prefs.getString("cached_temp", null)?.replace("°", "")?.trim()
+                    ?.takeIf { it.isNotEmpty() && it != "--" }
+                ?: "--"
+
+            val uv = when {
+                prefs.contains("main_screen_uv") -> prefs.getInt("main_screen_uv", 0)
+                prefs.contains("widget_header_uv_v2") -> prefs.getInt("widget_header_uv_v2", 0)
+                else -> prefs.getInt("cached_current_uv", 0)
+            }
+
+            val updateTime = prefs.getString("main_screen_update_time", null)
+                ?.replace("Act.:", "", ignoreCase = true)
+                ?.replace("Act:", "", ignoreCase = true)
+                ?.trim()
+                .orEmpty()
+
+            val tempDisplay = if (rawTemp == "--") "--" else "$rawTemp°C"
+            val title = if (uv >= 3) {
+                "$tempDisplay · UV $uv"
+            } else {
+                tempDisplay
+            }
+            val contentText = buildString {
+                if (city.isNotBlank()) append(city)
+                if (updateTime.isNotBlank()) {
+                    if (isNotEmpty()) append(" · ")
+                    append(updateTime)
+                }
+            }
+
+            val openIntent = Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                appContext,
+                PERSISTENT_NOTIFICATION_ID,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val promotedAllowed = canPostPromoted(notificationManager)
+            val tempShort = if (rawTemp == "--") "--" else "$rawTemp°"
+
+            // Android siempre dibuja shortCriticalText en negrita fuerte del sistema y solo deja controlar
+            // el grosor en el icono izquierdo. Si UV >= 3 ponemos "Ux" (2 chars, grande y bien separado
+            // en peso normal) en el icono y " 17°" en la negrita nativa del sistema a su derecha.
+            val shortChipText = if (promotedAllowed && uv >= 3 && rawTemp != "--") "\u2009$tempShort" else ""
+
+            val builder = NotificationCompat.Builder(appContext, PERSISTENT_CHANNEL_ID)
+                .setContentTitle(title)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setAutoCancel(false)
+                .setShowWhen(false)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setRequestPromotedOngoing(true)
+                .setShortCriticalText(shortChipText)
+                .setContentIntent(pendingIntent)
+
+            if (contentText.isNotEmpty()) {
+                builder.setContentText(contentText)
+            }
+
+            val statusIcon = when {
+                rawTemp == "--" -> null
+                promotedAllowed && uv >= 3 -> createStatusTextSmallIcon(
+                    topText = "U$uv",
+                    topWeight = 400,
+                    topHeightRatio = 0.88f,
+                    topCondensed = false,
+                    topLetterSpacing = 0.04f
+                )
+                !promotedAllowed && uv >= 3 -> createStatusTextSmallIcon(
+                    topText = tempShort,
+                    topWeight = 900,
+                    bottomText = "U$uv",
+                    bottomWeight = 400
+                )
+                else -> createStatusTextSmallIcon(
+                    topText = tempShort,
+                    topWeight = 900,
+                    topHeightRatio = 0.90f
+                )
+            }
+
+            if (statusIcon != null) {
+                builder.setSmallIcon(statusIcon)
+            } else {
+                builder.setSmallIcon(R.drawable.ic_weather_status_chip)
+            }
+
+            notificationManager.notify(PERSISTENT_NOTIFICATION_ID, builder.build())
+        } catch (_: Exception) {
+        }
+    }
 
     fun scheduleOrCancelWorker(context: Context) {
         val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
@@ -292,6 +556,29 @@ object WeatherNotificationHelper {
             bottomMargin = paddingPx
         }
         container.addView(btnViewCurrentAlerts, btnViewParams)
+
+        // Opción independiente: Notificación permanente con temperatura actual y UV (>= 3)
+        val persistentBox = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(paddingPx * 3 / 4, smallPaddingPx, paddingPx * 3 / 4, smallPaddingPx)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#EDF2F7"))
+                cornerRadius = (8 * activity.resources.displayMetrics.density)
+            }
+        }
+        val persistentSwitch = Switch(activity).apply {
+            text = "📌 Notificación permanente (Tª actual y UV ≥ 3)"
+            textSize = 14.5f
+            isChecked = prefs.getBoolean(PREF_PERSISTENT_CURRENT_ENABLED, false)
+        }
+        persistentBox.addView(persistentSwitch)
+        val persistentParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = paddingPx
+        }
+        container.addView(persistentBox, persistentParams)
 
         // Switch General
         val masterSwitch = Switch(activity).apply {
@@ -556,7 +843,9 @@ object WeatherNotificationHelper {
             .setPositiveButton("Guardar") { dialog, _ ->
                 val editor = prefs.edit()
                 val mainEnabled = masterSwitch.isChecked
+                val persistentEnabled = persistentSwitch.isChecked
                 editor.putBoolean("notif_enabled", mainEnabled)
+                editor.putBoolean(PREF_PERSISTENT_CURRENT_ENABLED, persistentEnabled)
 
                 // 1. Viento
                 editor.putBoolean("notif_wind_enabled", swWind.isChecked)
@@ -599,14 +888,43 @@ object WeatherNotificationHelper {
 
                 editor.apply()
 
-                if (mainEnabled) {
+                if (mainEnabled || persistentEnabled) {
                     onRequestPermission?.invoke()
                 }
 
                 scheduleOrCancelWorker(activity)
+                updatePersistentCurrentNotification(activity)
 
                 Toast.makeText(activity, "Ajustes de notificaciones guardados", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
+
+                // En Android 16+, si activó la notificación permanente y no tiene activadas las
+                // "Actualizaciones en directo", ofrecer abrir Ajustes en 1 toque para verla grande junto a la hora.
+                if (persistentEnabled && Build.VERSION.SDK_INT >= 36) {
+                    val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    if (!canPostPromoted(nm)) {
+                        AlertDialog.Builder(activity)
+                            .setTitle("Mostrar en grande en la barra superior")
+                            .setMessage("Para ver la temperatura y el UV en grande junto a la hora en la barra de estado, activa «Actualizaciones en directo» en los ajustes de la app.")
+                            .setPositiveButton("Abrir ajustes") { _, _ ->
+                                try {
+                                    val settingsIntent = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
+                                        putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+                                    }
+                                    activity.startActivity(settingsIntent)
+                                } catch (_: Exception) {
+                                    try {
+                                        val fallbackIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                            putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+                                        }
+                                        activity.startActivity(fallbackIntent)
+                                    } catch (_: Exception) {}
+                                }
+                            }
+                            .setNegativeButton("Ahora no", null)
+                            .show()
+                    }
+                }
             }
             .setNegativeButton("Cancelar") { dialog, _ ->
                 dialog.dismiss()

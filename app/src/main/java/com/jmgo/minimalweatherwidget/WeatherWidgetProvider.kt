@@ -96,6 +96,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 try {
                     WeatherWidgetWorker.schedulePeriodicWork(context)
                     LocationUpdateReceiver.syncLocationUpdates(context, forceReRegister = true)
+                    WeatherNotificationHelper.updatePersistentCurrentNotification(context)
                 } catch (_: Exception) {}
             }
         }
@@ -218,6 +219,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 editor.putInt("main_screen_uv", currentUv)
             }
             editor.commit()
+            WeatherNotificationHelper.updatePersistentCurrentNotification(context)
 
             try {
                 val appContext = context.applicationContext
@@ -253,6 +255,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 .putString("main_screen_temp", cleanTemp)
                 .putInt("main_screen_uv", currentUv)
                 .commit()
+
+            WeatherNotificationHelper.updatePersistentCurrentNotification(appContext)
 
             if (updateWidgets) {
                 try {
@@ -459,6 +463,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     headerEditor.putInt("main_screen_uv", currentUv)
                 }
                 headerEditor.commit()
+                WeatherNotificationHelper.updatePersistentCurrentNotification(appContext)
 
                 val headerCity = getHeaderCityV2(prefs)
                 val headerTemp = getHeaderTempV2(prefs, currentTemp)
