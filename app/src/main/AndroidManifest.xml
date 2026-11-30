@@ -42,11 +42,18 @@
                 <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/weather_widget_light_info" />
         </receiver>
+
+        <!-- Receptor interno para actualizaciones de ubicación en segundo plano (>= 3 km) -->
+        <receiver
+            android:name=".LocationUpdateReceiver"
+            android:exported="false" />
 
         <!-- Servicio RemoteViews para el ListView de 7 Días del Widget -->
         <service

@@ -15,10 +15,11 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -30,6 +31,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -163,6 +167,7 @@ class MainActivity : ComponentActivity() {
 
         WeatherNotificationHelper.scheduleOrCancelWorker(this)
         WeatherWidgetWorker.schedulePeriodicWork(this)
+        LocationUpdateReceiver.syncLocationUpdates(this)
 
         if (savedInstanceState == null) {
             checkCurrentAlertsIntent(intent)
@@ -385,6 +390,7 @@ class MainActivity : ComponentActivity() {
         if (requestCode == REQ_CODE_BG_LOCATION) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 wasBgLocationGranted = true
+                LocationUpdateReceiver.syncLocationUpdates(this, forceReRegister = true)
                 WeatherWidgetProvider.requestRefresh(this)
             }
         }
@@ -394,6 +400,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (!wasBgLocationGranted && hasBackgroundLocationPermission()) {
             wasBgLocationGranted = true
+            LocationUpdateReceiver.syncLocationUpdates(this, forceReRegister = true)
             WeatherWidgetProvider.requestRefresh(this)
         }
         // Al volver a la app, solo recarga si los datos tienen más de 30 minutos
@@ -511,11 +518,99 @@ class MainActivity : ComponentActivity() {
         return list
     }
 
+    private data class GeoSearchResult(
+        val name: String,
+        val admin1: String,
+        val admin2: String,
+        val country: String,
+        val countryCode: String,
+        val lat: Double,
+        val lon: Double
+    ) {
+        val isSpain: Boolean
+            get() = countryCode.equals("ES", ignoreCase = true) || country.equals("España", ignoreCase = true)
+
+        fun formattedSubtitle(): String {
+            val parts = mutableListOf<String>()
+            val cleanAdmin2 = admin2.removePrefix("Provincia de ").trim()
+            if (cleanAdmin2.isNotEmpty() &&
+                !cleanAdmin2.equals(name, ignoreCase = true) &&
+                !cleanAdmin2.equals(admin1, ignoreCase = true)
+            ) {
+                parts.add(cleanAdmin2)
+            }
+            if (admin1.isNotEmpty() && !admin1.equals(name, ignoreCase = true)) {
+                parts.add(admin1)
+            }
+            if (country.isNotEmpty()) {
+                parts.add(country)
+            }
+            return parts.joinToString(", ")
+        }
+    }
+
+    private fun countryCodeToFlag(code: String): String {
+        if (code.length != 2) return "📍"
+        val upper = code.uppercase(Locale.ROOT)
+        if (upper[0] !in 'A'..'Z' || upper[1] !in 'A'..'Z') return "📍"
+        val first = Character.toChars(0x1F1E6 + (upper[0] - 'A'))
+        val second = Character.toChars(0x1F1E6 + (upper[1] - 'A'))
+        return String(first) + String(second)
+    }
+
+    private fun fetchGeoSearchSuggestions(query: String): List<GeoSearchResult> {
+        val cleanQuery = query.trim()
+        if (cleanQuery.length < 2) return emptyList()
+        return try {
+            val geoUrl =
+                "https://geocoding-api.open-meteo.com/v1/search?name=${java.net.URLEncoder.encode(cleanQuery, "UTF-8")}&count=20&language=es&format=json"
+            val resp = httpGet(geoUrl, Charset.forName("UTF-8")) ?: return emptyList()
+            val json = JSONObject(resp)
+            val results = json.optJSONArray("results") ?: return emptyList()
+
+            val parsed = mutableListOf<GeoSearchResult>()
+            val seenKeys = mutableSetOf<String>()
+            for (i in 0 until results.length()) {
+                val item = results.getJSONObject(i)
+                val name = item.optString("name", "").trim()
+                val lat = item.optDouble("latitude", Double.NaN)
+                val lon = item.optDouble("longitude", Double.NaN)
+                if (name.isEmpty() || lat.isNaN() || lon.isNaN()) continue
+
+                val admin1 = item.optString("admin1", "").trim()
+                val admin2 = item.optString("admin2", "").trim()
+                val country = item.optString("country", "").trim()
+                val countryCode = item.optString("country_code", "").trim()
+
+                val dedupKey = "${name.lowercase(Locale.ROOT)}|${admin1.lowercase(Locale.ROOT)}|${admin2.lowercase(Locale.ROOT)}|${country.lowercase(Locale.ROOT)}"
+                if (seenKeys.add(dedupKey)) {
+                    parsed.add(
+                        GeoSearchResult(
+                            name = name,
+                            admin1 = admin1,
+                            admin2 = admin2,
+                            country = country,
+                            countryCode = countryCode,
+                            lat = lat,
+                            lon = lon
+                        )
+                    )
+                }
+            }
+
+            // Prioridad a España manteniendo el orden de relevancia/población dentro de cada grupo
+            val (spainResults, worldResults) = parsed.partition { it.isSpain }
+            spainResults + worldResults
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
     private fun showCitySelectorDialog() {
         val favoriteTowns = getFavoriteTowns()
         val options = mutableListOf<String>()
         options.add("📡 Usar ubicación GPS actual")
-        options.add("🔍 Buscar municipio en España...")
+        options.add("🔍 Buscar ubicación...")
 
         if (favoriteTowns.isEmpty()) {
             options.add("★ (Sin favoritas — pulsa ☆ para añadir)")
@@ -538,6 +633,7 @@ class MainActivity : ComponentActivity() {
                             .remove("cached_hourly_json")
                             .remove("cached_hourly_date")
                             .commit()
+                        LocationUpdateReceiver.syncLocationUpdates(this@MainActivity, forceReRegister = true)
                         WeatherWidgetProvider.requestRefresh(this@MainActivity)
                         checkCacheAndLoadData(forceRefresh = true)
                     }
@@ -547,19 +643,19 @@ class MainActivity : ComponentActivity() {
                     else -> {
                         if (favoriteTowns.isNotEmpty()) {
                             val town = favoriteTowns[which - 2]
-                            val fixedLon = WeatherWidgetProvider.fixLongitudeSignIfNeeded(town.name, town.lat, town.lon)
                             prefs.edit()
                                 .putBoolean("manual_location", true)
                                 .putString("city", town.name)
                                 .putString("code", town.code)
                                 .putFloat("lat", town.lat.toFloat())
-                                .putFloat("lon", fixedLon.toFloat())
+                                .putFloat("lon", town.lon.toFloat())
                                 .putLong("last_fetch_time", 0L)
                                 .putLong("last_hourly_fetch_time", 0L)
                                 .remove("cached_hourly_json")
                                 .remove("cached_hourly_date")
                                 .commit()
 
+                            LocationUpdateReceiver.stopLocationUpdates(this@MainActivity)
                             WeatherWidgetProvider.syncHeaderFromApp(this@MainActivity, town.name, "--", 0, "--")
                             checkCacheAndLoadData(forceRefresh = true)
                         }
@@ -570,63 +666,174 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showSearchMunicipioAutocompleteDialog() {
-        val masterPrefs = getSharedPreferences("minimal_master_cache", Context.MODE_PRIVATE)
-        val masterJsonStr = masterPrefs.getString("municipios_json", null)
-        val townNamesList = mutableListOf<String>()
-
-        if (!masterJsonStr.isNullOrEmpty()) {
-            try {
-                val arr = JSONArray(masterJsonStr)
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    townNamesList.add(obj.getString("n"))
-                }
-            } catch (_: Exception) {}
-        }
-
-        if (townNamesList.isEmpty()) {
-            townNamesList.addAll(listOf(
-                "Madrid", "Barcelona", "Valencia", "Sevilla", "Zaragoza", "Málaga", "Murcia",
-                "Palma", "Bilbao", "Alicante", "Córdoba", "Valladolid", "Vigo", "Gijón",
-                "Granada", "Oviedo", "Cartagena", "Jerez de la Frontera", "Almería", "San Sebastián",
-                "Burgos", "Santander", "Albacete", "San Fernando", "Logroño", "Badajoz", "Huelva",
-                "Salamanca", "Marbella", "Tarragona", "León", "Cádiz", "Jaén", "Medina Sidonia", "Chiclana de la Frontera"
-            ))
-        }
-
-        val input = AutoCompleteTextView(this).apply {
-            hint = "Escribe para buscar municipio..."
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            threshold = 2
+        val input = EditText(this).apply {
+            hint = "Escribe localidad (ej. Madrid, París...)"
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            textSize = 15f
             setTextColor(Color.parseColor("#1A202C"))
             setHintTextColor(Color.parseColor("#A0AEC0"))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F7FAFC"))
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), Color.parseColor("#CBD5E0"))
+            }
         }
 
-        val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, townNamesList)
-        input.setAdapter(adapter)
+        val statusTv = TextView(this).apply {
+            text = "Escribe al menos 2 caracteres para ver alternativas"
+            textSize = 12f
+            setTextColor(Color.parseColor("#718096"))
+            setPadding(dp(4), dp(8), dp(4), dp(4))
+        }
+
+        val resultsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val resultsScroll = ScrollView(this).apply {
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(260)
+            ).apply { topMargin = dp(8) }
+            addView(resultsContainer)
+        }
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(10), dp(20), dp(10))
+            setPadding(dp(18), dp(10), dp(18), dp(6))
             addView(input)
+            addView(statusTv)
+            addView(resultsScroll)
         }
 
+        var searchJob: Job? = null
+        var latestResults: List<GeoSearchResult> = emptyList()
+
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Buscar municipio en España")
+            .setTitle("🔍 Buscar ubicación")
             .setView(container)
             .setPositiveButton("Seleccionar", null)
             .setNegativeButton("Cancelar", null)
             .create()
 
-        dialog.setOnShowListener {
-            val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            button.setOnClickListener {
-                val query = input.text.toString().trim()
-                if (query.isNotEmpty()) {
-                    dialog.dismiss()
-                    searchAndSelectTown(query)
+        fun renderSuggestions(list: List<GeoSearchResult>, queryUsed: String) {
+            resultsContainer.removeAllViews()
+            if (list.isEmpty()) {
+                resultsScroll.visibility = View.GONE
+                statusTv.visibility = View.VISIBLE
+                statusTv.text = "No se encontraron ubicaciones para \"$queryUsed\""
+                return
+            }
+
+            statusTv.visibility = View.GONE
+            resultsScroll.visibility = View.VISIBLE
+
+            for (item in list) {
+                val subtitle = item.formattedSubtitle()
+                val flag = countryCodeToFlag(item.countryCode)
+
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), dp(9), dp(12), dp(9))
+                    background = GradientDrawable().apply {
+                        setColor(if (item.isSpain) Color.parseColor("#EBF8FF") else Color.parseColor("#F7FAFC"))
+                        cornerRadius = dp(10).toFloat()
+                        setStroke(dp(1), if (item.isSpain) Color.parseColor("#BEE3F8") else Color.parseColor("#E2E8F0"))
+                    }
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(6) }
+                    setOnClickListener {
+                        searchJob?.cancel()
+                        dialog.dismiss()
+                        selectResolvedGeoLocation(item)
+                    }
+                }
+
+                val tvName = TextView(this).apply {
+                    text = "$flag ${item.name}"
+                    textSize = 14.5f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.parseColor("#2B6CB0"))
+                }
+                row.addView(tvName)
+
+                if (subtitle.isNotEmpty()) {
+                    val tvSub = TextView(this).apply {
+                        text = subtitle
+                        textSize = 12f
+                        setTextColor(Color.parseColor("#4A5568"))
+                        setPadding(0, dp(2), 0, 0)
+                    }
+                    row.addView(tvSub)
+                }
+
+                resultsContainer.addView(row)
+            }
+        }
+
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                searchJob?.cancel()
+                val q = s?.toString()?.trim().orEmpty()
+                if (q.length < 2) {
+                    latestResults = emptyList()
+                    resultsContainer.removeAllViews()
+                    resultsScroll.visibility = View.GONE
+                    statusTv.visibility = View.VISIBLE
+                    statusTv.text = "Escribe al menos 2 caracteres para ver alternativas"
+                    return
+                }
+
+                searchJob = CoroutineScope(Dispatchers.Main).launch {
+                    delay(300)
+                    if (!isActive || !dialog.isShowing) return@launch
+                    statusTv.visibility = View.VISIBLE
+                    statusTv.text = "Buscando \"$q\"..."
+                    val fetched = withContext(Dispatchers.IO) { fetchGeoSearchSuggestions(q) }
+                    if (!isActive || !dialog.isShowing) return@launch
+                    latestResults = fetched
+                    renderSuggestions(fetched, q)
                 }
             }
+        })
+
+        fun confirmFirstOrSearch() {
+            val query = input.text.toString().trim()
+            if (query.isEmpty()) return
+            searchJob?.cancel()
+            dialog.dismiss()
+            if (latestResults.isNotEmpty()) {
+                selectResolvedGeoLocation(latestResults.first())
+            } else {
+                searchAndSelectTown(query)
+            }
+        }
+
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                confirmFirstOrSearch()
+                true
+            } else {
+                false
+            }
+        }
+
+        dialog.setOnShowListener {
+            val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            button.setOnClickListener { confirmFirstOrSearch() }
+        }
+
+        dialog.setOnDismissListener {
+            searchJob?.cancel()
         }
 
         dialog.show()
@@ -863,70 +1070,83 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun searchAndSelectTown(query: String) {
-        val immediateName = if (query.equals("San Fernando", ignoreCase = true) || query.lowercase().trim() == "san fernando") {
-            "San Fernando"
-        } else {
-            query.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
-        }
+    private fun selectResolvedGeoLocation(result: GeoSearchResult) {
         getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE).edit()
             .putBoolean("manual_location", true)
             .commit()
-        WeatherWidgetProvider.syncHeaderFromApp(this, immediateName, "--", 0, "--")
+        LocationUpdateReceiver.stopLocationUpdates(this)
+        WeatherWidgetProvider.syncHeaderFromApp(this, result.name, "--", 0, "--")
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                var code = WeatherWidgetProvider.findAemetMunicipioCode(this@MainActivity, query)
-                var lat = 36.4194
-                var lon = -6.1494
-                var resolvedName = immediateName
-
-                if (query.equals("San Fernando", ignoreCase = true) || query.lowercase().trim() == "san fernando") {
-                    resolvedName = "San Fernando"
-                    code = "11031"
-                    lat = 36.4646
-                    lon = -6.1969
+                val code = if (result.isSpain) {
+                    WeatherWidgetProvider.findAemetMunicipioCode(this@MainActivity, result.name)
                 } else {
-                    val geoUrl = "https://geocoding-api.open-meteo.com/v1/search?name=${java.net.URLEncoder.encode(query, "UTF-8")}&count=10&language=es&format=json"
-                    val resp = httpGet(geoUrl, Charset.forName("UTF-8"))
-                    if (resp != null) {
-                        val json = JSONObject(resp)
-                        val results = json.optJSONArray("results")
-                        if (results != null && results.length() > 0) {
-                            var bestMatch: JSONObject? = null
-                            for (i in 0 until results.length()) {
-                                val item = results.getJSONObject(i)
-                                val countryCode = item.optString("country_code", "")
-                                val admin1 = item.optString("admin1", "")
-                                val admin2 = item.optString("admin2", "")
-
-                                if (countryCode.equals("ES", ignoreCase = true)) {
-                                    if (bestMatch == null) bestMatch = item
-                                    if (admin1.contains("Andalucía", ignoreCase = true) || admin2.contains("Cádiz", ignoreCase = true)) {
-                                        bestMatch = item
-                                        break
-                                    }
-                                }
-                            }
-
-                            val r = bestMatch ?: results.getJSONObject(0)
-                            lat = r.optDouble("latitude", lat)
-                            val rawLon = r.optDouble("longitude", lon)
-                            lon = WeatherWidgetProvider.fixLongitudeSignIfNeeded(resolvedName, lat, rawLon)
-                            resolvedName = r.optString("name", resolvedName)
-                        }
-                    }
+                    ""
                 }
 
                 withContext(Dispatchers.Main) {
                     try {
-                        val newTown = WeatherWidgetProvider.KnownTown(resolvedName, code, lat, lon)
+                        val newTown = WeatherWidgetProvider.KnownTown(result.name, code, result.lat, result.lon)
                         WeatherWidgetProvider.saveRecentTown(this@MainActivity, newTown)
 
                         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                         prefs.edit()
                             .putBoolean("manual_location", true)
-                            .putString("city", resolvedName)
+                            .putString("city", result.name)
+                            .putString("code", code)
+                            .putFloat("lat", result.lat.toFloat())
+                            .putFloat("lon", result.lon.toFloat())
+                            .putLong("last_fetch_time", 0L)
+                            .putLong("last_hourly_fetch_time", 0L)
+                            .remove("cached_hourly_json")
+                            .remove("cached_hourly_date")
+                            .commit()
+
+                        WeatherWidgetProvider.syncHeaderFromApp(this@MainActivity, result.name, "--", 0, "--")
+                        checkCacheAndLoadData(forceRefresh = true)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun searchAndSelectTown(query: String) {
+        val immediateName = query.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+        getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE).edit()
+            .putBoolean("manual_location", true)
+            .commit()
+        LocationUpdateReceiver.stopLocationUpdates(this)
+        WeatherWidgetProvider.syncHeaderFromApp(this, immediateName, "--", 0, "--")
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val suggestions = fetchGeoSearchSuggestions(query)
+                val best = suggestions.firstOrNull()
+                if (best != null) {
+                    withContext(Dispatchers.Main) {
+                        selectResolvedGeoLocation(best)
+                    }
+                    return@launch
+                }
+
+                val code = WeatherWidgetProvider.findAemetMunicipioCode(this@MainActivity, query)
+                val lat = 36.4194
+                val lon = -6.1494
+
+                withContext(Dispatchers.Main) {
+                    try {
+                        val newTown = WeatherWidgetProvider.KnownTown(immediateName, code, lat, lon)
+                        WeatherWidgetProvider.saveRecentTown(this@MainActivity, newTown)
+
+                        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                        prefs.edit()
+                            .putBoolean("manual_location", true)
+                            .putString("city", immediateName)
                             .putString("code", if (code.isNotBlank()) code else "11023")
                             .putFloat("lat", lat.toFloat())
                             .putFloat("lon", lon.toFloat())
@@ -936,7 +1156,7 @@ class MainActivity : ComponentActivity() {
                             .remove("cached_hourly_date")
                             .commit()
 
-                        WeatherWidgetProvider.syncHeaderFromApp(this@MainActivity, resolvedName, "--", 0, "--")
+                        WeatherWidgetProvider.syncHeaderFromApp(this@MainActivity, immediateName, "--", 0, "--")
                         checkCacheAndLoadData(forceRefresh = true)
                     } catch (e: Exception) {
                         e.printStackTrace()
@@ -996,17 +1216,10 @@ class MainActivity : ComponentActivity() {
                 val currentHourlyVersion = 13
                 val isHourlyCacheValid = !forceRefresh && isSameDay && (savedHourlyVersion == currentHourlyVersion) && (now - lastHourlyFetch) < CACHE_MILLIS
 
-                // Si la previsión por horas se va a descargar de nuevo, el widget también:
-                // así se actualizan siempre a la vez
-                if (!isHourlyCacheValid) {
-                    prefs.edit().putLong("last_fetch_time", 0L).apply()
-                }
-
-                // Avisamos a ambos widgets de forma segura
-                notifyWidgetsUpdate()
-
                 val isManual = try { prefs.getBoolean("manual_location", false) } catch (_: Exception) { false }
-                val locData = if (!isManual && (forceRefresh || !isHourlyCacheValid)) {
+
+                // En modo GPS comprobamos siempre la ubicación actual para detectar cambios de localidad al instante
+                val locData = if (!isManual) {
                     WeatherWidgetProvider.resolveLocationAndMunicipio(this@MainActivity)
                 } else {
                     WeatherWidgetProvider.LocationData(
@@ -1022,18 +1235,27 @@ class MainActivity : ComponentActivity() {
                 val lat = locData.lat
                 val lon = locData.lon
 
+                val cachedHourlyCity = prefs.getString("cached_hourly_city", "") ?: ""
+                val cachedHourlyLat = prefs.getFloat("cached_hourly_lat", 0f).toDouble()
+                val cachedHourlyLon = prefs.getFloat("cached_hourly_lon", 0f).toDouble()
+                val movedFar = cachedHourlyLat != 0.0 && cachedHourlyLon != 0.0 &&
+                        WeatherWidgetProvider.distanceKm(cachedHourlyLat, cachedHourlyLon, lat, lon) >= 3.0
+                val locationChanged = (cachedHourlyCity.isNotBlank() && !cachedHourlyCity.equals(city, ignoreCase = true)) || movedFar
+
+                val effectiveHourlyCacheValid = isHourlyCacheValid && !locationChanged
+
                 var itemsList = emptyList<TimelineItem>()
                 var sourceUsed = prefs.getString("cached_hourly_source", "Fuente: AEMET + Open-Meteo Marine") ?: "Fuente: AEMET + Open-Meteo Marine"
                 var updateTimeStr = prefs.getString("cached_update_time_str", "--:--") ?: "--:--"
 
-                if (!isSameDay) {
-                    // Si ha cambiado el día, purgar la caché del día anterior
+                if (!isSameDay || locationChanged) {
+                    // Si ha cambiado el día o la ubicación, purgar la caché horaria anterior
                     prefs.edit()
                         .remove("cached_hourly_json")
                         .remove("cached_hourly_date")
-                        .remove("last_hourly_fetch_time")
+                        .putLong("last_hourly_fetch_time", 0L)
                         .apply()
-                } else if (isHourlyCacheValid) {
+                } else if (effectiveHourlyCacheValid) {
                     itemsList = loadHourlyCache(prefs)
                 }
 
@@ -1044,11 +1266,23 @@ class MainActivity : ComponentActivity() {
                     if (itemsList.isNotEmpty()) {
                         updateTimeStr = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
                         saveHourlyCache(prefs, itemsList, sourceUsed, updateTimeStr, now, currentHourlyVersion)
+                        prefs.edit()
+                            .putString("cached_hourly_city", city)
+                            .putFloat("cached_hourly_lat", lat.toFloat())
+                            .putFloat("cached_hourly_lon", lon.toFloat())
+                            .apply()
                     } else {
                         withContext(Dispatchers.Main) {
                             android.widget.Toast.makeText(this@MainActivity, "⚠️ Error al conectar con Open-Meteo. Mostrando datos previos.", android.widget.Toast.LENGTH_LONG).show()
                         }
                     }
+                }
+
+                // Si hubo descarga nueva o cambió la ubicación, forzar también el refresco del widget
+                // ya con la ubicación y datos nuevos guardados en SharedPreferences
+                val shouldRefreshWidget = !effectiveHourlyCacheValid || forceRefresh || locationChanged
+                if (shouldRefreshWidget) {
+                    prefs.edit().putLong("last_fetch_time", 0L).commit()
                 }
 
                 val filteredItemsList = filterFutureTimelineItems(itemsList)
@@ -1058,6 +1292,9 @@ class MainActivity : ComponentActivity() {
                 withContext(Dispatchers.Main) {
                     stickyTimeView.text = "Act.: $updateTimeStr"
                     renderTimeline(city, filteredItemsList, sourceUsed, dailySummaries)
+                    if (shouldRefreshWidget) {
+                        notifyWidgetsUpdate()
+                    }
                 }
             } finally {
                 isLoading = false

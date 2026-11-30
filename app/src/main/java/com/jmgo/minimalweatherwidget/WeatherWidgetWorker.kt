@@ -20,6 +20,9 @@ class WeatherWidgetWorker(
             // Ejecuta de forma síncrona la actualización completa del widget y espera a que termine
             WeatherWidgetProvider.performUpdateSync(context)
 
+            // Mantiene sincronizado el seguimiento automático por desplazamiento (>= 3 km)
+            LocationUpdateReceiver.syncLocationUpdates(context)
+
             Result.success()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -29,6 +32,7 @@ class WeatherWidgetWorker(
 
     companion object {
         const val WORK_NAME = "minimal_weather_widget_periodic_work"
+        const val IMMEDIATE_LOCATION_WORK_NAME = "minimal_weather_widget_immediate_location_work"
 
         fun schedulePeriodicWork(context: Context) {
             val constraints = Constraints.Builder()
@@ -43,8 +47,24 @@ class WeatherWidgetWorker(
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
+                ExistingPeriodicWorkPolicy.KEEP,
                 periodicWorkRequest
+            )
+        }
+
+        fun enqueueImmediateUpdate(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+
+            val oneTimeRequest = OneTimeWorkRequestBuilder<WeatherWidgetWorker>()
+                .setConstraints(constraints)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                IMMEDIATE_LOCATION_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                oneTimeRequest
             )
         }
     }
