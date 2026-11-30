@@ -48,6 +48,7 @@ import kotlin.math.*
 class MainActivity : ComponentActivity() {
 
     private companion object {
+        const val REQ_CODE_BG_LOCATION = 1002
         // 29 minutos: así el temporizador de 30 minutos siempre encuentra la caché caducada
         const val CACHE_MILLIS = 29 * 60 * 1000L
         // Cada cuánto se actualiza solo mientras la app está abierta
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var isLoading = false
     private var permissionFlowDone = false
     private var pendingForceRefresh = false
+    private var wasBgLocationGranted = false
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val autoRefreshRunnable = object : Runnable {
         override fun run() {
@@ -89,6 +91,46 @@ class MainActivity : ComponentActivity() {
         val force = pendingForceRefresh
         pendingForceRefresh = false
         checkCacheAndLoadData(forceRefresh = force)
+        checkAndRequestBackgroundLocationPermission()
+    }
+
+    private fun hasForegroundLocationPermission(): Boolean {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun hasBackgroundLocationPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    private fun checkAndRequestBackgroundLocationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (hasForegroundLocationPermission() && !hasBackgroundLocationPermission()) {
+                val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                val askedBg = prefs.getBoolean("asked_background_location", false)
+                if (!askedBg) {
+                    AlertDialog.Builder(this)
+                        .setMessage("Para que el widget actualice tu localidad automáticamente cuando te desplaces sin abrir la app, selecciona 'Permitir todo el tiempo' en la siguiente pantalla.")
+                        .setPositiveButton("Continuar") { _, _ ->
+                            prefs.edit().putBoolean("asked_background_location", true).apply()
+                            requestPermissions(
+                                arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION),
+                                REQ_CODE_BG_LOCATION
+                            )
+                        }
+                        .setNegativeButton("Cancelar") { dialog, _ ->
+                            prefs.edit().putBoolean("asked_background_location", true).apply()
+                            dialog.dismiss()
+                        }
+                        .setCancelable(false)
+                        .show()
+                }
+            }
+        }
     }
 
     private val requestNotificationPermissionLauncher = registerForActivityResult(
@@ -117,8 +159,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        wasBgLocationGranted = hasBackgroundLocationPermission()
 
         WeatherNotificationHelper.scheduleOrCancelWorker(this)
+        WeatherWidgetWorker.schedulePeriodicWork(this)
 
         if (savedInstanceState == null) {
             checkCurrentAlertsIntent(intent)
@@ -143,9 +187,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Aseguramos que la temperatura real quede activa por defecto
+        val initPrefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        if (initPrefs.getBoolean("use_apparent_temp", false)) {
+            initPrefs.edit().putBoolean("use_apparent_temp", false).apply()
+        }
+
         contentLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(195), dp(16), dp(32))
+            setPadding(dp(16), dp(168), dp(16), dp(32))
         }
 
         scrollView.addView(contentLayout)
@@ -153,16 +203,16 @@ class MainActivity : ComponentActivity() {
 
         fun createHeaderIconButton(
             emojiIcon: String,
+            isLast: Boolean = false,
             onClick: () -> Unit
         ): TextView {
             return TextView(this).apply {
                 text = emojiIcon
-                textSize = 23f
+                textSize = 20f
                 setTextColor(Color.parseColor("#1A202C"))
                 gravity = Gravity.CENTER
-                minWidth = dp(38)
                 minHeight = dp(38)
-                setPadding(dp(5), dp(2), dp(5), dp(2))
+                setPadding(0, dp(2), 0, dp(2))
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor("#EBF8FF"))
                     cornerRadius = dp(10).toFloat()
@@ -172,9 +222,10 @@ class MainActivity : ComponentActivity() {
                 isFocusable = true
                 setOnClickListener { onClick() }
                 val lp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(0, 0, dp(4), 0) }
+                    0,
+                    dp(38),
+                    1.0f
+                ).apply { setMargins(0, 0, if (isLast) 0 else dp(4), 0) }
                 layoutParams = lp
             }
         }
@@ -190,7 +241,7 @@ class MainActivity : ComponentActivity() {
         val row1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(4))
+            setPadding(0, 0, 0, dp(2))
         }
 
         stickyTitle = TextView(this).apply {
@@ -220,11 +271,11 @@ class MainActivity : ComponentActivity() {
         row1.addView(stickyTitle)
         row1.addView(btnStarSticky)
 
-        // Fila 2 (Intermedia): Act.: <hora> a la izquierda + Iconos de Configuración a la derecha
+        // Fila 2 (Intermedia): Hora de actualización
         val row2 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(4))
+            setPadding(0, 0, 0, dp(6))
         }
 
         stickyTimeView = TextView(this).apply {
@@ -235,50 +286,40 @@ class MainActivity : ComponentActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 0, dp(6), 0) }
+            )
         }
 
-        val row2LeftSpacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 0, 1.0f)
-        }
-        val row2RightSpacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 0, 1.0f)
+        row2.addView(stickyTimeView)
+
+        // Fila 3 (Inferior): Todos los botones juntos empezando por Ubicación
+        val row3 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(2))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
+        val btnChangeCity = createHeaderIconButton("📍") { showCitySelectorDialog() }
+        val btnMaps = createHeaderIconButton("🗺️") { showAemetMapsDialog() }
+        val btnEmbalses = createHeaderIconButton("🏞️") { showReservoirsCommunitiesDialog() }
+        val btnSports = createHeaderIconButton("🏃") { showOutdoorSportsSettingsDialog() }
         val btnNotif = createHeaderIconButton("🔔") {
             WeatherNotificationHelper.showNotificationSettingsDialog(this@MainActivity) {
                 checkAndRequestNotificationPermission()
             }
         }
-        val btnTempMode = createHeaderIconButton("🌡️") { showTempTypeDialog() }
-        val btnWidgetConfig = createHeaderIconButton("⚙️") { showWidgetConfigDialog() }
-        val btnSports = createHeaderIconButton("🏃") { showOutdoorSportsSettingsDialog() }
-
-        row2.addView(stickyTimeView)
-        row2.addView(row2LeftSpacer)
-        row2.addView(btnNotif)
-        row2.addView(btnTempMode)
-        row2.addView(btnWidgetConfig)
-        row2.addView(btnSports)
-        row2.addView(row2RightSpacer)
-
-        // Fila 3 (Inferior): Ubicación, Mapas, Web, Embalses, Manual/Guía (Centrada)
-        val row3 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(2), 0, dp(2))
-        }
-
-        val btnChangeCity = createHeaderIconButton("📍") { showCitySelectorDialog() }
-        val btnMaps = createHeaderIconButton("🗺️") { showAemetMapsDialog() }
         val btnWeb = createHeaderIconButton("🌐") { openWebVersion() }
-        val btnEmbalses = createHeaderIconButton("🏞️") { showReservoirsCommunitiesDialog() }
-        val btnHelp = createHeaderIconButton("📖") { showHelpManualDialog() }
+        val btnHelp = createHeaderIconButton("📖", isLast = true) { showHelpManualDialog() }
 
         row3.addView(btnChangeCity)
         row3.addView(btnMaps)
-        row3.addView(btnWeb)
         row3.addView(btnEmbalses)
+        row3.addView(btnSports)
+        row3.addView(btnNotif)
+        row3.addView(btnWeb)
         row3.addView(btnHelp)
 
         stickyHeaderDay = TextView(this).apply {
@@ -287,6 +328,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.parseColor("#2B6CB0"))
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(2), 0, 0)
+            visibility = TextView.GONE
         }
 
         stickyContainer.addView(row1)
@@ -301,6 +343,13 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.TOP
         }
         rootLayout.addView(stickyContainer, headerParams)
+
+        stickyContainer.post {
+            val headerHeight = stickyContainer.height
+            if (headerHeight > 0) {
+                contentLayout.setPadding(dp(16), headerHeight + dp(12), dp(16), dp(32))
+            }
+        }
 
         setContentView(rootLayout)
 
@@ -327,46 +376,32 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_CODE_BG_LOCATION) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                wasBgLocationGranted = true
+                WeatherWidgetProvider.requestRefresh(this)
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
-        checkAndMigrateLongitudeSign()
+        if (!wasBgLocationGranted && hasBackgroundLocationPermission()) {
+            wasBgLocationGranted = true
+            WeatherWidgetProvider.requestRefresh(this)
+        }
         // Al volver a la app, solo recarga si los datos tienen más de 30 minutos
         if (permissionFlowDone) {
             checkCacheAndLoadData(forceRefresh = false)
         }
         refreshHandler.removeCallbacks(autoRefreshRunnable)
         refreshHandler.postDelayed(autoRefreshRunnable, AUTO_REFRESH_INTERVAL_MS)
-    }
-
-    private fun checkAndMigrateLongitudeSign() {
-        try {
-            val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-            val city = prefs.getString("city", "Medina Sidonia") ?: "Medina Sidonia"
-            val lat = prefs.getFloat("lat", 36.4578f).toDouble()
-            var lon = prefs.getFloat("lon", -5.9272f).toDouble()
-
-            if (city.equals("San Fernando", ignoreCase = true) && (lat !in 36.4..36.55 || lon !in -6.3..-6.0)) {
-                prefs.edit()
-                    .putString("city", "San Fernando")
-                    .putString("cached_widget_city", "San Fernando")
-                    .putString("code", "11031")
-                    .putFloat("lat", 36.4646f)
-                    .putFloat("lon", -6.1969f)
-                    .putLong("last_fetch_time", 0L)
-                    .putLong("last_hourly_fetch_time", 0L)
-                    .apply()
-                return
-            }
-
-            if (lat in 35.0..44.0 && lon > 0.0) {
-                lon = WeatherWidgetProvider.fixLongitudeSignIfNeeded(city, lat, lon)
-                prefs.edit()
-                    .putFloat("lon", lon.toFloat())
-                    .putLong("last_fetch_time", 0L)
-                    .putLong("last_hourly_fetch_time", 0L)
-                    .apply()
-            }
-        } catch (_: Exception) {}
     }
 
     override fun onPause() {
@@ -500,7 +535,10 @@ class MainActivity : ComponentActivity() {
                             .putBoolean("manual_location", false)
                             .putLong("last_fetch_time", 0L)
                             .putLong("last_hourly_fetch_time", 0L)
-                            .apply()
+                            .remove("cached_hourly_json")
+                            .remove("cached_hourly_date")
+                            .commit()
+                        WeatherWidgetProvider.requestRefresh(this@MainActivity)
                         checkCacheAndLoadData(forceRefresh = true)
                     }
                     1 -> {
@@ -513,15 +551,16 @@ class MainActivity : ComponentActivity() {
                             prefs.edit()
                                 .putBoolean("manual_location", true)
                                 .putString("city", town.name)
-                                .putString("cached_widget_city", town.name)
                                 .putString("code", town.code)
                                 .putFloat("lat", town.lat.toFloat())
                                 .putFloat("lon", fixedLon.toFloat())
                                 .putLong("last_fetch_time", 0L)
                                 .putLong("last_hourly_fetch_time", 0L)
-                                .apply()
+                                .remove("cached_hourly_json")
+                                .remove("cached_hourly_date")
+                                .commit()
 
-                            WeatherWidgetProvider.requestRefresh(this@MainActivity)
+                            WeatherWidgetProvider.syncHeaderFromApp(this@MainActivity, town.name, "--", 0, "--")
                             checkCacheAndLoadData(forceRefresh = true)
                         }
                     }
@@ -803,7 +842,6 @@ class MainActivity : ComponentActivity() {
 
             <h4 style="color:#2B6CB0;">5. ⚙️ AJUSTES Y PERSONALIZACIÓN</h4>
             <ul>
-              <li><b>Termómetro 🌡️</b>: Alterna al instante entre Temperatura Real y Sensación Térmica.</li>
               <li><b>Engranaje ⚙️</b>: Activa o desactiva la visibilidad de elementos en el widget.</li>
               <li><b>Favoritos ⭐</b>: Guarda tus municipios habituales para cambio rápido.</li>
             </ul>
@@ -826,12 +864,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun searchAndSelectTown(query: String) {
+        val immediateName = if (query.equals("San Fernando", ignoreCase = true) || query.lowercase().trim() == "san fernando") {
+            "San Fernando"
+        } else {
+            query.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+        }
+        getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE).edit()
+            .putBoolean("manual_location", true)
+            .commit()
+        WeatherWidgetProvider.syncHeaderFromApp(this, immediateName, "--", 0, "--")
+
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 var code = WeatherWidgetProvider.findAemetMunicipioCode(this@MainActivity, query)
                 var lat = 36.4194
                 var lon = -6.1494
-                var resolvedName = query.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+                var resolvedName = immediateName
 
                 if (query.equals("San Fernando", ignoreCase = true) || query.lowercase().trim() == "san fernando") {
                     resolvedName = "San Fernando"
@@ -879,15 +927,16 @@ class MainActivity : ComponentActivity() {
                         prefs.edit()
                             .putBoolean("manual_location", true)
                             .putString("city", resolvedName)
-                            .putString("cached_widget_city", resolvedName)
                             .putString("code", if (code.isNotBlank()) code else "11023")
                             .putFloat("lat", lat.toFloat())
                             .putFloat("lon", lon.toFloat())
                             .putLong("last_fetch_time", 0L)
                             .putLong("last_hourly_fetch_time", 0L)
-                            .apply()
+                            .remove("cached_hourly_json")
+                            .remove("cached_hourly_date")
+                            .commit()
 
-                        WeatherWidgetProvider.requestRefresh(this@MainActivity)
+                        WeatherWidgetProvider.syncHeaderFromApp(this@MainActivity, resolvedName, "--", 0, "--")
                         checkCacheAndLoadData(forceRefresh = true)
                     } catch (e: Exception) {
                         e.printStackTrace()
@@ -923,14 +972,7 @@ class MainActivity : ComponentActivity() {
                 sendBroadcast(lightIntent)
             }
 
-            // Actualizar widget AEMET exclusivo 4x1
-            val aemetIds = manager.getAppWidgetIds(ComponentName(this, AemetOnly4x1WidgetProvider::class.java))
-            if (aemetIds.isNotEmpty()) {
-                val aemetIntent = Intent(this, AemetOnly4x1WidgetProvider::class.java).apply {
-                    action = AemetOnly4x1WidgetProvider.ACTION_REFRESH_AEMET_WIDGET
-                }
-                sendBroadcast(aemetIntent)
-            }
+
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -951,7 +993,7 @@ class MainActivity : ComponentActivity() {
                 val savedHourlyDate = prefs.getString("cached_hourly_date", "")
                 val currentDateStr = LocalDate.now().toString()
                 val isSameDay = (savedHourlyDate == currentDateStr)
-                val currentHourlyVersion = 12
+                val currentHourlyVersion = 13
                 val isHourlyCacheValid = !forceRefresh && isSameDay && (savedHourlyVersion == currentHourlyVersion) && (now - lastHourlyFetch) < CACHE_MILLIS
 
                 // Si la previsión por horas se va a descargar de nuevo, el widget también:
@@ -963,11 +1005,22 @@ class MainActivity : ComponentActivity() {
                 // Avisamos a ambos widgets de forma segura
                 notifyWidgetsUpdate()
 
-                val city = prefs.getString("city", "Medina Sidonia") ?: "Medina Sidonia"
+                val isManual = try { prefs.getBoolean("manual_location", false) } catch (_: Exception) { false }
+                val locData = if (!isManual && (forceRefresh || !isHourlyCacheValid)) {
+                    WeatherWidgetProvider.resolveLocationAndMunicipio(this@MainActivity)
+                } else {
+                    WeatherWidgetProvider.LocationData(
+                        lat = prefs.getFloat("lat", 36.4578f).toDouble(),
+                        lon = prefs.getFloat("lon", -5.9272f).toDouble(),
+                        cityName = prefs.getString("city", "Medina Sidonia") ?: "Medina Sidonia",
+                        municipioCode = prefs.getString("code", "11023") ?: "11023"
+                    )
+                }
+                val city = locData.cityName
                 currentCityName = city
-                val code = prefs.getString("code", "11023") ?: "11023"
-                val lat = prefs.getFloat("lat", 36.4578f).toDouble()
-                val lon = prefs.getFloat("lon", -5.9272f).toDouble()
+                val code = locData.municipioCode
+                val lat = locData.lat
+                val lon = locData.lon
 
                 var itemsList = emptyList<TimelineItem>()
                 var sourceUsed = prefs.getString("cached_hourly_source", "Fuente: AEMET + Open-Meteo Marine") ?: "Fuente: AEMET + Open-Meteo Marine"
@@ -1064,6 +1117,7 @@ class MainActivity : ComponentActivity() {
                 put("temp", item.temp)
                 put("wind", item.wind)
                 put("rainLiters", item.rainLiters)
+                put("rainProb", item.rainProb)
                 put("uv", item.uv)
                 put("itemDate", item.itemDate)
             }
@@ -1102,7 +1156,8 @@ class MainActivity : ComponentActivity() {
                         wind = obj.optString("wind"),
                         rainLiters = obj.optString("rainLiters"),
                         uv = obj.optInt("uv", 0),
-                        itemDate = obj.optString("itemDate", "")
+                        itemDate = obj.optString("itemDate", ""),
+                        rainProb = obj.optInt("rainProb", -1)
                     )
                 )
             }
@@ -1237,13 +1292,17 @@ class MainActivity : ComponentActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(26))
         }
 
-        if (d.rainStr.isNotEmpty()) {
+        val rainNumber = WeatherWidgetProvider.stripRainIcon(d.rainStr)
+        if (rainNumber.isNotEmpty()) {
             val tvRain = TextView(this).apply {
-                text = d.rainStr
+                text = rainNumber
                 textSize = 11f
                 setTextColor(Color.parseColor("#3182CE"))
                 typeface = Typeface.DEFAULT_BOLD
                 includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
+                compoundDrawablePadding = dp(1)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_umbrella_blue, 0, 0, 0)
             }
             rainUvRow.addView(tvRain)
         }
@@ -1252,7 +1311,7 @@ class MainActivity : ComponentActivity() {
             val uvLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                if (d.rainStr.isNotEmpty()) setPadding(dp(3), 0, 0, 0)
+                if (rainNumber.isNotEmpty()) setPadding(dp(3), 0, 0, 0)
             }
             val tvStart = TextView(this).apply {
                 text = d.uvStart
@@ -1840,99 +1899,6 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.widget.Toast.makeText(this, "Error al abrir la versión web", android.widget.Toast.LENGTH_SHORT).show()
         }
-    }
-
-    private fun showTempTypeDialog() {
-        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-        val currentUseApparent = prefs.getBoolean("use_apparent_temp", false)
-
-        val options = arrayOf(
-            "🌡️ Temperatura Real (Máx / Mín)" + if (!currentUseApparent) "  ✓" else "",
-            "🌡️ Sensación Térmica (Máx / Mín)" + if (currentUseApparent) "  ✓" else ""
-        )
-
-        AlertDialog.Builder(this)
-            .setTitle("🌡️ Tipo de Temperatura en Widget")
-            .setItems(options) { _, which ->
-                val useApparent = (which == 1)
-                prefs.edit().putBoolean("use_apparent_temp", useApparent).commit()
-                val modeName = if (useApparent) "Sensación Térmica" else "Temperatura Real"
-                android.widget.Toast.makeText(this, "Widget actualizado: $modeName", android.widget.Toast.LENGTH_SHORT).show()
-                WeatherWidgetProvider.requestRefresh(this)
-            }
-            .setNegativeButton("Cerrar", null)
-            .show()
-    }
-
-    private fun showWidgetConfigDialog() {
-        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-
-        val showMoon = prefs.getBoolean("show_widget_moon", true)
-        val showWind = prefs.getBoolean("show_widget_wind", true)
-        val showRain = prefs.getBoolean("show_widget_rain", true)
-        val showUv = prefs.getBoolean("show_widget_uv", true)
-        val showSunlight = prefs.getBoolean("show_widget_sunlight", true)
-
-        val scrollView = android.widget.ScrollView(this)
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(12))
-        }
-        scrollView.addView(layout)
-
-        fun createSectionTitle(title: String) {
-            val tv = TextView(this@MainActivity).apply {
-                text = title
-                textSize = 14.5f
-                setTextColor(Color.parseColor("#2B6CB0"))
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, dp(6), 0, dp(4))
-            }
-            layout.addView(tv)
-        }
-
-        createSectionTitle("👁️ Elementos Visibles en el Widget")
-
-        fun createSwitchRow(label: String, initialChecked: Boolean): android.widget.CheckBox {
-            val cb = android.widget.CheckBox(this@MainActivity).apply {
-                text = label
-                isChecked = initialChecked
-                textSize = 13.5f
-                setPadding(dp(4), dp(4), 0, dp(4))
-            }
-            layout.addView(cb)
-            return cb
-        }
-
-        val cbMoon = createSwitchRow("📷 Cámara lunar (Noches óptimas)", showMoon)
-        val cbWind = createSwitchRow("💨 Viento (Velocidad y racha)", showWind)
-        val cbRain = createSwitchRow("💧 Lluvia (Previsión precipitación)", showRain)
-        val cbUv = createSwitchRow("UV Índice UV (Franja UV ≥ 3)", showUv)
-        val cbSunlight = createSwitchRow("🏃 Horas deporte (verde)", showSunlight)
-
-        AlertDialog.Builder(this)
-            .setTitle("⚙️ Ajustes del Widget")
-            .setView(scrollView)
-            .setPositiveButton("Guardar") { _, _ ->
-                val newMoon = cbMoon.isChecked
-                val newWind = cbWind.isChecked
-                val newRain = cbRain.isChecked
-                val newUv = cbUv.isChecked
-                val newSunlight = cbSunlight.isChecked
-
-                prefs.edit()
-                    .putBoolean("show_widget_moon", newMoon)
-                    .putBoolean("show_widget_wind", newWind)
-                    .putBoolean("show_widget_rain", newRain)
-                    .putBoolean("show_widget_uv", newUv)
-                    .putBoolean("show_widget_sunlight", newSunlight)
-                    .commit()
-
-                android.widget.Toast.makeText(this, "Ajustes del widget guardados", android.widget.Toast.LENGTH_SHORT).show()
-                WeatherWidgetProvider.requestRefresh(this)
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
     }
 
     private fun showOutdoorSportsSettingsDialog() {
@@ -2554,6 +2520,31 @@ class MainActivity : ComponentActivity() {
 
         // Tarjeta de Avisos AEMET (Fenómenos Adversos)
         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val currentHourItem = list.firstOrNull { !it.isAstroEvent }
+        val currentScreenTemp = currentHourItem?.temp
+            ?.replace("°", "")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: prefs.getString("cached_temp", "--")
+            ?: "--"
+        val currentScreenUv = currentHourItem?.uv ?: prefs.getInt("cached_current_uv", 0)
+        val currentScreenRain = when {
+            currentHourItem != null && currentHourItem.rainProb >= 0 -> "${currentHourItem.rainProb}%"
+            currentHourItem != null && currentHourItem.rainLiters.isNotBlank() ->
+                currentHourItem.rainLiters.replace(" l", "mm").trim()
+            currentHourItem != null -> "0%"
+            else -> prefs.getString("widget_header_rain_v2", "0%") ?: "0%"
+        }
+        WeatherWidgetProvider.syncMainScreenHeader(
+            this,
+            stickyTitle.text?.toString().orEmpty(),
+            stickyTimeView.text?.toString().orEmpty(),
+            currentScreenTemp,
+            currentScreenUv,
+            updateWidgets = false
+        )
+        WeatherWidgetProvider.syncHeaderFromApp(this, city, currentScreenTemp, currentScreenUv, currentScreenRain)
+
         val code = prefs.getString("code", "11023") ?: "11023"
         val lat = prefs.getFloat("lat", 36.4578f).toDouble()
         val lon = prefs.getFloat("lon", -5.9272f).toDouble()
@@ -2972,7 +2963,7 @@ class MainActivity : ComponentActivity() {
     private fun fetchOpenMeteoHourlyWithSunMoonAndTides(lat: Double, lon: Double): List<TimelineItem> {
         return try {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,uv_index" +
+                    "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,uv_index" +
                     "&daily=sunrise,sunset&timezone=Europe%2FMadrid&forecast_days=7"
             val resp = httpGet(url, Charset.forName("UTF-8")) ?: return emptyList()
             val json = JSONObject(resp)
@@ -3001,6 +2992,7 @@ class MainActivity : ComponentActivity() {
             val times = hourly.getJSONArray("time")
             val temps = hourly.getJSONArray("temperature_2m")
             val rains = hourly.getJSONArray("precipitation")
+            val rainProbs = hourly.optJSONArray("precipitation_probability")
             val codes = hourly.getJSONArray("weather_code")
             val speeds = hourly.getJSONArray("wind_speed_10m")
             val dirs = hourly.getJSONArray("wind_direction_10m")
@@ -3036,6 +3028,8 @@ class MainActivity : ComponentActivity() {
                 val temp = temps.optDouble(i, 0.0).roundToInt().toString()
                 val rainMm = rains.optDouble(i, 0.0)
                 val rainLiters = formatLiters(rainMm.toString())
+                val rainProbRaw = if (rainProbs != null && i < rainProbs.length()) rainProbs.optDouble(i, -1.0) else -1.0
+                val rainProbVal = if (rainProbRaw >= 0.0 && !rainProbRaw.isNaN()) rainProbRaw.roundToInt() else -1
                 val icon = wmoCodeToEmoji(codes.optInt(i, 0))
                 val spd = speeds.optDouble(i, 0.0).roundToInt()
                 val deg = dirs.optInt(i, 0)
@@ -3049,7 +3043,7 @@ class MainActivity : ComponentActivity() {
                         dayLabel = dayLabel, hour = hourStr, sortMinute = hInt * 60 + mInt, timeStr = "",
                         isAstroEvent = false, astroTitle = "", astroDetails = "", iconEmoji = "", isGoodPhoto = false,
                         icon = icon, temp = temp, wind = windStr, rainLiters = rainLiters,
-                        uv = uvVal, itemDate = date.toString()
+                        uv = uvVal, itemDate = date.toString(), rainProb = rainProbVal
                     )
                 )
             }
@@ -3328,7 +3322,8 @@ class MainActivity : ComponentActivity() {
         val wind: String,
         val rainLiters: String,
         val uv: Int = 0,
-        val itemDate: String = ""
+        val itemDate: String = "",
+        val rainProb: Int = -1
     )
 }
 

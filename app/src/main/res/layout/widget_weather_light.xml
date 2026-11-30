@@ -10,7 +10,7 @@
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
 
-    <!-- Cabecera Superior del Widget Blanco -->
+    <!-- Cabecera superior: Ubicación, Temperatura, UV >= 3 (izq) y Hora HH:mm (der) -->
     <LinearLayout
         android:id="@+id/llWidgetHeader"
         android:layout_width="match_parent"
@@ -22,30 +22,60 @@
         android:paddingTop="2dp"
         android:paddingBottom="4dp">
 
-        <TextView
-            android:id="@+id/tvWidgetHeaderLocation"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="#1565C0"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:includeFontPadding="false" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvWidgetHeaderLocation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="185dp"
+                android:textColor="#1565C0"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/tvWidgetHeaderTemp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/tvWidgetHeaderUv"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:textColor="#E53E3E"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvWidgetHeaderTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#1565C0"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:layout_marginStart="6dp"
+            android:textColor="#718096"
+            android:textSize="11sp"
             android:maxLines="1"
             android:includeFontPadding="false" />
     </LinearLayout>
 
-    <!-- ListView que ocupa todo el espacio restante hasta el borde inferior (layout_height=0dp + weight=1) -->
+    <!-- ListView que ocupa todo el espacio restante del widget -->
     <ListView
         android:id="@+id/lvWidgetDays"
         android:layout_width="match_parent"

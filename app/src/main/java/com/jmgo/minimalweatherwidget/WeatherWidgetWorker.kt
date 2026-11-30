@@ -11,7 +11,15 @@ class WeatherWidgetWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            WeatherWidgetProvider.requestRefresh(context)
+            // Fuerza la descarga fresca en las preferencias de forma síncrona (.commit())
+            context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putLong("last_fetch_time", 0L)
+                .commit()
+
+            // Ejecuta de forma síncrona la actualización completa del widget y espera a que termine
+            WeatherWidgetProvider.performUpdateSync(context)
+
             Result.success()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -20,7 +28,7 @@ class WeatherWidgetWorker(
     }
 
     companion object {
-        private const val WORK_NAME = "minimal_weather_widget_periodic_work"
+        const val WORK_NAME = "minimal_weather_widget_periodic_work"
 
         fun schedulePeriodicWork(context: Context) {
             val constraints = Constraints.Builder()
@@ -28,15 +36,14 @@ class WeatherWidgetWorker(
                 .build()
 
             val periodicWorkRequest = PeriodicWorkRequestBuilder<WeatherWidgetWorker>(
-                1, TimeUnit.HOURS,
-                15, TimeUnit.MINUTES
+                30, TimeUnit.MINUTES
             )
                 .setConstraints(constraints)
                 .build()
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 periodicWorkRequest
             )
         }

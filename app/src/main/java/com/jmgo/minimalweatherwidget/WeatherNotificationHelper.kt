@@ -148,9 +148,9 @@ object WeatherNotificationHelper {
                 if (tempMinEnabled && minT <= tempMinThreshold) {
                     alerts.add("❄️ Temp. Mínima: $minT°C (límite < ${tempMinThreshold.toInt()}°C)")
                 }
-                val rainVal = tomorrow.rainStr.replace("💧", "").trim().toDoubleOrNull() ?: 0.0
+                val rainVal = WeatherWidgetProvider.stripRainIcon(tomorrow.rainStr).toDoubleOrNull() ?: 0.0
                 if (rainEnabled && rainVal >= rainThreshold) {
-                    alerts.add("🌧️ Lluvia: ${tomorrow.rainStr} (límite ≥ ${rainThreshold} l)")
+                    alerts.add("🌧️ Lluvia: ${WeatherWidgetProvider.stripRainIcon(tomorrow.rainStr)} l (límite ≥ ${rainThreshold} l)")
                 }
                 if (uvEnabled && tomorrow.uvMax >= uvThreshold) {
                     alerts.add("☀️ Índice UV: ${tomorrow.uvMax} (límite ≥ ${uvThreshold.toInt()})")
@@ -739,7 +739,7 @@ object WeatherNotificationHelper {
         // 1. Evaluamos directamente los 7 días procesados que se muestran en pantalla (dailySummaries)
         if (dailySummaries.isNotEmpty()) {
             for (d in dailySummaries) {
-                val rainVal = d.rainStr.replace("💧", "").trim().toDoubleOrNull() ?: 0.0
+                val rainVal = WeatherWidgetProvider.stripRainIcon(d.rainStr).toDoubleOrNull() ?: 0.0
                 val windVal = d.windSpeedVal
 
                 var level = "VERDE"
@@ -928,7 +928,7 @@ object WeatherNotificationHelper {
                     else -> "${diasSemana[date.dayOfWeek.value % 7]} (${date.dayOfMonth}/${date.monthValue})"
                 }
 
-                val rainVal = d.rainStr.replace("💧", "").trim().toDoubleOrNull() ?: 0.0
+                val rainVal = WeatherWidgetProvider.stripRainIcon(d.rainStr).toDoubleOrNull() ?: 0.0
                 var level = "VERDE"
                 var emoji = "🟢"
                 val descs = mutableListOf<String>()

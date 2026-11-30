@@ -1,7 +1,10 @@
 // Configuración Inicial
 let currentCity = localStorage.getItem('cfg_city') || '';
-let currentLat = parseFloat(localStorage.getItem('cfg_lat')) || 36.4578;
-let currentLon = parseFloat(localStorage.getItem('cfg_lon')) || -5.9272;
+let currentLat = parseFloat(localStorage.getItem('cfg_lat'));
+let currentLon = parseFloat(localStorage.getItem('cfg_lon'));
+if (Number.isNaN(currentLat)) currentLat = null;
+if (Number.isNaN(currentLon)) currentLon = null;
+let lastSearchResults = [];
 
 function getCfg(key, defaultVal) {
   const v = localStorage.getItem(key);
@@ -14,6 +17,7 @@ function openCityModal() {
   renderFavoritesListInModal();
   const inp = document.getElementById('inputCitySearch');
   if (inp) inp.value = '';
+  lastSearchResults = [];
   const sr = document.getElementById('searchResultsList');
   if (sr) sr.innerHTML = '';
   openModal('modalCity');
@@ -25,28 +29,64 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function initApp() {
+  // Aseguramos temperatura real siempre por defecto
+  localStorage.removeItem('cfg_use_apparent_temp');
+
+  // Limpieza única de los antiguos favoritos por defecto si quedaron guardados previamente
+  if (localStorage.getItem('cfg_favorites_no_defaults_v1') !== 'true') {
+    try {
+      const stored = JSON.parse(localStorage.getItem('cfg_favorite_towns') || '[]');
+      if (
+        Array.isArray(stored) &&
+        stored.length === 2 &&
+        stored[0]?.name === 'Medina Sidonia' &&
+        stored[1]?.name === 'San Fernando'
+      ) {
+        localStorage.setItem('cfg_favorite_towns', JSON.stringify([]));
+      }
+    } catch (_e) {}
+    localStorage.setItem('cfg_favorites_no_defaults_v1', 'true');
+  }
+
   updateStarIconState();
   renderFavoritesListInModal();
 
   const isAuto = localStorage.getItem('cfg_auto_location') !== 'false';
   if (isAuto) {
     triggerGpsLocation(false);
-  } else {
-    updateGpsIconState(false);
-    document.getElementById('currentCityLabel').innerText = `📍 ${currentCity}`;
+  } else if (currentCity && currentLat !== null && currentLon !== null) {
+    document.getElementById('currentCityLabel').innerText = currentCity;
     refreshData();
+  } else {
+    showNoLocationState();
   }
 
   loadEmbalses();
-  loadAemetWarnings();
+}
+
+function showNoLocationState() {
+  document.getElementById('currentCityLabel').innerText = 'Selecciona ubicación';
+  document.getElementById('currentTemp').innerText = '';
+  document.getElementById('wCityTemp').innerText = 'Pulsa 📍 para buscar tu localidad';
+  const hTime = document.getElementById('headerTime');
+  if (hTime) hTime.innerText = 'Act.: --:--';
+  document.getElementById('wTime').innerText = '--:--';
+  updateStarIconState();
 }
 
 async function refreshData() {
+  if (!currentCity || currentLat === null || currentLon === null) {
+    showNoLocationState();
+    return;
+  }
+
   const nowStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  document.getElementById('wTime').innerText = `Act.: ${nowStr}`;
+  const hTime = document.getElementById('headerTime');
+  if (hTime) hTime.innerText = `Act.: ${nowStr}`;
+  document.getElementById('wTime').innerText = nowStr;
 
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${currentLat}&longitude=${currentLon}&current=temperature_2m,weather_code,uv_index&hourly=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,sunrise,sunset,uv_index_max&timezone=Europe%2FMadrid&forecast_days=7`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${currentLat}&longitude=${currentLon}&current=temperature_2m,weather_code,uv_index&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset,uv_index_max&timezone=Europe%2FMadrid&forecast_days=7`;
     const res = await fetch(url);
     const data = await res.json();
 
@@ -56,7 +96,7 @@ async function refreshData() {
       const uvHeaderStr = currentUv >= 3 ? `  UV${currentUv}` : '';
 
       document.getElementById('currentTemp').innerText = `${cT}${uvHeaderStr}`;
-      document.getElementById('wCityTemp').innerText = `📍 ${currentCity} ${cT}${uvHeaderStr}`;
+      document.getElementById('wCityTemp').innerText = `${currentCity} ${cT}${uvHeaderStr}`;
     }
 
     renderWidgetScrollable(data);
@@ -68,22 +108,16 @@ async function refreshData() {
 }
 
 // --- GESTIÓN DE UBICACIONES, FAVORITOS Y GPS ---
-const DEFAULT_FAVORITES = [
-  { name: "Medina Sidonia", code: "11023", lat: 36.4578, lon: -5.9272 },
-  { name: "San Fernando", code: "11031", lat: 36.4646, lon: -6.1969 }
-];
-
 function getFavoriteTowns() {
   const jsonStr = localStorage.getItem('cfg_favorite_towns');
   if (!jsonStr) {
-    localStorage.setItem('cfg_favorite_towns', JSON.stringify(DEFAULT_FAVORITES));
-    return DEFAULT_FAVORITES;
+    return [];
   }
   try {
     const arr = JSON.parse(jsonStr);
-    return Array.isArray(arr) && arr.length > 0 ? arr : DEFAULT_FAVORITES;
+    return Array.isArray(arr) ? arr : [];
   } catch (e) {
-    return DEFAULT_FAVORITES;
+    return [];
   }
 }
 
@@ -91,16 +125,30 @@ function saveFavoriteTowns(list) {
   localStorage.setItem('cfg_favorite_towns', JSON.stringify(list));
   updateStarIconState();
   renderFavoritesListInModal();
+  if (lastSearchResults.length > 0) {
+    renderSearchResultsList(lastSearchResults);
+  }
+}
+
+function isTownFavorite(name) {
+  if (!name) return false;
+  const list = getFavoriteTowns();
+  return list.some(t => t.name.toLowerCase().trim() === name.toLowerCase().trim());
 }
 
 function isCurrentCityFavorite() {
-  const list = getFavoriteTowns();
-  return list.some(t => t.name.toLowerCase().trim() === currentCity.toLowerCase().trim());
+  return isTownFavorite(currentCity);
 }
 
 function updateStarIconState() {
   const starEl = document.getElementById('starIcon');
   if (!starEl) return;
+  if (!currentCity || currentLat === null || currentLon === null) {
+    starEl.innerText = '☆';
+    starEl.style.opacity = '0.35';
+    starEl.title = 'Selecciona una ubicación primero';
+    return;
+  }
   if (isCurrentCityFavorite()) {
     starEl.innerText = '⭐';
     starEl.style.opacity = '1.0';
@@ -112,29 +160,31 @@ function updateStarIconState() {
   }
 }
 
-function updateGpsIconState(isAuto) {
-  const gpsEl = document.getElementById('btnGps');
-  if (!gpsEl) return;
-  if (isAuto) {
-    gpsEl.style.opacity = '1.0';
-    gpsEl.title = 'GPS Automático (Activo)';
-  } else {
-    gpsEl.style.opacity = '0.4';
-    gpsEl.title = 'GPS Automático (Inactivo - Toca para activar)';
+function toggleFavoriteCurrentCity() {
+  if (!currentCity || currentLat === null || currentLon === null) {
+    openCityModal();
+    return;
   }
+  toggleFavoriteTown({
+    name: currentCity,
+    code: '11000',
+    lat: currentLat,
+    lon: currentLon
+  });
 }
 
-function toggleFavoriteCurrentCity() {
+function toggleFavoriteTown(town) {
+  if (!town || !town.name) return;
   let list = getFavoriteTowns();
-  const existsIdx = list.findIndex(t => t.name.toLowerCase().trim() === currentCity.toLowerCase().trim());
+  const existsIdx = list.findIndex(t => t.name.toLowerCase().trim() === town.name.toLowerCase().trim());
   if (existsIdx >= 0) {
     list.splice(existsIdx, 1);
   } else {
     list.unshift({
-      name: currentCity,
-      code: "11000",
-      lat: currentLat,
-      lon: currentLon
+      name: town.name,
+      code: town.code || '11000',
+      lat: town.lat,
+      lon: town.lon
     });
   }
   saveFavoriteTowns(list);
@@ -148,7 +198,6 @@ function deleteFavoriteTown(townName) {
 
 function selectTown(town) {
   localStorage.setItem('cfg_auto_location', 'false');
-  updateGpsIconState(false);
 
   currentCity = town.name;
   currentLat = town.lat;
@@ -158,7 +207,7 @@ function selectTown(town) {
   localStorage.setItem('cfg_lat', currentLat);
   localStorage.setItem('cfg_lon', currentLon);
 
-  document.getElementById('currentCityLabel').innerText = `📍 ${currentCity}`;
+  document.getElementById('currentCityLabel').innerText = currentCity;
   updateStarIconState();
   closeModal('modalCity');
   refreshData();
@@ -170,16 +219,15 @@ function triggerGpsLocation(userTriggered = false) {
   }
 
   const isAuto = localStorage.getItem('cfg_auto_location') !== 'false';
-  updateGpsIconState(isAuto);
-
   if (!isAuto && !userTriggered) return;
 
   if (!navigator.geolocation) {
     if (userTriggered) alert('La geolocalización no está soportada por tu navegador.');
+    fallbackAfterGpsError();
     return;
   }
 
-  document.getElementById('currentCityLabel').innerText = `📍 Buscando GPS...`;
+  document.getElementById('currentCityLabel').innerText = 'Buscando GPS...';
 
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
@@ -215,29 +263,39 @@ function triggerGpsLocation(userTriggered = false) {
       localStorage.setItem('cfg_lat', currentLat);
       localStorage.setItem('cfg_lon', currentLon);
 
-      document.getElementById('currentCityLabel').innerText = `📍 ${currentCity}`;
+      document.getElementById('currentCityLabel').innerText = currentCity;
       updateStarIconState();
-      updateGpsIconState(true);
       if (userTriggered) closeModal('modalCity');
       refreshData();
     },
     (err) => {
       console.warn('GPS Error/Timeout:', err);
-      updateGpsIconState(false);
       localStorage.setItem('cfg_auto_location', 'false');
-
-      const favs = getFavoriteTowns();
-      const fallback = favs[0] || DEFAULT_FAVORITES[0];
-      currentCity = fallback.name;
-      currentLat = fallback.lat;
-      currentLon = fallback.lon;
-
-      document.getElementById('currentCityLabel').innerText = `📍 ${currentCity}`;
-      updateStarIconState();
-      refreshData();
+      fallbackAfterGpsError();
     },
     { timeout: 8000, enableHighAccuracy: true }
   );
+}
+
+function fallbackAfterGpsError() {
+  if (currentCity && currentLat !== null && currentLon !== null) {
+    document.getElementById('currentCityLabel').innerText = currentCity;
+    updateStarIconState();
+    refreshData();
+    return;
+  }
+  const favs = getFavoriteTowns();
+  if (favs.length > 0) {
+    const fallback = favs[0];
+    currentCity = fallback.name;
+    currentLat = fallback.lat;
+    currentLon = fallback.lon;
+    document.getElementById('currentCityLabel').innerText = currentCity;
+    updateStarIconState();
+    refreshData();
+  } else {
+    showNoLocationState();
+  }
 }
 
 let searchDebounceTimer = null;
@@ -245,6 +303,7 @@ function onSearchInputDebounced(query) {
   clearTimeout(searchDebounceTimer);
   const q = query.trim();
   if (q.length < 2) {
+    lastSearchResults = [];
     document.getElementById('searchResultsList').innerHTML = '';
     return;
   }
@@ -256,7 +315,8 @@ function onSearchInputDebounced(query) {
       const json = await res.json();
       const rawResults = json.results || [];
       const spanishResults = rawResults.filter(r => (r.country_code && r.country_code.toLowerCase() === 'es') || (r.country && r.country.toLowerCase() === 'españa'));
-      renderSearchResultsList(spanishResults.length > 0 ? spanishResults : rawResults);
+      lastSearchResults = spanishResults.length > 0 ? spanishResults : rawResults;
+      renderSearchResultsList(lastSearchResults);
     } catch (e) {
       console.error('Error buscando ciudad:', e);
     }
@@ -277,16 +337,17 @@ function renderSearchResultsList(results) {
     const country = r.country ? ` (${r.country})` : '';
     const lat = r.latitude;
     const lon = r.longitude;
+    const fav = isTownFavorite(name);
 
     const townObjStr = JSON.stringify({ name, code: "11000", lat, lon }).replace(/"/g, '&quot;');
 
     html += `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#F7FAFC; border:1px solid #E2E8F0; border-radius:8px; cursor:pointer;" onclick="selectTown(${townObjStr})">
-        <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#F7FAFC; border:1px solid #E2E8F0; border-radius:8px; cursor:pointer;" onclick="selectTown(${townObjStr})">
+        <div style="flex:1; min-width:0;">
           <span style="font-weight:700; color:#2B6CB0;">${name}</span>
           <span style="font-size:0.8rem; color:#718096;">${admin1}${country}</span>
         </div>
-        <span style="color:#3182CE; font-weight:700; font-size:0.85rem;">Seleccionar ➔</span>
+        <button style="background:none; border:none; cursor:pointer; font-size:1.15rem; padding:2px 4px;" onclick="event.stopPropagation(); toggleFavoriteTown(${townObjStr})" title="${fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${fav ? '⭐' : '☆'}</button>
       </div>
     `;
   });
@@ -299,7 +360,7 @@ function renderFavoritesListInModal() {
   const list = getFavoriteTowns();
 
   if (list.length === 0) {
-    container.innerHTML = `<div style="font-size:0.85rem; color:#718096;">No tienes ubicaciones favoritas guardadas.</div>`;
+    container.innerHTML = `<div style="font-size:0.85rem; color:#718096;">No tienes ubicaciones favoritas guardadas. Busca una ciudad arriba o pulsa ☆ para añadirla.</div>`;
     return;
   }
 
@@ -382,18 +443,11 @@ function calculateTidesForDay(date) {
   ];
 }
 
-// Render Widget 4x2 con Scroll Interno para los 7 días
+// Render Widget 4x2 con los 7 días (siempre temperatura real)
 function renderWidgetScrollable(data) {
   const daily = data.daily;
   const daysMap = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   const currentHourNow = new Date().getHours();
-  const useApparent = localStorage.getItem('cfg_use_apparent_temp') === 'true';
-
-  const showMoon = localStorage.getItem('cfg_show_moon') !== 'false';
-  const showWind = localStorage.getItem('cfg_show_wind') !== 'false';
-  const showRain = localStorage.getItem('cfg_show_rain') !== 'false';
-  const showUv = localStorage.getItem('cfg_show_uv') !== 'false';
-  const showSports = localStorage.getItem('cfg_show_sports') !== 'false';
 
   let row1Html = '';
   let row2Html = '';
@@ -403,11 +457,8 @@ function renderWidgetScrollable(data) {
     const dObj = new Date(parseInt(tParts[0]), parseInt(tParts[1]) - 1, parseInt(tParts[2]));
     const dayLetter = daysMap[dObj.getDay()];
 
-    const maxArr = useApparent && daily.apparent_temperature_max ? daily.apparent_temperature_max : daily.temperature_2m_max;
-    const minArr = useApparent && daily.apparent_temperature_min ? daily.apparent_temperature_min : daily.temperature_2m_min;
-
-    const maxT = Math.round(maxArr[d]);
-    const minT = Math.round(minArr[d]);
+    const maxT = Math.round(daily.temperature_2m_max[d]);
+    const minT = Math.round(daily.temperature_2m_min[d]);
     const icon = wmoToEmoji(daily.weather_code[d]);
     const windSpd = Math.round(data.hourly.wind_speed_10m[d * 24 + 12] || 15);
     const rainMm = daily.precipitation_sum[d] || 0;
@@ -436,7 +487,7 @@ function renderWidgetScrollable(data) {
     const hasGoodMoon = (moon.riseMins >= 0 && diffRise <= 90) || (moon.setMins >= 0 && diffSet <= 90);
 
     let uvText = '';
-    if (showUv && data.hourly && data.hourly.uv_index) {
+    if (data.hourly && data.hourly.uv_index) {
       let firstH = -1, lastH = -1;
       let minH = d === 0 ? currentHourNow : 0;
       for (let h = minH; h < 24; h++) {
@@ -482,16 +533,16 @@ function renderWidgetScrollable(data) {
       <div class="widget-col">
         <div class="widget-day-header">
           <div class="widget-day-letter">${dayLetter}</div>
-          <div class="widget-cam" style="visibility: ${showMoon && hasGoodMoon ? 'visible' : 'hidden'};">📷</div>
+          <div class="widget-cam" style="visibility: ${hasGoodMoon ? 'visible' : 'hidden'};">📷</div>
           <div class="widget-weather-icon">${icon}</div>
         </div>
-        ${showWind ? `<div class="widget-wind-text" style="color: ${windColor};">↗ ${windSpd}</div>` : ''}
+        <div class="widget-wind-text" style="color: ${windColor};">↗ ${windSpd}</div>
         <div class="widget-temp-text" style="color: ${tempColor};">${maxT}° / ${minT}°</div>
         <div class="widget-rain-uv-row">
-          ${showRain && roundedRain >= 1 ? `<span style="color:#3182CE;">💧${roundedRain}</span>` : ''}
-          ${showUv && uvText ? `<span style="color:#DD6B20;">UV</span> <span style="color:#E53E3E;">${uvText}</span>` : ''}
+          ${roundedRain >= 1 ? `<span style="color:#3182CE;"><svg width="12" height="12" viewBox="0 0 24 24" style="vertical-align:-1px;margin-right:1px;"><path d="M12,2.2 L12,4.6 M12,11.8 L12,18.7 C12,20.3 13.3,21.6 14.9,21.6 C16.5,21.6 17.8,20.3 17.8,18.7" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-linecap="round"/><path d="M12,4 C6.2,4 2,8.1 2,13.2 Q5.3,11.2 8.7,13.2 Q12,11.2 15.3,13.2 Q18.7,11.2 22,13.2 C22,8.1 17.8,4 12,4 Z" fill="#2563EB"/><path d="M12,4 C9.8,6.6 8.7,9.8 8.7,13.2 Q12,11.2 15.3,13.2 C15.3,9.8 14.2,6.6 12,4 Z" fill="#60A5FA"/></svg>${roundedRain}</span>` : ''}
+          ${uvText ? `<span style="color:#DD6B20;">UV</span> <span style="color:#E53E3E;">${uvText}</span>` : ''}
         </div>
-        ${showSports ? `<div class="widget-outdoor-text" style="color:${sportsColor};">🏃 ${greenCount} h</div>` : ''}
+        <div class="widget-outdoor-text" style="color:${sportsColor};">🏃 ${greenCount} h</div>
       </div>
     `;
 
@@ -509,13 +560,17 @@ function renderWidgetScrollable(data) {
   document.getElementById('widgetRow2').innerHTML = row2Html;
 }
 
-// Render 168 Horas Timeline con Eventos Astro Intercalados (Sol, Luna y Mareas)
+// Render Timeline Horaria empezando desde la hora actual (igual que en la app Android)
 function render168HoursTimeline(data) {
   const hourly = data.hourly;
   const daily = data.daily;
   const daysMapFull = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const now = new Date();
+  const currentHourNow = now.getHours();
+  const currentMinuteOfDay = currentHourNow * 60;
   const todayDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrowDateStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
 
   let html = '';
   let lastDayHeader = '';
@@ -532,6 +587,7 @@ function render168HoursTimeline(data) {
     const hr = parseInt((parts[1] || '00:00').split(':')[0]);
 
     if (dateStr < todayDateStr) continue;
+    if (dateStr === todayDateStr && hr < currentHourNow) continue;
 
     const dParts = dateStr.split('-');
     const dateObj = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
@@ -553,12 +609,12 @@ function render168HoursTimeline(data) {
     // Evaluación estricta de luz solar para ocultar deporte de noche (igual que la app)
     let sunriseH = 7;
     let sunsetH = 19;
-    const dIndex = Math.max(0, Math.floor((dateObj - new Date(todayDateStr)) / 86400000));
+    const dIndex = daily && daily.time ? daily.time.indexOf(dateStr) : -1;
 
-    if (daily && daily.sunrise && daily.sunrise[dIndex]) {
+    if (dIndex >= 0 && daily.sunrise && daily.sunrise[dIndex]) {
       sunriseH = parseInt(daily.sunrise[dIndex].split('T')[1].split(':')[0]);
     }
-    if (daily && daily.sunset && daily.sunset[dIndex]) {
+    if (dIndex >= 0 && daily.sunset && daily.sunset[dIndex]) {
       sunsetH = parseInt(daily.sunset[dIndex].split('T')[1].split(':')[0]);
     }
 
@@ -580,12 +636,13 @@ function render168HoursTimeline(data) {
 
   // Intercalamos Eventos Astro (Sol, Luna, Mareas) para cada día
   const daysKeys = Object.keys(mapByDay).sort();
-  for (let dIdx = 0; dIdx < daysKeys.length; dIdx++) {
-    const dateStr = daysKeys[dIdx];
+  for (let k = 0; k < daysKeys.length; k++) {
+    const dateStr = daysKeys[k];
     const { dateObj, items } = mapByDay[dateStr];
+    const dIdx = daily && daily.time ? daily.time.indexOf(dateStr) : k;
 
     const dayLabel = dateStr === todayDateStr ? 'Hoy' :
-                     dateObj.getDate() === new Date(now.getTime() + 86400000).getDate() ? `Mañana (${daysMapFull[dateObj.getDay()]})` :
+                     dateStr === tomorrowDateStr ? `Mañana (${daysMapFull[dateObj.getDay()]})` :
                      `${daysMapFull[dateObj.getDay()]} ${dateObj.getDate()}`;
 
     // 1. Sol
@@ -594,12 +651,12 @@ function render168HoursTimeline(data) {
     let srStr = "07:30";
     let ssStr = "18:30";
 
-    if (daily && daily.sunrise && daily.sunrise[dIdx]) {
+    if (dIdx >= 0 && daily && daily.sunrise && daily.sunrise[dIdx]) {
       const sParts = daily.sunrise[dIdx].split('T')[1].split(':');
       sunriseMins = parseInt(sParts[0]) * 60 + parseInt(sParts[1]);
       srStr = `${String(sParts[0]).padStart(2, '0')}:${String(sParts[1]).padStart(2, '0')}`;
     }
-    if (daily && daily.sunset && daily.sunset[dIdx]) {
+    if (dIdx >= 0 && daily && daily.sunset && daily.sunset[dIdx]) {
       const sParts = daily.sunset[dIdx].split('T')[1].split(':');
       sunsetMins = parseInt(sParts[0]) * 60 + parseInt(sParts[1]);
       ssStr = `${String(sParts[0]).padStart(2, '0')}:${String(sParts[1]).padStart(2, '0')}`;
@@ -666,15 +723,20 @@ function render168HoursTimeline(data) {
       });
     }
 
-    // Ordenamos cronológicamente todos los elementos del día
-    items.sort((a, b) => a.sortMinute - b.sortMinute);
+    // Filtramos eventos pasados del día de hoy igual que la app normal
+    const visibleItems = (dateStr === todayDateStr
+      ? items.filter(it => it.sortMinute >= currentMinuteOfDay)
+      : items
+    ).sort((a, b) => a.sortMinute - b.sortMinute);
+
+    if (visibleItems.length === 0) continue;
 
     if (dayLabel !== lastDayHeader) {
       lastDayHeader = dayLabel;
       html += `<div class="day-divider">${dayLabel}</div>`;
     }
 
-    for (const it of items) {
+    for (const it of visibleItems) {
       if (it.isAstro) {
         html += `
           <div class="timeline-item astro ${it.isGoodPhoto ? 'good-photo' : ''}">
@@ -764,20 +826,6 @@ function wmoToEmoji(code) {
   return '⛅';
 }
 
-function toggleTempMode(mode) {
-  localStorage.setItem('cfg_use_apparent_temp', mode === 'apparent');
-  refreshData();
-}
-
-function saveWidgetSwitches() {
-  localStorage.setItem('cfg_show_moon', document.getElementById('cbMoon').checked);
-  localStorage.setItem('cfg_show_wind', document.getElementById('cbWind').checked);
-  localStorage.setItem('cfg_show_rain', document.getElementById('cbRain').checked);
-  localStorage.setItem('cfg_show_uv', document.getElementById('cbUv').checked);
-  localStorage.setItem('cfg_show_sports', document.getElementById('cbSports').checked);
-  refreshData();
-}
-
 function saveSportsConfig() {
   localStorage.setItem('cfg_opt_min_t', document.getElementById('cfgOptMinT').value);
   localStorage.setItem('cfg_opt_max_t', document.getElementById('cfgOptMaxT').value);
@@ -789,27 +837,14 @@ function saveSportsConfig() {
 }
 
 function loadEmbalses() {
-  document.getElementById('embalsesContent').innerHTML = `
+  const html = `
     • <b>Barbate:</b> 38.5% (85.2 hm³)<br/>
     • <b>Bornos:</b> 42.1% (84.3 hm³)<br/>
     • <b>Guadalcalcín:</b> 31.8% (254.1 hm³)<br/>
     • <b>Hurones:</b> 72.4% (98.0 hm³)
   `;
-}
-
-function loadAemetWarnings() {
-  document.getElementById('aemetWarningsContent').innerHTML = `
-    🟢 <b>Sin avisos activos para hoy</b> en la provincia de Cádiz.<br/>
-    <i>Condiciones meteorológicas estables.</i>
-  `;
-}
-
-function searchCity() {
-  const q = document.getElementById('inputCitySearch').value.trim();
-  if (!q) return;
-  currentCity = q;
-  localStorage.setItem('cfg_city', currentCity);
-  document.getElementById('currentCityLabel').innerText = `📍 ${currentCity}`;
-  closeModal('modalCity');
-  refreshData();
+  const embEl = document.getElementById('embalsesContent');
+  if (embEl) embEl.innerHTML = html;
+  const embModalEl = document.getElementById('embalsesModalBody');
+  if (embModalEl) embModalEl.innerHTML = html;
 }

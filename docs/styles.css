@@ -45,7 +45,7 @@ body {
   border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .header-row-top {
@@ -54,6 +54,12 @@ body {
   align-items: center;
   width: 100%;
   white-space: nowrap;
+}
+
+.header-update-time {
+  font-size: 0.75rem;
+  color: #718096;
+  cursor: pointer;
 }
 
 .city-title {
@@ -71,19 +77,19 @@ body {
 
 .header-actions-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   width: 100%;
-  margin-top: 8px;
+  margin-top: 4px;
   box-sizing: border-box;
 }
 
 .btn-icon {
   background: #EBF8FF;
   border: 1px solid #BEE3F8;
-  font-size: 1.1rem;
+  font-size: 0.95rem;
   cursor: pointer;
-  padding: 6px 0;
+  padding: 5px 0;
   border-radius: 8px;
   transition: background 0.2s, transform 0.1s;
   display: flex;
@@ -197,7 +203,7 @@ body {
   margin-top: 1px;
 }
 
-/* Cards (Avisos, Embalses) */
+/* Cards (Embalses) */
 .card {
   background: var(--card-bg);
   border-radius: 14px;

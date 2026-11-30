@@ -126,9 +126,12 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:drawablePadding="1dp"
+                    android:drawableStart="@drawable/ic_umbrella_blue"
+                    android:gravity="center_vertical"
                     android:includeFontPadding="false"
                     android:singleLine="true"
-                    android:text="💧 80%"
+                    android:text="80%"
                     android:textColor="#3182CE"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -254,9 +257,12 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:drawablePadding="1dp"
+                    android:drawableStart="@drawable/ic_umbrella_blue"
+                    android:gravity="center_vertical"
                     android:includeFontPadding="false"
                     android:singleLine="true"
-                    android:text="💧 90%"
+                    android:text="90%"
                     android:textColor="#3182CE"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -382,9 +388,12 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:drawablePadding="1dp"
+                    android:drawableStart="@drawable/ic_umbrella_blue"
+                    android:gravity="center_vertical"
                     android:includeFontPadding="false"
                     android:singleLine="true"
-                    android:text="💧 40%"
+                    android:text="40%"
                     android:textColor="#3182CE"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
