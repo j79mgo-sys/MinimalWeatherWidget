@@ -97,7 +97,7 @@ object WeatherNotificationHelper {
         container.addView(loadingView)
 
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("📋 Avisos Meteorológicos para Mañana")
+            .setTitle("⚠️ Avisos Mañana")
             .setView(scrollView)
             .setPositiveButton("Entendido") { d, _ -> d.dismiss() }
             .setNeutralButton("⚙️ Configuración") { d, _ ->
@@ -138,56 +138,56 @@ object WeatherNotificationHelper {
 
             if (tomorrow != null) {
                 if (windEnabled && tomorrow.windSpeedVal >= windThreshold) {
-                    alerts.add("🌬️ Viento: ${tomorrow.windSpeedVal} km/h (límite > ${windThreshold.toInt()} km/h)")
+                    alerts.add("🌬️ Viento: ${tomorrow.windSpeedVal} km/h")
                 }
                 val maxT = tomorrow.maxTemp.toIntOrNull() ?: 0
                 if (tempMaxEnabled && maxT >= tempMaxThreshold) {
-                    alerts.add("🌡️ Temp. Máxima: $maxT°C (límite > ${tempMaxThreshold.toInt()}°C)")
+                    alerts.add("🌡️ Tªmax: $maxT°C")
                 }
                 val minT = tomorrow.minTemp.toIntOrNull() ?: 0
                 if (tempMinEnabled && minT <= tempMinThreshold) {
-                    alerts.add("❄️ Temp. Mínima: $minT°C (límite < ${tempMinThreshold.toInt()}°C)")
+                    alerts.add("❄️ Tªmin: $minT°C")
                 }
                 val rainVal = WeatherWidgetProvider.stripRainIcon(tomorrow.rainStr).toDoubleOrNull() ?: 0.0
                 if (rainEnabled && rainVal >= rainThreshold) {
-                    alerts.add("🌧️ Lluvia: ${WeatherWidgetProvider.stripRainIcon(tomorrow.rainStr)} l (límite ≥ ${rainThreshold} l)")
+                    alerts.add("🌧️ Lluvia: ${WeatherWidgetProvider.stripRainIcon(tomorrow.rainStr)} l")
                 }
                 if (uvEnabled && tomorrow.uvMax >= uvThreshold) {
-                    alerts.add("☀️ Índice UV: ${tomorrow.uvMax} (límite ≥ ${uvThreshold.toInt()})")
+                    alerts.add("☀️ UV ${tomorrow.uvMax}")
                 }
                 if (moonEnabled && tomorrow.hasGoodMoonPhoto) {
-                    alerts.add("📷 🌕 Ventana óptima para fotografiar la Luna (coincidencia Sol/Luna)")
+                    alerts.add("📷 Foto Luna")
                 }
                 if (tempChangeEnabled && today != null) {
                     val maxToday = today.maxTemp.toIntOrNull() ?: 0
                     val diff = kotlin.math.abs(maxT - maxToday)
                     if (diff >= tempChangeThreshold) {
-                        val dir = if (maxT < maxToday) "baja" else "sube"
-                        alerts.add("📉 Cambio brusco de temp: $dir $diff°C respecto a hoy (máx $maxT°C)")
+                        val isDrop = maxT < maxToday
+                        val icon = if (isDrop) "📉" else "📈"
+                        val sign = if (isDrop) "-" else "+"
+                        alerts.add("$icon Tª $sign$diff°C (máx $maxT°C)")
                     }
                 }
                 if (stormEnabled && tomorrow.icon == "⛈️") {
-                    alerts.add("⚡ Riesgo de Tormenta o Granizo para mañana")
+                    alerts.add("⚡ Tormenta / Granizo")
                 }
                 if (fogEnabled && (tomorrow.icon == "🌫️" || tomorrow.icon.contains("fog", ignoreCase = true))) {
-                    alerts.add("🌫️ Previsión de Niebla intensa o visibilidad reducida")
+                    alerts.add("🌫️ Niebla")
                 }
                 if (tidesEnabled) {
                     val coast = MainActivityHelper.getNearestCoastPoint(loc.lat, loc.lon)
                     if (coast != null) {
-                        alerts.add("🌊 Aviso de Pleamar / Marea alta en zona costera (${coast.name})")
+                        alerts.add("🌊 Pleamar (${coast.name})")
                     }
                 }
                 if (aemetWarningsEnabled) {
                     val exactDetails = fetchAemetExactWarnings(activity, loc.municipioCode)
                     if (exactDetails.isNotEmpty()) {
-                        val headerText = "📢 Avisos Oficiales AEMET para Mañana:\n" + exactDetails.joinToString("\n")
+                        val headerText = "📢 AEMET:\n" + exactDetails.joinToString("\n")
                         alerts.add(headerText)
                     } else {
                         if (tomorrow.windSpeedVal >= 40 || rainVal >= 5.0 || tomorrow.icon == "⛈️") {
-                            val apiKey = WeatherWidgetProvider.getAemetApiKey(activity)
-                            val note = if (apiKey.isBlank()) "\n(Introduce tu Clave AEMET en el botón 🔑 AEMET para desglose oficial)" else ""
-                            alerts.add("📢 Previsión AEMET: Viento de ${tomorrow.windSpeedVal} km/h y precipitaciones en la previsión oficial$note")
+                            alerts.add("📢 AEMET: Viento ${tomorrow.windSpeedVal} km/h y lluvia")
                         }
                     }
                 }
@@ -699,16 +699,16 @@ object WeatherNotificationHelper {
             }
 
             if (skyDesc.isNotBlank()) {
-                details.add("• Estado del cielo AEMET: $skyDesc")
+                details.add("• Cielo: $skyDesc")
             }
             if (maxProb > 0) {
-                details.add("• Probabilidad de lluvia AEMET: $maxProb%")
+                details.add("• Lluvia: $maxProb%")
             }
             if (maxRacha > 0) {
-                details.add("• Rachas máx. de viento AEMET: $maxRacha km/h")
+                details.add("• Rachas: $maxRacha km/h")
             }
             if (nieveStr.isNotBlank()) {
-                details.add("• Cota de nieve AEMET: $nieveStr")
+                details.add("• Nieve: $nieveStr")
             }
 
             details

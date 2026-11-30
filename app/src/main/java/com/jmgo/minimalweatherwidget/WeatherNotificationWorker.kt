@@ -93,28 +93,28 @@ class WeatherNotificationWorker(
 
         // 1. Viento
         if (windEnabled && tomorrowData.windSpeed >= windThreshold) {
-            alerts.add("🌬️ Viento: ${tomorrowData.windSpeed} km/h (límite > ${windThreshold.toInt()} km/h)")
+            alerts.add("🌬️ Viento: ${tomorrowData.windSpeed} km/h")
         }
 
         // 2. Temperatura Máxima
         if (tempMaxEnabled && tomorrowData.maxTemp >= tempMaxThreshold) {
-            alerts.add("🌡️ Temp. Máxima: ${tomorrowData.maxTemp.roundToInt()}°C (límite > ${tempMaxThreshold.toInt()}°C)")
+            alerts.add("🌡️ Tªmax: ${tomorrowData.maxTemp.roundToInt()}°C")
         }
 
         // 3. Temperatura Mínima
         if (tempMinEnabled && tomorrowData.minTemp <= tempMinThreshold) {
-            alerts.add("❄️ Temp. Mínima: ${tomorrowData.minTemp.roundToInt()}°C (límite < ${tempMinThreshold.toInt()}°C)")
+            alerts.add("❄️ Tªmin: ${tomorrowData.minTemp.roundToInt()}°C")
         }
 
         // 4. Lluvia
         if (rainEnabled && tomorrowData.rainMm >= rainThreshold) {
             val formattedRain = String.format(Locale.US, "%.1f", tomorrowData.rainMm)
-            alerts.add("🌧️ Lluvia: $formattedRain l (límite ≥ ${rainThreshold} l)")
+            alerts.add("🌧️ Lluvia: $formattedRain l")
         }
 
         // 5. Índice UV
         if (uvEnabled && tomorrowData.uvMax >= uvThreshold) {
-            alerts.add("☀️ Índice UV: ${tomorrowData.uvMax.roundToInt()} (límite ≥ ${uvThreshold.toInt()})")
+            alerts.add("☀️ UV ${tomorrowData.uvMax.roundToInt()}")
         }
 
         // 6. Fotografiar la Luna
@@ -126,7 +126,7 @@ class WeatherNotificationWorker(
             val diffSet = if (moonData.setTotalMins >= 0) abs(moonData.setTotalMins - sunData.sunriseTotalMins) else 999
             val isGoodMoon = diffRise <= 90 || diffSet <= 90
             if (isGoodMoon) {
-                alerts.add("📷 🌕 Ventana óptima para fotografiar la Luna (coincidencia Sol/Luna)")
+                alerts.add("📷 Foto Luna")
             }
         }
 
@@ -134,26 +134,28 @@ class WeatherNotificationWorker(
         if (tempChangeEnabled && todayData != null) {
             val diffMax = abs(tomorrowData.maxTemp - todayData.maxTemp)
             if (diffMax >= tempChangeThreshold) {
-                val direction = if (tomorrowData.maxTemp < todayData.maxTemp) "baja" else "sube"
-                alerts.add("📉 Cambio brusco temp: $direction ${diffMax.roundToInt()}°C respecto a hoy (máx ${tomorrowData.maxTemp.roundToInt()}°C)")
+                val isDrop = tomorrowData.maxTemp < todayData.maxTemp
+                val icon = if (isDrop) "📉" else "📈"
+                val sign = if (isDrop) "-" else "+"
+                alerts.add("$icon Tª $sign${diffMax.roundToInt()}°C (máx ${tomorrowData.maxTemp.roundToInt()}°C)")
             }
         }
 
         // 8. Tormentas o Granizo
         if (stormEnabled && (tomorrowData.weatherCode in setOf(95, 96, 99))) {
-            alerts.add("⚡ Riesgo de Tormenta o Granizo previsto para mañana")
+            alerts.add("⚡ Tormenta / Granizo")
         }
 
         // 9. Niebla o visibilidad reducida
         if (fogEnabled && (tomorrowData.weatherCode in setOf(45, 48))) {
-            alerts.add("🌫️ Previsión de Niebla intensa o visibilidad reducida")
+            alerts.add("🌫️ Niebla")
         }
 
         // 10. Marea alta / Pleamar en costa
         if (tidesEnabled) {
             val nearestCoast = MainActivityHelper.getNearestCoastPoint(loc.lat, loc.lon)
             if (nearestCoast != null) {
-                alerts.add("🌊 Aviso de Pleamar / Marea alta en zona costera (${nearestCoast.name})")
+                alerts.add("🌊 Pleamar (${nearestCoast.name})")
             }
         }
 
@@ -161,17 +163,17 @@ class WeatherNotificationWorker(
         if (aemetWarningsEnabled) {
             val exactDetails = WeatherNotificationHelper.fetchAemetExactWarnings(appContext, loc.municipioCode)
             if (exactDetails.isNotEmpty()) {
-                alerts.add("📢 Avisos Oficiales AEMET para Mañana:\n" + exactDetails.joinToString("\n"))
+                alerts.add("📢 AEMET:\n" + exactDetails.joinToString("\n"))
             } else {
                 if (tomorrowData.windSpeed >= 40 || tomorrowData.rainMm >= 5.0 || tomorrowData.weatherCode in setOf(95, 96, 99)) {
-                    alerts.add("📢 Previsión AEMET: Viento de ${tomorrowData.windSpeed} km/h y precipitaciones en la previsión oficial")
+                    alerts.add("📢 AEMET: Viento ${tomorrowData.windSpeed} km/h y lluvia")
                 }
             }
         }
 
         // Si se cumple alguna condición activa, emitir notificación
         if (alerts.isNotEmpty()) {
-            sendNotification(loc.cityName, alerts)
+            sendNotification(alerts)
         }
 
         return Result.success()
@@ -242,7 +244,7 @@ class WeatherNotificationWorker(
         }
     }
 
-    private fun sendNotification(cityName: String, alerts: List<String>) {
+    private fun sendNotification(alerts: List<String>) {
         createNotificationChannel(appContext)
 
         val intent = Intent(appContext, MainActivity::class.java).apply {
@@ -254,7 +256,7 @@ class WeatherNotificationWorker(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = "⚠️ Avisos del Tiempo para Mañana ($cityName)"
+        val title = "⚠️ Avisos Mañana"
         val bodyText = alerts.joinToString("\n")
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
