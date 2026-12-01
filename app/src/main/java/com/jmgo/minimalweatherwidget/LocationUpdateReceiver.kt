@@ -68,18 +68,18 @@ class LocationUpdateReceiver : BroadcastReceiver() {
             .putLong("last_fetch_time", 0L)
             .commit()
 
-        WeatherWidgetWorker.enqueueImmediateUpdate(appContext)
+        WeatherWidgetWorker.enqueueImmediateUpdate(appContext, forceRefresh = true)
     }
 
     companion object {
         const val ACTION_LOCATION_UPDATE = "com.jmgo.minimalweatherwidget.ACTION_LOCATION_UPDATE"
 
         private const val REQUEST_CODE = 4201
-        private const val INTERVAL_MS = 10L * 60L * 1000L
-        private const val MIN_UPDATE_INTERVAL_MS = 5L * 60L * 1000L
+        private const val INTERVAL_MS = 30L * 60L * 1000L
+        private const val MIN_UPDATE_INTERVAL_MS = 15L * 60L * 1000L
         private const val MIN_DISTANCE_METERS = 3000f
         private const val MIN_DISPLACEMENT_KM = 2.5
-        private const val MIN_TRIGGER_COOLDOWN_MS = 3L * 60L * 1000L
+        private const val MIN_TRIGGER_COOLDOWN_MS = 5L * 60L * 1000L
 
         @Volatile
         private var isRegisteredInProcess = false
@@ -146,10 +146,12 @@ class LocationUpdateReceiver : BroadcastReceiver() {
                 return
             }
 
-            if (!forceReRegister && isRegisteredInProcess) return
+            val needsPassiveMigration = !prefs.getBoolean("bg_loc_passive_migrated_v1", false)
+            if (!forceReRegister && !needsPassiveMigration && isRegisteredInProcess) return
 
             try {
-                val request = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, INTERVAL_MS)
+                // PRIORITY_PASSIVE aprovecha ubicaciones obtenidas por el sistema/otras apps sin despertar antenas
+                val request = LocationRequest.Builder(Priority.PRIORITY_PASSIVE, INTERVAL_MS)
                     .setMinUpdateIntervalMillis(MIN_UPDATE_INTERVAL_MS)
                     .setMinUpdateDistanceMeters(MIN_DISTANCE_METERS)
                     .setWaitForAccurateLocation(false)
@@ -159,6 +161,9 @@ class LocationUpdateReceiver : BroadcastReceiver() {
                 fusedClient.requestLocationUpdates(request, buildPendingIntent(appContext))
                     .addOnSuccessListener {
                         isRegisteredInProcess = true
+                        if (needsPassiveMigration) {
+                            prefs.edit().putBoolean("bg_loc_passive_migrated_v1", true).apply()
+                        }
                     }
                     .addOnFailureListener {
                         isRegisteredInProcess = false

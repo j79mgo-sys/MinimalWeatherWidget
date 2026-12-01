@@ -2,11 +2,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rowRootContainer"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:minHeight="130dp"
+    android:layout_height="116dp"
     android:orientation="horizontal"
-    android:paddingTop="2dp"
-    android:paddingBottom="2dp"
+    android:padding="0dp"
     android:weightSum="4">
 
     <!-- COLUMNA 0 DE LA FILA -->
@@ -14,148 +12,166 @@
         android:id="@+id/card0"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:minHeight="130dp"
         android:layout_weight="1"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingTop="2dp"
-        android:paddingBottom="2dp">
+        android:padding="0dp">
 
-        <!-- Fila Día + Cámara + Icono -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/day0"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="L"
-                    android:textColor="#D69E2E"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/cam0"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="📷"
-                    android:textSize="9.5sp" />
-            </LinearLayout>
+        <!-- Zona superior: icono maximizado + pastillas superpuestas (Día, Luna) -->
+        <FrameLayout
+            android:id="@+id/iconBox0"
+            android:layout_width="match_parent"
+            android:layout_height="42dp">
 
             <TextView
                 android:id="@+id/icon0"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
                 android:includeFontPadding="false"
                 android:text="☀️"
-                android:textSize="26sp" />
+                android:textSize="36sp" />
+
+            <TextView
+                android:id="@+id/day0"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:background="@drawable/bg_widget_pill_day"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:minWidth="24dp"
+                android:paddingStart="4dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="0dp"
+                android:text="L"
+                android:textColor="#D69E2E"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/cam0"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_widget_pill_moon"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingStart="3dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="3dp"
+                android:paddingBottom="0dp"
+                android:text="📷"
+                android:textSize="23sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Fila 1: Viento (flecha independiente alineada al centro del texto + velocidad/rachas) -->
+        <LinearLayout
+            android:id="@+id/windRow0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/windArrow0"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_wind_arrow_up_right" />
+
+            <TextView
+                android:id="@+id/wind0"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="15 (28)"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Viento -->
-        <TextView
-            android:id="@+id/wind0"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="↗ 15"
-            android:textColor="#4A5568"
-            android:textSize="11sp" />
+        <!-- Fila 2: Temperatura (icono termómetro + máx / mín) -->
+        <LinearLayout
+            android:id="@+id/tempRow0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
 
-        <!-- Temperaturas -->
+            <ImageView
+                android:id="@+id/tempIcon0"
+                android:layout_width="13dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_thermometer" />
+
+            <TextView
+                android:id="@+id/temp0"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="21 / 7"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Fila 3: UV -->
         <TextView
-            android:id="@+id/temp0"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:id="@+id/uvStart0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
             android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="21 / 7"
-            android:textColor="#1A202C"
-            android:textSize="14sp"
+            android:maxLines="1"
+            android:text="UV 11-5"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
             android:textStyle="bold" />
 
-        <!-- Lluvia + UV -->
+        <!-- Fila 4: Lluvia (sin píldora, centrada) -->
         <LinearLayout
-            android:id="@+id/rainUvContainer0"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:id="@+id/rainRow0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
 
             <TextView
                 android:id="@+id/rain0"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawablePadding="1dp"
-                android:drawableStart="@drawable/ic_umbrella_blue"
-                android:gravity="center_vertical"
+                android:layout_height="match_parent"
+                android:drawablePadding="3dp"
+                android:drawableStart="@drawable/ic_umbrella_blue_large"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:text="1"
-                android:textColor="#3182CE"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/uvIcon0"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="1dp"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="UV"
-                    android:textColor="#DD6B20"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/uvStart0"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="2-3"
-                    android:textColor="#E53E3E"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:maxLines="1"
+                android:text="18"
+                android:textColor="#1D4ED8"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                android:visibility="invisible" />
         </LinearLayout>
-
-        <!-- Luz Útil / Deporte (Restauralo visible y legible) -->
-        <TextView
-            android:id="@+id/outdoor0"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="🏃 5 h"
-            android:textColor="#1A202C"
-            android:textSize="12sp"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- COLUMNA 1 DE LA FILA -->
@@ -163,143 +179,161 @@
         android:id="@+id/card1"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:minHeight="130dp"
         android:layout_weight="1"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingTop="2dp"
-        android:paddingBottom="2dp">
+        android:padding="0dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/day1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="M"
-                    android:textColor="#D69E2E"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/cam1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="📷"
-                    android:textSize="9.5sp" />
-            </LinearLayout>
+        <FrameLayout
+            android:id="@+id/iconBox1"
+            android:layout_width="match_parent"
+            android:layout_height="42dp">
 
             <TextView
                 android:id="@+id/icon1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
                 android:includeFontPadding="false"
                 android:text="⛅"
-                android:textSize="26sp" />
+                android:textSize="36sp" />
+
+            <TextView
+                android:id="@+id/day1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:background="@drawable/bg_widget_pill_day"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:minWidth="24dp"
+                android:paddingStart="4dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="0dp"
+                android:text="M"
+                android:textColor="#D69E2E"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/cam1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_widget_pill_moon"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingStart="3dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="3dp"
+                android:paddingBottom="0dp"
+                android:text="📷"
+                android:textSize="23sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/windRow1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/windArrow1"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_wind_arrow_up_right" />
+
+            <TextView
+                android:id="@+id/wind1"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="15 (28)"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tempRow1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/tempIcon1"
+                android:layout_width="13dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_thermometer" />
+
+            <TextView
+                android:id="@+id/temp1"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="21 / 7"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/wind1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:id="@+id/uvStart1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
             android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="↗ 20"
-            android:textColor="#4A5568"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/temp1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="20 / 8"
-            android:textColor="#1A202C"
-            android:textSize="14sp"
+            android:maxLines="1"
+            android:text="UV 11-5"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
             android:textStyle="bold" />
 
         <LinearLayout
-            android:id="@+id/rainUvContainer1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:id="@+id/rainRow1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
 
             <TextView
                 android:id="@+id/rain1"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawablePadding="1dp"
-                android:drawableStart="@drawable/ic_umbrella_blue"
-                android:gravity="center_vertical"
+                android:layout_height="match_parent"
+                android:drawablePadding="3dp"
+                android:drawableStart="@drawable/ic_umbrella_blue_large"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:text="3"
-                android:textColor="#3182CE"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/uvIcon1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="1dp"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="UV"
-                    android:textColor="#DD6B20"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/uvStart1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="1-3"
-                    android:textColor="#E53E3E"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:maxLines="1"
+                android:text="18"
+                android:textColor="#1D4ED8"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                android:visibility="invisible" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/outdoor1"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="🏃 8 h"
-            android:textColor="#1A202C"
-            android:textSize="12sp"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- COLUMNA 2 DE LA FILA -->
@@ -307,143 +341,161 @@
         android:id="@+id/card2"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:minHeight="130dp"
         android:layout_weight="1"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingTop="2dp"
-        android:paddingBottom="2dp">
+        android:padding="0dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/day2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="X"
-                    android:textColor="#D69E2E"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/cam2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="📷"
-                    android:textSize="9.5sp" />
-            </LinearLayout>
+        <FrameLayout
+            android:id="@+id/iconBox2"
+            android:layout_width="match_parent"
+            android:layout_height="42dp">
 
             <TextView
                 android:id="@+id/icon2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="☁️"
+                android:textSize="36sp" />
+
+            <TextView
+                android:id="@+id/day2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
+                android:layout_gravity="top|start"
+                android:background="@drawable/bg_widget_pill_day"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:text="🌧️"
-                android:textSize="26sp" />
+                android:minWidth="24dp"
+                android:paddingStart="4dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="0dp"
+                android:text="X"
+                android:textColor="#D69E2E"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/cam2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_widget_pill_moon"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingStart="3dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="3dp"
+                android:paddingBottom="0dp"
+                android:text="📷"
+                android:textSize="23sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/windRow2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/windArrow2"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_wind_arrow_up_right" />
+
+            <TextView
+                android:id="@+id/wind2"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="15 (28)"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tempRow2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/tempIcon2"
+                android:layout_width="13dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_thermometer" />
+
+            <TextView
+                android:id="@+id/temp2"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="21 / 7"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/wind2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:id="@+id/uvStart2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
             android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="↙ 25"
-            android:textColor="#4A5568"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/temp2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="18 / 9"
-            android:textColor="#1A202C"
-            android:textSize="14sp"
+            android:maxLines="1"
+            android:text="UV 11-5"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
             android:textStyle="bold" />
 
         <LinearLayout
-            android:id="@+id/rainUvContainer2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:id="@+id/rainRow2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
 
             <TextView
                 android:id="@+id/rain2"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawablePadding="1dp"
-                android:drawableStart="@drawable/ic_umbrella_blue"
-                android:gravity="center_vertical"
+                android:layout_height="match_parent"
+                android:drawablePadding="3dp"
+                android:drawableStart="@drawable/ic_umbrella_blue_large"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:text="8"
-                android:textColor="#3182CE"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/uvIcon2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="1dp"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="UV"
-                    android:textColor="#DD6B20"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/uvStart2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="2"
-                    android:textColor="#E53E3E"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:maxLines="1"
+                android:text="18"
+                android:textColor="#1D4ED8"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                android:visibility="invisible" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/outdoor2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="🏃 2 h"
-            android:textColor="#1A202C"
-            android:textSize="12sp"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- COLUMNA 3 DE LA FILA -->
@@ -451,141 +503,160 @@
         android:id="@+id/card3"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:minHeight="130dp"
         android:layout_weight="1"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingTop="2dp"
-        android:paddingBottom="2dp">
+        android:padding="0dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/day3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="J"
-                    android:textColor="#D69E2E"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/cam3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="📷"
-                    android:textSize="9.5sp" />
-            </LinearLayout>
+        <FrameLayout
+            android:id="@+id/iconBox3"
+            android:layout_width="match_parent"
+            android:layout_height="42dp">
 
             <TextView
                 android:id="@+id/icon3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="🌧️"
+                android:textSize="36sp" />
+
+            <TextView
+                android:id="@+id/day3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
+                android:layout_gravity="top|start"
+                android:background="@drawable/bg_widget_pill_day"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:text="☀️"
-                android:textSize="26sp" />
+                android:minWidth="24dp"
+                android:paddingStart="4dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="0dp"
+                android:text="J"
+                android:textColor="#D69E2E"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/cam3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_widget_pill_moon"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingStart="3dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="3dp"
+                android:paddingBottom="0dp"
+                android:text="📷"
+                android:textSize="23sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/windRow3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/windArrow3"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_wind_arrow_up_right" />
+
+            <TextView
+                android:id="@+id/wind3"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="15 (28)"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tempRow3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
+
+            <ImageView
+                android:id="@+id/tempIcon3"
+                android:layout_width="13dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_thermometer" />
+
+            <TextView
+                android:id="@+id/temp3"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="21 / 7"
+                android:textColor="#2E7D32"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/wind3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:id="@+id/uvStart3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
             android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="↖ 12"
-            android:textColor="#4A5568"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/temp3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="22 / 10"
-            android:textColor="#1A202C"
-            android:textSize="14sp"
+            android:maxLines="1"
+            android:text="UV 11-5"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
             android:textStyle="bold" />
 
         <LinearLayout
-            android:id="@+id/rainUvContainer3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:id="@+id/rainRow3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="0dp">
 
             <TextView
                 android:id="@+id/rain3"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawablePadding="1dp"
-                android:gravity="center_vertical"
+                android:layout_height="match_parent"
+                android:drawablePadding="3dp"
+                android:drawableStart="@drawable/ic_umbrella_blue_large"
+                android:gravity="center"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:text=""
-                android:textColor="#3182CE"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/uvIcon3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="1dp"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="UV"
-                    android:textColor="#DD6B20"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/uvStart3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:text="1-4"
-                    android:textColor="#E53E3E"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:maxLines="1"
+                android:text="18"
+                android:textColor="#1D4ED8"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                android:visibility="invisible" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/outdoor3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="🏃 6 h"
-            android:textColor="#1A202C"
-            android:textSize="12sp"
-            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

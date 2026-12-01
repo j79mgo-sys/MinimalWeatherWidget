@@ -15,8 +15,11 @@ import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.os.BundleCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -44,7 +47,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         val currentTemp: String?,
         val days: List<DayForecast>,
         val currentUv: Int,
-        val currentRain: String
+        val currentRain: String,
+        val rawJson: String? = null
     )
 
     data class DayForecast(
@@ -61,7 +65,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         val uvEnd: String = "",
         val outdoorBadge: String = "🏃🟢",
         val apparentMaxTemp: String = "",
-        val apparentMinTemp: String = ""
+        val apparentMinTemp: String = "",
+        val rainProbMax: Int = -1
     )
 
     override fun onEnabled(context: Context) {
@@ -125,6 +130,33 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        try {
+            applyToWidgets(
+                context = context.applicationContext,
+                appWidgetManager = appWidgetManager,
+                ids = intArrayOf(appWidgetId),
+                layoutRes = R.layout.widget_weather_light,
+                cityName = "",
+                currentTemp = "--",
+                currentUv = 0,
+                currentRain = "0%",
+                anyGoodMoonPhoto = false,
+                daysData = emptyList(),
+                multiDayWarnings = emptyList(),
+                overrideOptions = newOptions
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     companion object {
         // Fuerza una descarga nueva de datos (ignora la caché) y actualiza los widgets
         const val ACTION_REFRESH = "com.jmgo.minimalweatherwidget.ACTION_REFRESH"
@@ -132,9 +164,9 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         // Extra que se añade al abrir la app desde el widget
         const val EXTRA_REFRESH_FROM_WIDGET = "refresh_from_widget"
 
-        private const val CACHE_VERSION = 26
-        // 29 minutos para que la alarma de 30 minutos siempre encuentre la caché caducada
-        private const val CACHE_MILLIS = 29 * 60 * 1000L
+        private const val CACHE_VERSION = 27
+        // 59 minutos para que el worker periódico de 60 minutos encuentre la caché caducada
+        private const val CACHE_MILLIS = 59 * 60 * 1000L
         // Evita descargas concurrentes simultáneas de datos del widget
         private val updateLock = Any()
 
@@ -272,6 +304,84 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         @JvmStatic
+        fun isWidgetCacheFreshFor(context: Context, cityName: String): Boolean {
+            val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+            val savedCity = prefs.getString("cached_widget_city", "") ?: ""
+            val savedVersion = prefs.getInt("cache_version", 1)
+            val savedDate = prefs.getString("cached_date", "")
+            val currentDateStr = java.time.LocalDate.now().toString()
+            val lastFetch = if (savedVersion < CACHE_VERSION) 0L else prefs.getLong("last_fetch_time", 0L)
+            val now = System.currentTimeMillis()
+            return savedCity.equals(cityName, ignoreCase = true) &&
+                savedDate == currentDateStr &&
+                lastFetch > 0L &&
+                (now - lastFetch) in 0L until CACHE_MILLIS
+        }
+
+        @JvmStatic
+        fun saveWidgetDaysCache(
+            context: Context,
+            locInfo: LocationData,
+            openMeteoData: OpenMeteoResult,
+            currentTime: Long,
+            updateTimeStr: String,
+            invalidateHourlyOnMove: Boolean = false
+        ): Boolean {
+            val fetchedDays = openMeteoData.days
+            if (fetchedDays.isEmpty()) return false
+
+            val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+            val savedCity = prefs.getString("cached_widget_city", "") ?: ""
+            val isSameLocation = (savedCity == locInfo.cityName)
+            val currentDateStr = java.time.LocalDate.now().toString()
+            val currentTemp = openMeteoData.currentTemp ?: "--"
+            val anyGoodMoonPhoto = fetchedDays.any { it.hasGoodMoonPhoto }
+
+            val prevWidgetLat = safeGetDouble(prefs, "cached_widget_lat", locInfo.lat)
+            val prevWidgetLon = safeGetDouble(prefs, "cached_widget_lon", locInfo.lon)
+            val movedFar = prefs.contains("cached_widget_lat") &&
+                distanceKm(prevWidgetLat, prevWidgetLon, locInfo.lat, locInfo.lon) >= 3.0
+
+            val editor = prefs.edit()
+            editor.putInt("cache_version", CACHE_VERSION)
+            editor.putLong("last_fetch_time", currentTime)
+            editor.putString("cached_date", currentDateStr)
+            editor.putString("cached_widget_city", locInfo.cityName)
+            editor.putFloat("cached_widget_lat", locInfo.lat.toFloat())
+            editor.putFloat("cached_widget_lon", locInfo.lon.toFloat())
+            editor.putString("cached_temp", currentTemp)
+            editor.putInt("cached_current_uv", openMeteoData.currentUv)
+            editor.putString("cached_widget_update_time", updateTimeStr)
+            editor.putBoolean("cached_moon_photo", anyGoodMoonPhoto)
+            editor.putBoolean("is_cache_fallback", false)
+
+            if (invalidateHourlyOnMove && (!isSameLocation || movedFar)) {
+                editor.remove("cached_hourly_json")
+                editor.remove("cached_hourly_date")
+                editor.putLong("last_hourly_fetch_time", 0L)
+            }
+
+            for (i in 0 until minOf(7, fetchedDays.size)) {
+                val d = fetchedDays[i]
+                editor.putString("c_day_$i", d.dayName)
+                editor.putString("c_icon_$i", d.icon)
+                editor.putString("c_wind_$i", d.windText)
+                editor.putInt("c_wind_speed_$i", d.windSpeedVal)
+                editor.putString("c_temp_$i", "${d.maxTemp} / ${d.minTemp}")
+                editor.putString("c_rain_$i", d.rainStr)
+                editor.putInt("c_rain_prob_$i", d.rainProbMax)
+                editor.putInt("c_uv_$i", d.uvMax)
+                editor.putString("c_uv_start_$i", d.uvStart)
+                editor.putString("c_uv_end_$i", d.uvEnd)
+                editor.putString("c_outdoor_$i", d.outdoorBadge)
+                editor.putString("c_app_max_$i", d.apparentMaxTemp)
+                editor.putString("c_app_min_$i", d.apparentMinTemp)
+                editor.putBoolean("c_moon_$i", d.hasGoodMoonPhoto)
+            }
+            return editor.commit()
+        }
+
+        @JvmStatic
         fun performUpdateSync(
             context: Context,
             appWidgetManager: AppWidgetManager? = null,
@@ -279,7 +389,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         ) {
             synchronized(updateLock) {
                 val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-                val locInfo = resolveLocationAndMunicipio(context)
+                val locInfo = resolveLocationAndMunicipio(context, forceFreshLocation = false)
                 val savedCity = prefs.getString("cached_widget_city", "") ?: ""
                 val isSameLocation = (savedCity == locInfo.cityName)
 
@@ -295,7 +405,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 val lastFetch = if (savedVersion < CACHE_VERSION) 0L else prefs.getLong("last_fetch_time", 0L)
 
                 val currentTime = System.currentTimeMillis()
-                val isCacheValid = isSameDay && (currentTime - lastFetch) < CACHE_MILLIS
+                val isCacheValid = isSameDay && (currentTime - lastFetch) in 0L until CACHE_MILLIS
 
                 val daysData = mutableListOf<DayForecast>()
                 var currentTemp = getHeaderTempV2(prefs, prefs.getString("cached_temp", "--") ?: "--")
@@ -328,49 +438,14 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                         currentTemp = fetchedCurrentTemp ?: "--"
                         anyGoodMoonPhoto = daysData.any { it.hasGoodMoonPhoto }
 
-                        val prevWidgetLat = safeGetDouble(prefs, "cached_widget_lat", locInfo.lat)
-                        val prevWidgetLon = safeGetDouble(prefs, "cached_widget_lon", locInfo.lon)
-                        val movedFar = prefs.contains("cached_widget_lat") &&
-                            distanceKm(prevWidgetLat, prevWidgetLon, locInfo.lat, locInfo.lon) >= 3.0
-
-                        val editor = prefs.edit()
-                        editor.putInt("cache_version", CACHE_VERSION)
-                        editor.putLong("last_fetch_time", currentTime)
-                        editor.putString("cached_date", currentDateStr)
-                        editor.putString("cached_widget_city", locInfo.cityName)
-                        editor.putFloat("cached_widget_lat", locInfo.lat.toFloat())
-                        editor.putFloat("cached_widget_lon", locInfo.lon.toFloat())
-                        editor.putString("cached_temp", currentTemp)
-                        editor.putInt("cached_current_uv", currentUv)
-                        editor.putString("cached_widget_update_time", updateTimeStr)
-                        editor.putBoolean("cached_moon_photo", anyGoodMoonPhoto)
-                        editor.putBoolean("is_cache_fallback", false)
-
-                        // Si el GPS detectó un cambio de localidad o desplazamiento >= 3 km en segundo plano,
-                        // invalidar también la caché horaria de MainActivity para que al abrir la app cargue la nueva zona.
-                        if (!isSameLocation || movedFar) {
-                            editor.remove("cached_hourly_json")
-                            editor.remove("cached_hourly_date")
-                            editor.putLong("last_hourly_fetch_time", 0L)
-                        }
-
-                        for (i in 0 until minOf(7, fetchedDays.size)) {
-                            val d = fetchedDays[i]
-                            editor.putString("c_day_$i", d.dayName)
-                            editor.putString("c_icon_$i", d.icon)
-                            editor.putString("c_wind_$i", d.windText)
-                            editor.putInt("c_wind_speed_$i", d.windSpeedVal)
-                            editor.putString("c_temp_$i", "${d.maxTemp} / ${d.minTemp}")
-                            editor.putString("c_rain_$i", d.rainStr)
-                            editor.putInt("c_uv_$i", d.uvMax)
-                            editor.putString("c_uv_start_$i", d.uvStart)
-                            editor.putString("c_uv_end_$i", d.uvEnd)
-                            editor.putString("c_outdoor_$i", d.outdoorBadge)
-                            editor.putString("c_app_max_$i", d.apparentMaxTemp)
-                            editor.putString("c_app_min_$i", d.apparentMinTemp)
-                            editor.putBoolean("c_moon_$i", d.hasGoodMoonPhoto)
-                        }
-                        editor.commit()
+                        saveWidgetDaysCache(
+                            context = context,
+                            locInfo = locInfo,
+                            openMeteoData = openMeteoData,
+                            currentTime = currentTime,
+                            updateTimeStr = updateTimeStr,
+                            invalidateHourlyOnMove = true
+                        )
                     }
                 }
 
@@ -405,6 +480,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                         val savedWindSpeed = prefs.getInt("c_wind_speed_$i", 0)
                         val savedMoonPhoto = prefs.getBoolean("c_moon_$i", false)
                         val savedRain = (prefs.getString("c_rain_$i", "") ?: "").replace("💧", "☂\uFE0E").replace("☂️", "☂\uFE0E")
+                        val savedRainProb = prefs.getInt("c_rain_prob_$i", -1)
                         val savedUv = prefs.getInt("c_uv_$i", 0)
                         val savedOutdoor = prefs.getString("c_outdoor_$i", null)
                             ?: calculateDayOutdoorBadge(prefs, maxT, minT, savedWindSpeed, savedRain, savedUv)
@@ -422,7 +498,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                                 uvMax = savedUv,
                                 uvStart = prefs.getString("c_uv_start_$i", "") ?: "",
                                 uvEnd = prefs.getString("c_uv_end_$i", "") ?: "",
-                                outdoorBadge = savedOutdoor
+                                outdoorBadge = savedOutdoor,
+                                rainProbMax = savedRainProb
                             )
                         )
                     }
@@ -501,7 +578,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     }
 
                     multiDayWarnings = WeatherNotificationHelper.fetchAemetMultiDayWarnings(
-                        appContext, locInfo.municipioCode, locInfo.lat, locInfo.lon, widgetDailySummaries
+                        appContext, locInfo.municipioCode, locInfo.lat, locInfo.lon, widgetDailySummaries,
+                        forceRefresh = didFreshFetch
                     )
                 } catch (_: Exception) {
                 }
@@ -810,6 +888,111 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         )
     }
 
+    private fun buildWidgetRemoteViewsForSize(
+        appContext: Context,
+        layoutRes: Int,
+        currentTemp: String,
+        currentUv: Int,
+        widgetWidthDp: Float,
+        widgetHeightDp: Float
+    ): RemoteViews {
+        val views = RemoteViews(appContext.packageName, layoutRes)
+        views.setInt(R.id.widgetRoot, "setBackgroundResource", R.drawable.bg_widget_light)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setRemoteAdapter(
+                R.id.lvWidgetDays,
+                Weather7DaysWidgetService.buildRemoteCollectionItems(
+                    appContext,
+                    widgetWidthDp,
+                    widgetHeightDp
+                )
+            )
+        } else {
+            val serviceIntent = Intent(appContext, Weather7DaysWidgetService::class.java).apply {
+                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+            }
+            @Suppress("DEPRECATION")
+            views.setRemoteAdapter(R.id.lvWidgetDays, serviceIntent)
+        }
+
+        val openAppIntent = Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openAppPendingIntent = PendingIntent.getActivity(
+            appContext, 0, openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setPendingIntentTemplate(R.id.lvWidgetDays, openAppPendingIntent)
+        views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent)
+        views.setOnClickPendingIntent(R.id.llWidgetHeader, openAppPendingIntent)
+
+        val refreshIntent = Intent(appContext, LightWeatherWidgetProvider::class.java).apply {
+            action = ACTION_REFRESH
+        }
+        val refreshPendingIntent = PendingIntent.getBroadcast(
+            appContext, 0, refreshIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setEmptyView(R.id.lvWidgetDays, R.id.empty_view)
+        views.setOnClickPendingIntent(R.id.empty_view, refreshPendingIntent)
+
+        // Leer únicamente los datos guardados por la pantalla principal
+        val prefs = appContext.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val mainLocation = prefs.getString("main_screen_location", "")?.trim().orEmpty()
+        val mainUpdateTime = prefs.getString("main_screen_update_time", "")?.trim().orEmpty()
+        val mainTemp = prefs.getString("main_screen_temp", null)
+            ?.replace("°", "")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: getHeaderTempV2(prefs, currentTemp)
+        val mainUv = if (prefs.contains("main_screen_uv")) {
+            prefs.getInt("main_screen_uv", 0)
+        } else {
+            getHeaderUvV2(prefs, currentUv)
+        }
+
+        val cleanUpdateTime = mainUpdateTime
+            .replace("Act.:", "", ignoreCase = true)
+            .replace("Act:", "", ignoreCase = true)
+            .trim()
+
+        views.setTextViewText(R.id.tvWidgetHeaderLocation, mainLocation)
+        if (cleanUpdateTime.isNotEmpty()) {
+            views.setViewVisibility(R.id.tvWidgetHeaderTime, View.VISIBLE)
+            views.setTextViewText(R.id.tvWidgetHeaderTime, cleanUpdateTime)
+        } else {
+            views.setViewVisibility(R.id.tvWidgetHeaderTime, View.GONE)
+        }
+
+        // Temperatura actual: rojo >= 30, azul <= 10, verde entre 10 y 30
+        if (mainTemp.isNotEmpty() && mainTemp != "--") {
+            views.setViewVisibility(R.id.tvWidgetHeaderTemp, View.VISIBLE)
+            views.setTextViewText(R.id.tvWidgetHeaderTemp, "$mainTemp°")
+            val tempVal = mainTemp.toDoubleOrNull()
+            val tempColor = when {
+                tempVal == null -> Color.parseColor("#718096")
+                tempVal >= 30.0 -> Color.parseColor("#E53E3E")
+                tempVal <= 10.0 -> Color.parseColor("#3182CE")
+                else -> Color.parseColor("#2E7D32")
+            }
+            views.setTextColor(R.id.tvWidgetHeaderTemp, tempColor)
+        } else {
+            views.setViewVisibility(R.id.tvWidgetHeaderTemp, View.GONE)
+        }
+
+        // UV actual: solo mostrar en rojo si es 3 o superior
+        if (mainUv >= 3) {
+            views.setViewVisibility(R.id.tvWidgetHeaderUv, View.VISIBLE)
+            views.setTextViewText(R.id.tvWidgetHeaderUv, "UV $mainUv")
+            views.setTextColor(R.id.tvWidgetHeaderUv, Color.parseColor("#E53E3E"))
+        } else {
+            views.setViewVisibility(R.id.tvWidgetHeaderUv, View.GONE)
+        }
+
+        return views
+    }
+
     private fun applyToWidgets(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -821,107 +1004,59 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         currentRain: String = "0%",
         anyGoodMoonPhoto: Boolean,
         daysData: List<DayForecast>,
-        multiDayWarnings: List<WeatherNotificationHelper.AemetDayWarning> = emptyList()
+        multiDayWarnings: List<WeatherNotificationHelper.AemetDayWarning> = emptyList(),
+        overrideOptions: Bundle? = null
     ) {
         if (ids.isEmpty()) return
 
         val appContext = context.applicationContext
-        val rootBg = R.drawable.bg_widget_light
 
         ids.forEach { appWidgetId ->
-            val views = RemoteViews(appContext.packageName, layoutRes)
-            views.setInt(R.id.widgetRoot, "setBackgroundResource", rootBg)
-
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                views.setRemoteAdapter(
-                    R.id.lvWidgetDays,
-                    Weather7DaysWidgetService.buildRemoteCollectionItems(appContext)
+                val options = overrideOptions ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
+                val sizes = BundleCompat.getParcelableArrayList(
+                    options,
+                    AppWidgetManager.OPTION_APPWIDGET_SIZES,
+                    SizeF::class.java
+                )?.filter { it.width > 0f && it.height > 0f }
+
+                if (!sizes.isNullOrEmpty()) {
+                    val viewMapping = sizes.associateWith { size ->
+                        buildWidgetRemoteViewsForSize(
+                            appContext = appContext,
+                            layoutRes = layoutRes,
+                            currentTemp = currentTemp,
+                            currentUv = currentUv,
+                            widgetWidthDp = size.width,
+                            widgetHeightDp = size.height
+                        )
+                    }
+                    appWidgetManager.updateAppWidget(appWidgetId, RemoteViews(viewMapping))
+                } else {
+                    val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+                    val maxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).toFloat()
+                    val widthDp = if (minWidth > 0f) minWidth else 340f
+                    val heightDp = if (maxHeight > 0f) maxHeight else 146f
+                    val views = buildWidgetRemoteViewsForSize(
+                        appContext = appContext,
+                        layoutRes = layoutRes,
+                        currentTemp = currentTemp,
+                        currentUv = currentUv,
+                        widgetWidthDp = widthDp,
+                        widgetHeightDp = heightDp
+                    )
+                    appWidgetManager.updateAppWidget(appWidgetId, views)
+                }
+            } else {
+                val views = buildWidgetRemoteViewsForSize(
+                    appContext = appContext,
+                    layoutRes = layoutRes,
+                    currentTemp = currentTemp,
+                    currentUv = currentUv,
+                    widgetWidthDp = 0f,
+                    widgetHeightDp = 0f
                 )
-            } else {
-                val serviceIntent = Intent(appContext, Weather7DaysWidgetService::class.java).apply {
-                    data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
-                }
-                @Suppress("DEPRECATION")
-                views.setRemoteAdapter(R.id.lvWidgetDays, serviceIntent)
-            }
-
-            val openAppIntent = Intent(appContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(EXTRA_REFRESH_FROM_WIDGET, true)
-            }
-            val openAppPendingIntent = PendingIntent.getActivity(
-                appContext, 0, openAppIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setPendingIntentTemplate(R.id.lvWidgetDays, openAppPendingIntent)
-            views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent)
-            views.setOnClickPendingIntent(R.id.llWidgetHeader, openAppPendingIntent)
-
-            val refreshIntent = Intent(appContext, LightWeatherWidgetProvider::class.java).apply {
-                action = ACTION_REFRESH
-            }
-            val refreshPendingIntent = PendingIntent.getBroadcast(
-                appContext, 0, refreshIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setEmptyView(R.id.lvWidgetDays, R.id.empty_view)
-            views.setOnClickPendingIntent(R.id.empty_view, refreshPendingIntent)
-
-            // Leer únicamente los datos guardados por la pantalla principal
-            val prefs = appContext.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-            val mainLocation = prefs.getString("main_screen_location", "")?.trim().orEmpty()
-            val mainUpdateTime = prefs.getString("main_screen_update_time", "")?.trim().orEmpty()
-            val mainTemp = prefs.getString("main_screen_temp", null)
-                ?.replace("°", "")
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?: getHeaderTempV2(prefs, currentTemp)
-            val mainUv = if (prefs.contains("main_screen_uv")) {
-                prefs.getInt("main_screen_uv", 0)
-            } else {
-                getHeaderUvV2(prefs, currentUv)
-            }
-
-            val cleanUpdateTime = mainUpdateTime
-                .replace("Act.:", "", ignoreCase = true)
-                .replace("Act:", "", ignoreCase = true)
-                .trim()
-
-            views.setTextViewText(R.id.tvWidgetHeaderLocation, mainLocation)
-            if (cleanUpdateTime.isNotEmpty()) {
-                views.setViewVisibility(R.id.tvWidgetHeaderTime, View.VISIBLE)
-                views.setTextViewText(R.id.tvWidgetHeaderTime, cleanUpdateTime)
-            } else {
-                views.setViewVisibility(R.id.tvWidgetHeaderTime, View.GONE)
-            }
-
-            // Temperatura actual: rojo >= 30, azul <= 10, verde entre 10 y 30
-            if (mainTemp.isNotEmpty() && mainTemp != "--") {
-                views.setViewVisibility(R.id.tvWidgetHeaderTemp, View.VISIBLE)
-                views.setTextViewText(R.id.tvWidgetHeaderTemp, "$mainTemp°")
-                val tempVal = mainTemp.toDoubleOrNull()
-                val tempColor = when {
-                    tempVal == null -> Color.parseColor("#718096")
-                    tempVal >= 30.0 -> Color.parseColor("#E53E3E")
-                    tempVal <= 10.0 -> Color.parseColor("#3182CE")
-                    else -> Color.parseColor("#2E7D32")
-                }
-                views.setTextColor(R.id.tvWidgetHeaderTemp, tempColor)
-            } else {
-                views.setViewVisibility(R.id.tvWidgetHeaderTemp, View.GONE)
-            }
-
-            // UV actual: solo mostrar en rojo si es 3 o superior
-            if (mainUv >= 3) {
-                views.setViewVisibility(R.id.tvWidgetHeaderUv, View.VISIBLE)
-                views.setTextViewText(R.id.tvWidgetHeaderUv, "UV $mainUv")
-                views.setTextColor(R.id.tvWidgetHeaderUv, Color.parseColor("#E53E3E"))
-            } else {
-                views.setViewVisibility(R.id.tvWidgetHeaderUv, View.GONE)
-            }
-
-            appWidgetManager.updateAppWidget(appWidgetId, views)
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                appWidgetManager.updateAppWidget(appWidgetId, views)
                 @Suppress("DEPRECATION")
                 appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.lvWidgetDays)
             }
@@ -952,8 +1087,9 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     @JvmStatic
+    @JvmOverloads
     @SuppressLint("MissingPermission")
-    fun resolveLocationAndMunicipio(context: Context): LocationData {
+    fun resolveLocationAndMunicipio(context: Context, forceFreshLocation: Boolean = false): LocationData {
         val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val isManual = try { prefs.getBoolean("manual_location", false) } catch (_: Exception) { false }
         val savedCode = try { prefs.getString("code", "11023") ?: "11023" } catch (_: Exception) { "11023" }
@@ -966,6 +1102,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     ?: "Medina Sidonia"
             }
         } catch (_: Exception) { "Medina Sidonia" }
+        val hasSavedCoords = prefs.contains("lat") && prefs.contains("lon")
         val savedLat = safeGetDouble(prefs, "lat", 36.4578)
         var savedLon = safeGetDouble(prefs, "lon", -5.9272)
         savedLon = fixLongitudeSignIfNeeded(savedCity, savedLat, savedLon)
@@ -984,11 +1121,12 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
 
         if (!hasPerm) return LocationData(savedLat, savedLon, savedCity, savedCode)
 
+        val now = System.currentTimeMillis()
         var bestLoc: Location? = null
 
         // 0. Si LocationUpdateReceiver acaba de recibir coordenadas frescas (< 5 min), reutilizarlas directamente
         val bgFreshTime = prefs.getLong("bg_fresh_time", 0L)
-        if (bgFreshTime > 0L && (System.currentTimeMillis() - bgFreshTime) in 0L..(5L * 60L * 1000L) &&
+        if (bgFreshTime > 0L && (now - bgFreshTime) in 0L..(5L * 60L * 1000L) &&
             prefs.contains("bg_fresh_lat") && prefs.contains("bg_fresh_lon")
         ) {
             val freshLat = safeGetDouble(prefs, "bg_fresh_lat", savedLat)
@@ -1005,7 +1143,19 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 .apply()
         }
 
-        // 1. Intentar FusedLocationProviderClient con getCurrentLocation (Priority.PRIORITY_BALANCED_POWER_ACCURACY y timeout de 10s)
+        // 1. Si no se fuerza lectura activa, probar primero lastLocation (sin despertar radio/GPS)
+        if (bestLoc == null && !forceFreshLocation) {
+            try {
+                val fusedClient = LocationServices.getFusedLocationProviderClient(context)
+                val lastLoc = Tasks.await(fusedClient.lastLocation, 2, TimeUnit.SECONDS)
+                if (lastLoc != null && (now - lastLoc.time) in 0L..(30L * 60L * 1000L)) {
+                    bestLoc = lastLoc
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        // 2. Solo si se fuerza o lastLocation no existe / es antigua (> 30 min), pedir ubicación activa
         if (bestLoc == null) {
             try {
                 val fusedClient = LocationServices.getFusedLocationProviderClient(context)
@@ -1015,17 +1165,15 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 if (loc != null) {
                     bestLoc = loc
                 } else {
-                    // Fallback a lastLocation
                     val lastLocTask = fusedClient.lastLocation
                     bestLoc = Tasks.await(lastLocTask, 3, TimeUnit.SECONDS)
                 }
             } catch (_: Exception) {
-                // Si el sistema restringe el GPS en segundo plano (ej: falta ACCESS_BACKGROUND_LOCATION),
-                // se captura la excepción para no bloquear la descarga meteorológica.
+                // Si el sistema restringe el GPS en segundo plano, no bloquear la descarga meteorológica.
             }
         }
 
-        // 2. Fallback a LocationManager si FusedLocationProviderClient no devolvió nada
+        // 3. Fallback a LocationManager si FusedLocationProviderClient no devolvió nada
         if (bestLoc == null) {
             try {
                 val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
@@ -1040,7 +1188,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             } catch (_: Exception) {}
         }
 
-        // 3. Si sigue sin haber ubicación fresca, usar las últimas coordenadas guardadas sin bloquear
+        // 4. Si sigue sin haber ubicación fresca, usar las últimas coordenadas guardadas sin bloquear
         if (bestLoc == null) {
             return LocationData(savedLat, savedLon, savedCity, savedCode)
         }
@@ -1048,8 +1196,18 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         val lat = bestLoc.latitude
         val lon = bestLoc.longitude
 
+        // Si el desplazamiento es pequeño (< 1.5 km) y ya tenemos ciudad guardada, evitar geocodificación inversa
+        val distFromSaved = if (hasSavedCoords) distanceKm(savedLat, savedLon, lat, lon) else Double.MAX_VALUE
+        if (!forceFreshLocation && hasSavedCoords && savedCity.isNotBlank() && distFromSaved < 1.5) {
+            return LocationData(savedLat, savedLon, savedCity, savedCode)
+        }
+
         val detectedCity = getCityFromGps(context, lat, lon) ?: savedCity
-        val resolvedCode = findAemetMunicipioCode(context, detectedCity)
+        val resolvedCode = if (detectedCity.equals(savedCity, ignoreCase = true) && savedCode.isNotBlank()) {
+            savedCode
+        } else {
+            findAemetMunicipioCode(context, detectedCity)
+        }
 
         // Re-verificar antes de escribir por si MainActivity activó ubicación manual durante la lectura de GPS
         val isManualNow = try { prefs.getBoolean("manual_location", false) } catch (_: Exception) { false }
@@ -1122,7 +1280,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         return try {
             val url = String.format(
                 Locale.US,
-                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,uv_index,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,uv_index&timezone=auto&forecast_days=%d",
+                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,uv_index,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index&timezone=auto&forecast_days=%d",
                 lat, lon, days + 2
             )
             val resp = httpGet(url, Charset.forName("UTF-8")) ?: return OpenMeteoResult(null, emptyList(), 0, "0%")
@@ -1140,6 +1298,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             val maxs = daily.getJSONArray("temperature_2m_max")
             val mins = daily.getJSONArray("temperature_2m_min")
             val rains = daily.getJSONArray("precipitation_sum")
+            val dailyRainProbs = daily.optJSONArray("precipitation_probability_max")
             val windSpeeds = daily.getJSONArray("wind_speed_10m_max")
             val windGusts = daily.optJSONArray("wind_gusts_10m_max")
             val windDirs = daily.getJSONArray("wind_direction_10m_dominant")
@@ -1206,6 +1365,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 var minT = mins.optDouble(i, 0.0).roundToInt().toString()
 
                 var rainMm = rains.optDouble(i, 0.0)
+                val dailyProbRaw = dailyRainProbs?.optDouble(i, -1.0) ?: -1.0
+                var rainProbMax = if (dailyProbRaw >= 0.0 && !dailyProbRaw.isNaN()) dailyProbRaw.roundToInt() else -1
                 var wSpeed = windSpeeds.optDouble(i, 0.0).roundToInt()
                 var wGust = if (windGusts != null && !windGusts.optDouble(i, 0.0).isNaN()) windGusts.optDouble(i, 0.0).roundToInt() else wSpeed
                 val wDeg = windDirs.optInt(i, 0)
@@ -1221,6 +1382,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
 
                     val remTemps = mutableListOf<Double>()
                     var remRainSum = 0.0
+                    var remRainProbMax = -1
                     var remWindMax = 0.0
                     var remGustMax = 0.0
                     val remCodes = mutableListOf<Int>()
@@ -1237,6 +1399,12 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                                     }
                                     if (hourlyRains != null && !hourlyRains.optDouble(k, Double.NaN).isNaN()) {
                                         remRainSum += hourlyRains.optDouble(k)
+                                    }
+                                    if (hourlyRainProb != null && k < hourlyRainProb.length()) {
+                                        val p = hourlyRainProb.optDouble(k, -1.0)
+                                        if (p >= 0.0 && !p.isNaN()) {
+                                            remRainProbMax = maxOf(remRainProbMax, p.roundToInt())
+                                        }
                                     }
                                     if (hourlyWinds != null && !hourlyWinds.optDouble(k, Double.NaN).isNaN()) {
                                         remWindMax = maxOf(remWindMax, hourlyWinds.optDouble(k))
@@ -1260,10 +1428,22 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                         minT = remTemps.minOrNull()?.roundToInt()?.toString() ?: minT
                     }
                     rainMm = remRainSum
+                    if (remRainProbMax >= 0) rainProbMax = remRainProbMax
                     if (remWindMax > 0) wSpeed = remWindMax.roundToInt()
                     if (remGustMax > 0) wGust = remGustMax.roundToInt()
                     if (remUvs.isNotEmpty()) uvMax = maxOf(0, remUvs.maxOrNull()?.roundToInt() ?: 0)
                     if (remCodes.isNotEmpty()) icon = Companion.wmoCodeToEmoji(remCodes.first())
+                } else if (rainProbMax < 0 && hourlyTime != null && hourlyRainProb != null) {
+                    var dayProbMax = -1
+                    for (k in 0 until minOf(hourlyTime.length(), hourlyRainProb.length())) {
+                        if (hourlyTime.optString(k, "").startsWith(fechaStr)) {
+                            val p = hourlyRainProb.optDouble(k, -1.0)
+                            if (p >= 0.0 && !p.isNaN()) {
+                                dayProbMax = maxOf(dayProbMax, p.roundToInt())
+                            }
+                        }
+                    }
+                    rainProbMax = dayProbMax
                 }
 
                 val rainStr = formatWidgetLitersWithoutUnit(rainMm)
@@ -1374,11 +1554,27 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
 
                 val badge = "🏃 $greenCount h"
 
-                list.add(DayForecast(dayName, icon, windText, wSpeed, maxT, minT, rainStr, isGoodMoon, uvMax, uvStart, uvEnd, outdoorBadge = badge))
+                list.add(
+                    DayForecast(
+                        dayName = dayName,
+                        icon = icon,
+                        windText = windText,
+                        windSpeedVal = wSpeed,
+                        maxTemp = maxT,
+                        minTemp = minT,
+                        rainStr = rainStr,
+                        hasGoodMoonPhoto = isGoodMoon,
+                        uvMax = uvMax,
+                        uvStart = uvStart,
+                        uvEnd = uvEnd,
+                        outdoorBadge = badge,
+                        rainProbMax = rainProbMax
+                    )
+                )
             }
-            OpenMeteoResult(currentTemp, list, currentUv, currentRain)
+            OpenMeteoResult(currentTemp, list, currentUv, currentRain, rawJson = resp)
         } catch (e: Exception) {
-            OpenMeteoResult(null, emptyList(), 0, "0%")
+            OpenMeteoResult(null, emptyList(), 0, "0%", rawJson = null)
         }
     }
 

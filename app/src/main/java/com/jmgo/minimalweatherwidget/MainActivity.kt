@@ -53,10 +53,10 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val REQ_CODE_BG_LOCATION = 1002
-        // 29 minutos: así el temporizador de 30 minutos siempre encuentra la caché caducada
-        const val CACHE_MILLIS = 29 * 60 * 1000L
+        // 59 minutos: caché de 1 hora sincronizada con el refresco periódico
+        const val CACHE_MILLIS = 59 * 60 * 1000L
         // Cada cuánto se actualiza solo mientras la app está abierta
-        const val AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
+        const val AUTO_REFRESH_INTERVAL_MS = 60 * 60 * 1000L
         const val UV_MIN_TO_SHOW = 3
     }
 
@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var contentLayout: LinearLayout
     private lateinit var stickyContainer: LinearLayout
     private lateinit var btnStarSticky: TextView
+    private lateinit var btnRefreshSticky: TextView
     private lateinit var stickyTitle: TextView
     private lateinit var stickyHeaderDay: TextView
     private lateinit var stickyTimeView: TextView
@@ -175,11 +176,10 @@ class MainActivity : ComponentActivity() {
             checkCurrentAlertsIntent(intent)
         }
 
-        // Si venimos de pulsar el widget, forzamos la actualización de todo
+        // Al pulsar el widget respetamos la caché de 1 hora para evitar descargas innecesarias
         if (savedInstanceState == null &&
             intent?.getBooleanExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET, false) == true
         ) {
-            pendingForceRefresh = true
             intent?.removeExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET)
         }
 
@@ -278,11 +278,15 @@ class MainActivity : ComponentActivity() {
         row1.addView(stickyTitle)
         row1.addView(btnStarSticky)
 
-        // Fila 2 (Intermedia): Hora de actualización
+        // Fila 2 (Intermedia): Hora de actualización + botón de refresco manual
         val row2 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(6))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         stickyTimeView = TextView(this).apply {
@@ -291,12 +295,35 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.parseColor("#718096"))
             isSingleLine = true
             layoutParams = LinearLayout.LayoutParams(
+                0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                1.0f
             )
         }
 
+        btnRefreshSticky = TextView(this).apply {
+            text = "🔄 Actualizar"
+            textSize = 12f
+            setTextColor(Color.parseColor("#2B6CB0"))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#EBF8FF"))
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), Color.parseColor("#BEE3F8"))
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (!isLoading) {
+                    checkCacheAndLoadData(forceRefresh = true)
+                }
+            }
+        }
+
         row2.addView(stickyTimeView)
+        row2.addView(btnRefreshSticky)
 
         // Fila 3 (Inferior): Todos los botones juntos empezando por Ubicación
         val row3 = LinearLayout(this).apply {
@@ -376,9 +403,7 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET, false)) {
             intent.removeExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET)
             if (permissionFlowDone) {
-                checkCacheAndLoadData(forceRefresh = true)
-            } else {
-                pendingForceRefresh = true
+                checkCacheAndLoadData(forceRefresh = false)
             }
         }
     }
@@ -406,7 +431,7 @@ class MainActivity : ComponentActivity() {
             WeatherWidgetProvider.requestRefresh(this)
         }
         WeatherNotificationHelper.updatePersistentCurrentNotification(this)
-        // Al volver a la app, solo recarga si los datos tienen más de 30 minutos
+        // Al volver a la app, solo recarga si los datos tienen más de 1 hora
         if (permissionFlowDone) {
             checkCacheAndLoadData(forceRefresh = false)
         }
@@ -1206,6 +1231,14 @@ class MainActivity : ComponentActivity() {
         if (!forceRefresh && isLoading) return
         isLoading = true
 
+        if (::btnRefreshSticky.isInitialized && forceRefresh) {
+            btnRefreshSticky.post {
+                btnRefreshSticky.text = "⏳ Actualizando..."
+                btnRefreshSticky.isEnabled = false
+                btnRefreshSticky.alpha = 0.7f
+            }
+        }
+
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
@@ -1217,13 +1250,13 @@ class MainActivity : ComponentActivity() {
                 val currentDateStr = LocalDate.now().toString()
                 val isSameDay = (savedHourlyDate == currentDateStr)
                 val currentHourlyVersion = 13
-                val isHourlyCacheValid = !forceRefresh && isSameDay && (savedHourlyVersion == currentHourlyVersion) && (now - lastHourlyFetch) < CACHE_MILLIS
+                val isHourlyCacheValid = !forceRefresh && isSameDay && (savedHourlyVersion == currentHourlyVersion) && (now - lastHourlyFetch) in 0L until CACHE_MILLIS
 
                 val isManual = try { prefs.getBoolean("manual_location", false) } catch (_: Exception) { false }
 
-                // En modo GPS comprobamos siempre la ubicación actual para detectar cambios de localidad al instante
+                // En modo GPS usa lastLocation primero (sin despertar radio) salvo que se fuerce refresco manual
                 val locData = if (!isManual) {
-                    WeatherWidgetProvider.resolveLocationAndMunicipio(this@MainActivity)
+                    WeatherWidgetProvider.resolveLocationAndMunicipio(this@MainActivity, forceFreshLocation = forceRefresh)
                 } else {
                     WeatherWidgetProvider.LocationData(
                         lat = prefs.getFloat("lat", 36.4578f).toDouble(),
@@ -1248,11 +1281,12 @@ class MainActivity : ComponentActivity() {
                 val effectiveHourlyCacheValid = isHourlyCacheValid && !locationChanged
 
                 var itemsList = emptyList<TimelineItem>()
-                var sourceUsed = prefs.getString("cached_hourly_source", "Fuente: AEMET + Open-Meteo Marine") ?: "Fuente: AEMET + Open-Meteo Marine"
+                var sourceUsed = prefs.getString("cached_hourly_source", "Fuente: Open-Meteo") ?: "Fuente: Open-Meteo"
                 var updateTimeStr = prefs.getString("cached_update_time_str", "--:--") ?: "--:--"
+                var fetchedDaysForSummary: List<WeatherWidgetProvider.DayForecast> = emptyList()
+                var didFreshDownload = false
 
                 if (!isSameDay || locationChanged) {
-                    // Si ha cambiado el día o la ubicación, purgar la caché horaria anterior
                     prefs.edit()
                         .remove("cached_hourly_json")
                         .remove("cached_hourly_date")
@@ -1263,10 +1297,19 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (itemsList.isEmpty()) {
-                    itemsList = fetchOpenMeteoHourlyWithSunMoonAndTides(lat, lon)
+                    // Una sola petición a Open-Meteo sirve tanto para la vista horaria como para los 7 días y el widget
+                    val openMeteoData = WeatherWidgetProvider.fetchOpenMeteoDetailed(
+                        lat = lat,
+                        lon = lon,
+                        days = 7,
+                        context = this@MainActivity
+                    )
+                    itemsList = fetchOpenMeteoHourlyWithSunMoonAndTides(lat, lon, preloadedJson = openMeteoData.rawJson)
+                    fetchedDaysForSummary = openMeteoData.days
                     sourceUsed = "Fuente: Open-Meteo"
 
                     if (itemsList.isNotEmpty()) {
+                        didFreshDownload = true
                         updateTimeStr = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
                         saveHourlyCache(prefs, itemsList, sourceUsed, updateTimeStr, now, currentHourlyVersion)
                         prefs.edit()
@@ -1274,6 +1317,17 @@ class MainActivity : ComponentActivity() {
                             .putFloat("cached_hourly_lat", lat.toFloat())
                             .putFloat("cached_hourly_lon", lon.toFloat())
                             .apply()
+
+                        if (openMeteoData.days.isNotEmpty()) {
+                            WeatherWidgetProvider.saveWidgetDaysCache(
+                                context = this@MainActivity,
+                                locInfo = locData,
+                                openMeteoData = openMeteoData,
+                                currentTime = now,
+                                updateTimeStr = updateTimeStr,
+                                invalidateHourlyOnMove = false
+                            )
+                        }
                     } else {
                         withContext(Dispatchers.Main) {
                             android.widget.Toast.makeText(this@MainActivity, "⚠️ Error al conectar con Open-Meteo. Mostrando datos previos.", android.widget.Toast.LENGTH_LONG).show()
@@ -1281,26 +1335,56 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Si hubo descarga nueva o cambió la ubicación, forzar también el refresco del widget
-                // ya con la ubicación y datos nuevos guardados en SharedPreferences
-                val shouldRefreshWidget = !effectiveHourlyCacheValid || forceRefresh || locationChanged
-                if (shouldRefreshWidget) {
-                    prefs.edit().putLong("last_fetch_time", 0L).commit()
+                val filteredItemsList = filterFutureTimelineItems(itemsList)
+                val dailySummaries = when {
+                    fetchedDaysForSummary.isNotEmpty() -> build7DaySummariesFromDays(fetchedDaysForSummary)
+                    WeatherWidgetProvider.isWidgetCacheFreshFor(this@MainActivity, city) -> {
+                        build7DaySummariesFromDays(Weather7DaysWidgetService.loadDaysFromPrefs(this@MainActivity))
+                    }
+                    else -> {
+                        val fallbackData = WeatherWidgetProvider.fetchOpenMeteoDetailed(lat, lon, days = 7, context = this@MainActivity)
+                        if (fallbackData.days.isNotEmpty()) {
+                            WeatherWidgetProvider.saveWidgetDaysCache(
+                                context = this@MainActivity,
+                                locInfo = locData,
+                                openMeteoData = fallbackData,
+                                currentTime = now,
+                                updateTimeStr = updateTimeStr.takeIf { it != "--:--" }
+                                    ?: LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
+                                invalidateHourlyOnMove = false
+                            )
+                            build7DaySummariesFromDays(fallbackData.days)
+                        } else {
+                            build7DaySummariesFromDays(Weather7DaysWidgetService.loadDaysFromPrefs(this@MainActivity))
+                        }
+                    }
                 }
 
-                val filteredItemsList = filterFutureTimelineItems(itemsList)
-                val dailySummaries = build7DaySummaries(code, lat, lon)
+                // Evaluar avisos AEMET en Dispatchers.IO (con caché de 1 hora) en vez de en el hilo principal
+                val aemetWarnings = WeatherNotificationHelper.fetchAemetMultiDayWarnings(
+                    this@MainActivity, code, lat, lon, dailySummaries, forceRefresh = forceRefresh
+                )
+
+                val shouldRefreshWidget = didFreshDownload || locationChanged
                 lastLoadedItems = filteredItemsList
 
                 withContext(Dispatchers.Main) {
                     stickyTimeView.text = "Act.: $updateTimeStr"
-                    renderTimeline(city, filteredItemsList, sourceUsed, dailySummaries)
+                    renderTimeline(city, filteredItemsList, sourceUsed, aemetWarnings)
                     if (shouldRefreshWidget) {
+                        // La caché del widget ya se acaba de guardar arriba; solo repinta sin volver a descargar
                         notifyWidgetsUpdate()
                     }
                 }
             } finally {
                 isLoading = false
+                if (::btnRefreshSticky.isInitialized) {
+                    btnRefreshSticky.post {
+                        btnRefreshSticky.text = "🔄 Actualizar"
+                        btnRefreshSticky.isEnabled = true
+                        btnRefreshSticky.alpha = 1.0f
+                    }
+                }
             }
         }
     }
@@ -1421,10 +1505,7 @@ class MainActivity : ComponentActivity() {
         val uvEnd: String
     )
 
-    private fun build7DaySummaries(code: String, lat: Double, lon: Double): List<DailySummary> {
-        val openMeteoData = WeatherWidgetProvider.fetchOpenMeteoFallbackAndCurrent(lat, lon, days = 7)
-        val fetchedDays = openMeteoData.second
-
+    private fun build7DaySummariesFromDays(fetchedDays: List<WeatherWidgetProvider.DayForecast>): List<DailySummary> {
         val diasSemana = listOf("D", "L", "M", "X", "J", "V", "S")
         val list = mutableListOf<DailySummary>()
         val nowDate = LocalDate.now()
@@ -2344,7 +2425,6 @@ class MainActivity : ComponentActivity() {
 
                 android.widget.Toast.makeText(this, "Matriz de configuración guardada", android.widget.Toast.LENGTH_SHORT).show()
                 checkCacheAndLoadData(forceRefresh = true)
-                WeatherWidgetProvider.requestRefresh(this)
             }
             .setNegativeButton("Cancelar", null)
             .show()
@@ -2752,7 +2832,12 @@ class MainActivity : ComponentActivity() {
         return cardContainer
     }
 
-    private fun renderTimeline(city: String, list: List<TimelineItem>, sourceUsed: String, dailySummaries: List<DailySummary> = emptyList()) {
+    private fun renderTimeline(
+        city: String,
+        list: List<TimelineItem>,
+        sourceUsed: String,
+        aemetWarnings: List<WeatherNotificationHelper.AemetDayWarning> = emptyList()
+    ) {
         contentLayout.removeAllViews()
 
         stickyTitle.text = city
@@ -2760,6 +2845,8 @@ class MainActivity : ComponentActivity() {
 
         // Tarjeta de Avisos AEMET (Fenómenos Adversos)
         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val lat = prefs.getFloat("lat", 36.4578f).toDouble()
+        val lon = prefs.getFloat("lon", -5.9272f).toDouble()
         val currentHourItem = list.firstOrNull { !it.isAstroEvent }
         val currentScreenTemp = currentHourItem?.temp
             ?.replace("°", "")
@@ -2784,12 +2871,6 @@ class MainActivity : ComponentActivity() {
             updateWidgets = false
         )
         WeatherWidgetProvider.syncHeaderFromApp(this, city, currentScreenTemp, currentScreenUv, currentScreenRain)
-
-        val code = prefs.getString("code", "11023") ?: "11023"
-        val lat = prefs.getFloat("lat", 36.4578f).toDouble()
-        val lon = prefs.getFloat("lon", -5.9272f).toDouble()
-
-        val aemetWarnings = WeatherNotificationHelper.fetchAemetMultiDayWarnings(this, code, lat, lon, dailySummaries)
 
         val innerWarnings = createAemetWarningsCard(aemetWarnings)
         val hasWarnings = aemetWarnings.isNotEmpty()
@@ -3200,12 +3281,18 @@ class MainActivity : ComponentActivity() {
         return map
     }
 
-    private fun fetchOpenMeteoHourlyWithSunMoonAndTides(lat: Double, lon: Double): List<TimelineItem> {
+    private fun fetchOpenMeteoHourlyWithSunMoonAndTides(
+        lat: Double,
+        lon: Double,
+        preloadedJson: String? = null
+    ): List<TimelineItem> {
         return try {
-            val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,uv_index" +
-                    "&daily=sunrise,sunset&timezone=Europe%2FMadrid&forecast_days=7"
-            val resp = httpGet(url, Charset.forName("UTF-8")) ?: return emptyList()
+            val resp = preloadedJson ?: run {
+                val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+                        "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,uv_index" +
+                        "&daily=sunrise,sunset&timezone=auto&forecast_days=7"
+                httpGet(url, Charset.forName("UTF-8"))
+            } ?: return emptyList()
             val json = JSONObject(resp)
             val hourly = json.getJSONObject("hourly")
             val daily = json.optJSONObject("daily")
@@ -3235,11 +3322,12 @@ class MainActivity : ComponentActivity() {
             val rainProbs = hourly.optJSONArray("precipitation_probability")
             val codes = hourly.getJSONArray("weather_code")
             val speeds = hourly.getJSONArray("wind_speed_10m")
-            val dirs = hourly.getJSONArray("wind_direction_10m")
+            val dirs = hourly.optJSONArray("wind_direction_10m")
             val uvs = hourly.optJSONArray("uv_index")
 
             val result = mutableListOf<TimelineItem>()
             val nowDate = LocalDate.now()
+            val maxDateExclusive = nowDate.plusDays(7)
             val nowHour = LocalTime.now().hour
             val diasSemana = listOf("Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
             val nearCoast = getNearestCoastPoint(lat, lon) != null
@@ -3256,7 +3344,7 @@ class MainActivity : ComponentActivity() {
                 val mInt = minStr.toIntOrNull() ?: 0
                 val date = LocalDate.parse(dateStr, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
 
-                if (date < nowDate) continue
+                if (date < nowDate || !date.isBefore(maxDateExclusive)) continue
                 if (date == nowDate && hInt < nowHour) continue
 
                 val dayLabel = when (date) {
@@ -3272,7 +3360,7 @@ class MainActivity : ComponentActivity() {
                 val rainProbVal = if (rainProbRaw >= 0.0 && !rainProbRaw.isNaN()) rainProbRaw.roundToInt() else -1
                 val icon = wmoCodeToEmoji(codes.optInt(i, 0))
                 val spd = speeds.optDouble(i, 0.0).roundToInt()
-                val deg = dirs.optInt(i, 0)
+                val deg = dirs?.optInt(i, 0) ?: 0
                 val windStr = "${degreesToArrow(deg)} ${windSpeedToBars(spd)} $spd"
                 val uvRaw = uvs?.optDouble(i, 0.0) ?: 0.0
                 val uvVal = if (uvRaw.isNaN()) 0 else uvRaw.roundToInt()
