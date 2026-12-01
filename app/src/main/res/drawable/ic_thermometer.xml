@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="13dp"
+    android:height="15dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Contorno del termómetro (tubo y bulbo) -->
+    <path
+        android:pathData="M14.5,13.76 V5 A2.5,2.5 0 0,0 9.5,5 V13.76 A4.5,4.5 0 1,0 14.5,13.76 Z"
+        android:strokeWidth="2.1"
+        android:strokeColor="#2E7D32"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Bulbo de mercurio -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M12,15.3 A2.2,2.2 0 1,0 12,19.7 A2.2,2.2 0 1,0 12,15.3 Z" />
+    <!-- Columna interior de mercurio -->
+    <path
+        android:pathData="M12,8.8 L12,17.5"
+        android:strokeWidth="2.0"
+        android:strokeColor="#2E7D32"
+        android:strokeLineCap="round" />
+</vector>
