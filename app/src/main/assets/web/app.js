@@ -795,7 +795,14 @@ function formatUvRange12h(startStr, endStr) {
 // =========================================================================
 // INICIALIZACIÓN Y CARGA DE DATOS (Caché 1h + Open-Meteo + Mareas)
 // =========================================================================
+if ('scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+}
+
+let initialScrollResetDone = false;
+
 document.addEventListener('DOMContentLoaded', () => {
+  window.scrollTo(0, 0);
   initApp();
   window.addEventListener('scroll', onWindowScrollHighlightDay, { passive: true });
   window.addEventListener('resize', () => {
@@ -917,6 +924,10 @@ function renderAllFromData(data, tidesMap) {
   loadEarthquakesForCurrentLocation(false);
   drawForecast24hChart(data);
   render168HoursTimeline(data, tidesMap);
+  if (!initialScrollResetDone) {
+    initialScrollResetDone = true;
+    window.scrollTo(0, 0);
+  }
 }
 
 // =========================================================================

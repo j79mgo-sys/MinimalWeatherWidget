@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
     private val dayNavChips = mutableListOf<TextView>()
     private var activeDayChipIndex: Int = -1
     private var pendingScrollDayIndex: Int = -1
+    private var pendingScrollToTop: Boolean = true
     private var pendingOpenEarthquakes: Boolean = false
     private var earthquakesCardView: View? = null
     private var earthquakesExpandAction: (() -> Unit)? = null
@@ -192,10 +193,12 @@ class MainActivity : ComponentActivity() {
             val targetDay = intent?.getIntExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX, -1) ?: -1
             if (targetDay >= 0) {
                 pendingScrollDayIndex = targetDay
+                pendingScrollToTop = false
                 intent?.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
             }
             if (intent?.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false) == true) {
                 pendingOpenEarthquakes = true
+                pendingScrollToTop = false
                 intent?.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
                 getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                     .edit().putBoolean("card_open_earthquakes", true).apply()
@@ -229,6 +232,8 @@ class MainActivity : ComponentActivity() {
 
         scrollView = ScrollView(this).apply {
             isFillViewport = true
+            descendantFocusability = android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            isFocusableInTouchMode = true
             setOnScrollChangeListener { _, _, scrollY, _, _ ->
                 updateStickyHeader(scrollY)
             }
@@ -466,11 +471,11 @@ class MainActivity : ComponentActivity() {
         if (targetDay >= 0) {
             intent.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
             pendingScrollDayIndex = targetDay
+            pendingScrollToTop = false
             if (dayHeadersInfo.isNotEmpty()) {
                 scrollToDayIndex(targetDay)
             }
-        }
-        if (intent.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false)) {
+        } else if (intent.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false)) {
             intent.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
             getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                 .edit().putBoolean("card_open_earthquakes", true).apply()
@@ -483,6 +488,15 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 pendingOpenEarthquakes = true
+                pendingScrollToTop = false
+            }
+        } else {
+            // Al abrir desde la cabecera del widget o el icono de la app, empezar arriba (Avisos AEMET)
+            pendingScrollDayIndex = -1
+            pendingScrollToTop = true
+            scrollView.post {
+                scrollView.scrollTo(0, 0)
+                updateStickyHeader(0)
             }
         }
         if (intent.getBooleanExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET, false)) {
@@ -1945,6 +1959,7 @@ class MainActivity : ComponentActivity() {
         if (index !in dayHeadersInfo.indices) return
         val targetY = maxOf(0, dayHeadersInfo[index].topY - getStickyScrollOffset())
         pendingScrollDayIndex = -1
+        pendingScrollToTop = false
         scrollView.post {
             scrollView.smoothScrollTo(0, targetY)
             updateDayNavHighlight(index)
@@ -3280,12 +3295,18 @@ class MainActivity : ComponentActivity() {
             rebuildDayNavBar()
             if (pendingOpenEarthquakes && earthquakesCardView != null) {
                 pendingOpenEarthquakes = false
+                pendingScrollToTop = false
                 earthquakesExpandAction?.invoke()
                 val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
                 val targetY = ((earthquakesCardView?.top ?: 0) - headerH - dp(8)).coerceAtLeast(0)
                 scrollView.smoothScrollTo(0, targetY)
             } else if (pendingScrollDayIndex in dayHeadersInfo.indices) {
                 scrollToDayIndex(pendingScrollDayIndex)
+            } else if (pendingScrollToTop) {
+                pendingScrollDayIndex = -1
+                pendingScrollToTop = false
+                scrollView.scrollTo(0, 0)
+                updateStickyHeader(0)
             } else {
                 pendingScrollDayIndex = -1
                 updateStickyHeader(scrollView.scrollY)
