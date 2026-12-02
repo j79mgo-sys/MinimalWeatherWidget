@@ -648,9 +648,10 @@ object WeatherNotificationHelper {
     fun showNotificationSettingsDialog(
         activity: Activity,
         onRequestPermission: (() -> Unit)? = null,
-        onLunarWindowChanged: (() -> Unit)? = null
+        onLunarWindowChanged: (() -> Unit)? = null,
+        onQuakeSettingsChanged: (() -> Unit)? = null
     ) {
-        AppSettingsDialog.show(activity, onRequestPermission, onLunarWindowChanged)
+        AppSettingsDialog.show(activity, onRequestPermission, onLunarWindowChanged, onQuakeSettingsChanged)
     }
 
     fun fetchAemetExactWarnings(context: Context, municipioCode: String): List<String> {

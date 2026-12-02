@@ -684,6 +684,7 @@ function initCollapsibleCards() {
   const specs = [
     { key: 'card_open_warnings', body: 'warningsBody', arrow: 'warningsArrow', def: false },
     { key: 'card_open_reservoirs', body: 'embalsesBody', arrow: 'embalsesArrow', def: false },
+    { key: 'card_open_earthquakes', body: 'earthquakesBody', arrow: 'earthquakesArrow', def: false },
     { key: 'card_open_chart_24h', body: 'chart24hBody', arrow: 'chart24hArrow', def: true }
   ];
   for (const s of specs) {
@@ -913,6 +914,7 @@ function renderAllFromData(data, tidesMap) {
   renderWidgetScrollable(data);
   renderWarningsCard(data);
   renderProvinceReservoirsCard(currentCity);
+  loadEarthquakesForCurrentLocation(false);
   drawForecast24hChart(data);
   render168HoursTimeline(data, tidesMap);
 }
@@ -1696,7 +1698,13 @@ function openSettingsModal() {
   // Sección 3: Tiempo real
   document.getElementById('cfgImminentRain').checked = getBoolCfg('notif_imminent_rain_enabled', false);
 
-  // Sección 4: Avisos mañana
+  // Sección 4: Terremotos
+  document.getElementById('cfgQuakeNotif').checked = getBoolCfg('notif_quake_enabled', true);
+  document.getElementById('cfgQuakeWidgetBadge').checked = getBoolCfg('widget_quake_badge_enabled', true);
+  document.getElementById('cfgQuakeMinMag').value = getNumCfg('notif_quake_min_mag', 3.5);
+  document.getElementById('cfgQuakeRadiusKm').value = Math.round(getNumCfg('notif_quake_radius_km', 300));
+
+  // Sección 5: Avisos mañana
   const schedH = String(Math.round(getNumCfg('notif_schedule_hour', 20))).padStart(2, '0');
   const schedM = String(Math.round(getNumCfg('notif_schedule_minute', 0))).padStart(2, '0');
   document.getElementById('cfgNotifTime').value = `${schedH}:${schedM}`;
@@ -1749,7 +1757,25 @@ function saveSettingsModal() {
   const imminentRain = document.getElementById('cfgImminentRain').checked;
   localStorage.setItem('notif_imminent_rain_enabled', String(imminentRain));
 
-  // Sección 4: Avisos mañana
+  // Sección 4: Terremotos
+  const quakeNotif = document.getElementById('cfgQuakeNotif').checked;
+  const quakeBadge = document.getElementById('cfgQuakeWidgetBadge').checked;
+  const oldQuakeMinMag = getNumCfg('notif_quake_min_mag', 3.5);
+  const oldQuakeRadius = Math.round(getNumCfg('notif_quake_radius_km', 300));
+  const rawQMag = parseFloat(String(document.getElementById('cfgQuakeMinMag').value).replace(',', '.'));
+  const newQuakeMinMag = Number.isNaN(rawQMag) ? 3.5 : Math.max(1.0, Math.min(9.0, rawQMag));
+  const rawQRad = parseInt(document.getElementById('cfgQuakeRadiusKm').value, 10);
+  const newQuakeRadius = Number.isNaN(rawQRad) ? 300 : Math.max(25, Math.min(2000, rawQRad));
+
+  localStorage.setItem('notif_quake_enabled', String(quakeNotif));
+  localStorage.setItem('widget_quake_badge_enabled', String(quakeBadge));
+  localStorage.setItem('notif_quake_min_mag', String(newQuakeMinMag));
+  localStorage.setItem('notif_quake_radius_km', String(newQuakeRadius));
+  if (newQuakeMinMag !== oldQuakeMinMag || newQuakeRadius !== oldQuakeRadius) {
+    clearQuakeCacheWeb();
+  }
+
+  // Sección 5: Avisos mañana
   const timeParts = (document.getElementById('cfgNotifTime').value || '20:00').split(':');
   localStorage.setItem('notif_schedule_hour', String(parseInt(timeParts[0], 10) || 20));
   localStorage.setItem('notif_schedule_minute', String(parseInt(timeParts[1], 10) || 0));
@@ -1777,13 +1803,15 @@ function saveSettingsModal() {
   localStorage.setItem('notif_tides_enabled', String(document.getElementById('cfgNotifTides').checked));
   localStorage.setItem('notif_aemet_warnings_enabled', String(document.getElementById('cfgNotifAemet').checked));
 
-  if ((mainEnabled || imminentRain) && 'Notification' in window && Notification.permission === 'default') {
+  if ((mainEnabled || imminentRain || quakeNotif) && 'Notification' in window && Notification.permission === 'default') {
     try { Notification.requestPermission(); } catch (_e) {}
   }
 
   closeModal('modalSettings');
   if (lastWeatherData) {
     renderAllFromData(lastWeatherData, lastTidesByDate);
+  } else {
+    loadEarthquakesForCurrentLocation(true);
   }
   showToast('Ajustes guardados');
 }
@@ -2198,3 +2226,361 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+// =========================================================================
+// 9. TERREMOTOS (🌋 EMSC primario + USGS respaldo + badge discreto widget)
+// =========================================================================
+const QUAKE_CACHE_TTL_MS = 15 * 60 * 1000;
+const QUAKE_BADGE_WINDOW_MS = 24 * 60 * 60 * 1000;
+const QUAKE_NOTIF_WINDOW_MS = 6 * 60 * 60 * 1000;
+let lastRenderedQuakes = [];
+
+function clearQuakeCacheWeb() {
+  ['nearby', 'spain', 'world'].forEach(sc => {
+    localStorage.removeItem(`quake_cache_${sc}`);
+    localStorage.removeItem(`quake_cache_time_${sc}`);
+    localStorage.removeItem(`quake_cache_meta_${sc}`);
+  });
+}
+
+function haversineKmWeb(lat1, lon1, lat2, lon2) {
+  const R = 6371.0;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+function formatQuakePlaceWeb(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return 'Región desconocida';
+  if (trimmed === trimmed.toUpperCase()) {
+    const minor = new Set(['of', 'de', 'del', 'la', 'el', 'en', 'y', 'near', 'coast']);
+    const out = trimmed.toLowerCase().split(' ').map(w =>
+      minor.has(w) ? w : (w.charAt(0).toUpperCase() + w.slice(1))
+    ).join(' ');
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  return trimmed;
+}
+
+function getQuakeMagStyleWeb(mag) {
+  if (mag >= 5.5) return { text: '#C53030', bg: '#FFF5F5', border: '#FEB2B2', label: 'Fuerte' };
+  if (mag >= 4.5) return { text: '#C05621', bg: '#FFEDD5', border: '#FBD38D', label: 'Moderado' };
+  if (mag >= 3.0) return { text: '#B7791F', bg: '#FEFCBF', border: '#F6E05E', label: 'Ligero' };
+  return { text: '#2F855A', bg: '#F0FFF4', border: '#C6F6D5', label: 'Menor' };
+}
+
+function formatQuakeRelativeWeb(timeMs) {
+  const diffSec = Math.max(0, Math.floor((Date.now() - timeMs) / 1000));
+  if (diffSec < 60) return 'hace unos seg.';
+  if (diffSec < 3600) return `hace ${Math.floor(diffSec / 60)} min`;
+  if (diffSec < 86400) return `hace ${Math.floor(diffSec / 3600)} h`;
+  return `hace ${Math.floor(diffSec / 86400)} d`;
+}
+
+function formatQuakeLocalTimeWeb(timeMs) {
+  try {
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+    }).format(new Date(timeMs));
+  } catch (_e) {
+    return '--:--';
+  }
+}
+
+async function fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm) {
+  const startIso = new Date(Date.now() - 7 * 86400 * 1000).toISOString().split('.')[0];
+  let url = `https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=35&orderby=time&start=${encodeURIComponent(startIso)}`;
+  if (scope === 'nearby') {
+    const deg = Math.max(0.5, radiusKm / 111.0).toFixed(3);
+    url += `&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&maxradius=${deg}&minmag=1.5`;
+  } else if (scope === 'spain') {
+    url += '&minlat=27.0&maxlat=44.5&minlon=-19.0&maxlon=5.0&minmag=1.5';
+  } else {
+    url += '&minmag=4.5';
+  }
+  const res = await fetch(url);
+  if (res.status === 204) return { events: [], source: 'EMSC' };
+  if (!res.ok) throw new Error(`EMSC HTTP ${res.status}`);
+  const data = await res.json();
+  const feats = Array.isArray(data.features) ? data.features : [];
+  const events = [];
+  for (const f of feats) {
+    const p = f.properties || {};
+    const coords = (f.geometry && f.geometry.coordinates) || [];
+    const mag = Number(p.mag);
+    const eLon = p.lon != null ? Number(p.lon) : Number(coords[0]);
+    const eLat = p.lat != null ? Number(p.lat) : Number(coords[1]);
+    if (Number.isNaN(mag) || Number.isNaN(eLat) || Number.isNaN(eLon)) continue;
+    const depthKm = p.depth != null ? Math.abs(Number(p.depth)) : Math.abs(Number(coords[2] || 0));
+    const tStr = String(p.time || '');
+    const tMs = Date.parse(tStr.endsWith('Z') || tStr.includes('+') ? tStr : `${tStr}Z`);
+    if (Number.isNaN(tMs)) continue;
+    const dist = haversineKmWeb(lat, lon, eLat, eLon);
+    if (scope === 'nearby' && dist > radiusKm * 1.05) continue;
+    events.push({
+      id: String(f.id || p.unid || `emsc_${tMs}`),
+      magnitude: mag,
+      place: formatQuakePlaceWeb(p.flynn_region),
+      timeMillis: tMs,
+      depthKm,
+      lat: eLat,
+      lon: eLon,
+      distanceKm: dist,
+      source: 'EMSC'
+    });
+  }
+  events.sort((a, b) => b.timeMillis - a.timeMillis);
+  return { events, source: 'EMSC' };
+}
+
+async function fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm) {
+  const startIso = new Date(Date.now() - 7 * 86400 * 1000).toISOString().split('.')[0];
+  let url = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=35&orderby=time&starttime=${encodeURIComponent(startIso)}`;
+  if (scope === 'nearby') {
+    url += `&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&maxradiuskm=${radiusKm}&minmagnitude=1.5`;
+  } else if (scope === 'spain') {
+    url += '&minlatitude=27.0&maxlatitude=44.5&minlongitude=-19.0&maxlongitude=5.0&minmagnitude=1.5';
+  } else {
+    url += '&minmagnitude=4.5';
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`USGS HTTP ${res.status}`);
+  const data = await res.json();
+  const feats = Array.isArray(data.features) ? data.features : [];
+  const events = [];
+  for (const f of feats) {
+    const p = f.properties || {};
+    const coords = (f.geometry && f.geometry.coordinates) || [];
+    const mag = Number(p.mag);
+    const eLon = Number(coords[0]);
+    const eLat = Number(coords[1]);
+    const depthKm = Math.abs(Number(coords[2] || 0));
+    const tMs = Number(p.time);
+    if (Number.isNaN(mag) || Number.isNaN(eLat) || Number.isNaN(eLon) || Number.isNaN(tMs)) continue;
+    const dist = haversineKmWeb(lat, lon, eLat, eLon);
+    if (scope === 'nearby' && dist > radiusKm * 1.05) continue;
+    events.push({
+      id: String(f.id || `usgs_${tMs}`),
+      magnitude: mag,
+      place: String(p.place || 'Región desconocida'),
+      timeMillis: tMs,
+      depthKm,
+      lat: eLat,
+      lon: eLon,
+      distanceKm: dist,
+      source: 'USGS'
+    });
+  }
+  events.sort((a, b) => b.timeMillis - a.timeMillis);
+  return { events, source: 'USGS' };
+}
+
+async function fetchEarthquakesWeb(scope, lat, lon, forceRefresh = false) {
+  const radiusKm = Math.round(getNumCfg('notif_quake_radius_km', 300));
+  const metaSig = `${scope}_${radiusKm}_${lat.toFixed(1)}_${lon.toFixed(1)}`;
+  if (!forceRefresh) {
+    const cTime = parseInt(localStorage.getItem(`quake_cache_time_${scope}`) || '0', 10);
+    const cMeta = localStorage.getItem(`quake_cache_meta_${scope}`) || '';
+    const cJson = localStorage.getItem(`quake_cache_${scope}`);
+    if (cMeta === metaSig && cJson && (Date.now() - cTime) < QUAKE_CACHE_TTL_MS) {
+      try { return JSON.parse(cJson); } catch (_e) {}
+    }
+  }
+  let result;
+  try {
+    result = await fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm);
+  } catch (_emscErr) {
+    try {
+      result = await fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm);
+    } catch (_usgsErr) {
+      return { events: [], source: 'Sin conexión' };
+    }
+  }
+  localStorage.setItem(`quake_cache_${scope}`, JSON.stringify(result));
+  localStorage.setItem(`quake_cache_time_${scope}`, String(Date.now()));
+  localStorage.setItem(`quake_cache_meta_${scope}`, metaSig);
+  return result;
+}
+
+function updateQuakeScopeButtonsUI(scope) {
+  const map = { nearby: 'quakeScopeNearby', spain: 'quakeScopeSpain', world: 'quakeScopeWorld' };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', k === scope);
+  });
+}
+
+function selectQuakeScope(scope) {
+  localStorage.setItem('quake_card_scope', scope);
+  updateQuakeScopeButtonsUI(scope);
+  loadEarthquakesForCurrentLocation(false);
+}
+
+function updateWebWidgetQuakeBadge(nearbyEvents) {
+  const badgeEl = document.getElementById('wHeaderQuake');
+  const cardEl = document.getElementById('cardEarthquakes');
+  const titleEl = document.getElementById('earthquakesCardTitle');
+  const enabled = getBoolCfg('widget_quake_badge_enabled', true);
+  const minMag = getNumCfg('notif_quake_min_mag', 3.5);
+  const radiusKm = getNumCfg('notif_quake_radius_km', 300);
+  const nowMs = Date.now();
+
+  const recentStrong = (nearbyEvents || [])
+    .filter(ev => ev.magnitude >= minMag && ev.distanceKm <= radiusKm && (nowMs - ev.timeMillis) >= 0 && (nowMs - ev.timeMillis) <= QUAKE_BADGE_WINDOW_MS)
+    .sort((a, b) => (b.magnitude - a.magnitude) || (b.timeMillis - a.timeMillis))[0] || null;
+
+  if (badgeEl) {
+    if (enabled && recentStrong) {
+      badgeEl.style.display = 'inline-block';
+      badgeEl.textContent = `🌋${recentStrong.magnitude.toFixed(1)}`;
+      badgeEl.style.color = recentStrong.magnitude >= 4.5 ? '#E53E3E' : '#DD6B20';
+    } else {
+      badgeEl.style.display = 'none';
+      badgeEl.textContent = '';
+    }
+  }
+
+  if (cardEl && titleEl) {
+    cardEl.classList.remove('card-quakes-warn', 'card-quakes-alert');
+    if (recentStrong) {
+      titleEl.textContent = `🌋 Terremotos (M${recentStrong.magnitude.toFixed(1)} a ${Math.round(recentStrong.distanceKm)} km)`;
+      cardEl.classList.add(recentStrong.magnitude >= 4.5 ? 'card-quakes-alert' : 'card-quakes-warn');
+    } else {
+      titleEl.textContent = '🌋 Terremotos';
+    }
+  }
+}
+
+function checkNearbyQuakeNotifWeb(nearbyEvents) {
+  if (!getBoolCfg('notif_quake_enabled', true)) return;
+  const minMag = getNumCfg('notif_quake_min_mag', 3.5);
+  const radiusKm = getNumCfg('notif_quake_radius_km', 300);
+  const nowMs = Date.now();
+  const inQuiet = isInQuietHoursWeb();
+
+  let notified = [];
+  try { notified = JSON.parse(localStorage.getItem('notified_quake_ids_web') || '[]'); } catch (_e) {}
+  const notifiedSet = new Set(Array.isArray(notified) ? notified : []);
+
+  const candidates = (nearbyEvents || []).filter(ev =>
+    ev.magnitude >= minMag &&
+    ev.distanceKm <= radiusKm &&
+    (nowMs - ev.timeMillis) >= 0 &&
+    (nowMs - ev.timeMillis) <= QUAKE_NOTIF_WINDOW_MS &&
+    !notifiedSet.has(ev.id) &&
+    (!inQuiet || ev.magnitude >= 5.0)
+  ).sort((a, b) => b.magnitude - a.magnitude);
+
+  if (candidates.length === 0) return;
+
+  const top = candidates[0];
+  const title = `🌋 Terremoto M${top.magnitude.toFixed(1)} a ${Math.round(top.distanceKm)} km`;
+  const body = `${top.place} • ${formatQuakeLocalTimeWeb(top.timeMillis)} • Prof. ${Math.round(top.depthKm)} km`;
+  showToast(`${title} — ${top.place}`);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification(title, { body }); } catch (_e) {}
+  }
+
+  candidates.forEach(c => notifiedSet.add(c.id));
+  localStorage.setItem('notified_quake_ids_web', JSON.stringify([...notifiedSet].slice(-50)));
+}
+
+async function loadEarthquakesForCurrentLocation(forceRefresh = false) {
+  if (currentLat === null || currentLon === null) return;
+  const scope = getStrCfg('quake_card_scope', 'nearby');
+  updateQuakeScopeButtonsUI(scope);
+
+  const listEl = document.getElementById('earthquakesList');
+  if (listEl) {
+    listEl.innerHTML = `<div style="font-size:0.82rem; color:#718096; padding:4px 2px;">Consultando actividad sísmica...</div>`;
+  }
+
+  const res = await fetchEarthquakesWeb(scope, currentLat, currentLon, forceRefresh);
+
+  // Actualizar indicador discreto del widget y avisos con los eventos cercanos
+  if (scope === 'nearby') {
+    updateWebWidgetQuakeBadge(res.events);
+    checkNearbyQuakeNotifWeb(res.events);
+  } else {
+    const nearbyRes = await fetchEarthquakesWeb('nearby', currentLat, currentLon, forceRefresh);
+    updateWebWidgetQuakeBadge(nearbyRes.events);
+    checkNearbyQuakeNotifWeb(nearbyRes.events);
+  }
+
+  if (!listEl) return;
+  const radiusKm = Math.round(getNumCfg('notif_quake_radius_km', 300));
+  if (!res.events || res.events.length === 0) {
+    const msg = scope === 'nearby'
+      ? `Sin terremotos registrados en los últimos 7 días en un radio de ${radiusKm} km.`
+      : (scope === 'spain'
+        ? 'Sin terremotos registrados en España en los últimos 7 días.'
+        : 'Sin terremotos M≥4.5 disponibles en este momento.');
+    listEl.innerHTML = `<div style="font-size:0.82rem; color:#4A5568; padding:4px 2px;">${msg}</div>`;
+    return;
+  }
+
+  const sub = scope === 'nearby'
+    ? `Últimos 7 días • Radio ${radiusKm} km • Fuente: ${res.source}`
+    : (scope === 'spain'
+      ? `Últimos 7 días • España y entorno • Fuente: ${res.source}`
+      : `Últimos 7 días • Mundo (M ≥ 4.5) • Fuente: ${res.source}`);
+
+  lastRenderedQuakes = res.events.slice(0, 12);
+  let html = `<div style="font-size:0.72rem; color:#718096; margin-bottom:6px;">${escapeHtml(sub)}</div>`;
+  lastRenderedQuakes.forEach((ev, idx) => {
+    const st = getQuakeMagStyleWeb(ev.magnitude);
+    const meta = `${formatQuakeRelativeWeb(ev.timeMillis)} (${formatQuakeLocalTimeWeb(ev.timeMillis)}) • a ${Math.round(ev.distanceKm)} km • Prof. ${Math.round(ev.depthKm)} km`;
+    html += `
+      <div class="quake-row" onclick="showQuakeDetailModal(${idx})">
+        <div class="quake-mag-badge" style="color:${st.text}; background:${st.bg}; border-color:${st.border};">${ev.magnitude.toFixed(1)}</div>
+        <div class="quake-info">
+          <div class="quake-place">${escapeHtml(ev.place)}</div>
+          <div class="quake-meta">${escapeHtml(meta)}</div>
+        </div>
+      </div>
+    `;
+  });
+  listEl.innerHTML = html;
+}
+
+function openEarthquakesCard() {
+  const bodyEl = document.getElementById('earthquakesBody');
+  const arrowEl = document.getElementById('earthquakesArrow');
+  if (bodyEl) bodyEl.style.display = 'block';
+  if (arrowEl) arrowEl.textContent = '▼';
+  localStorage.setItem('card_open_earthquakes', 'true');
+  const card = document.getElementById('cardEarthquakes');
+  if (card) {
+    const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 150) + 6;
+    const topY = card.getBoundingClientRect().top + window.scrollY - stickyH;
+    window.scrollTo({ top: Math.max(0, topY), behavior: 'smooth' });
+  }
+}
+
+function showQuakeDetailModal(index) {
+  const ev = lastRenderedQuakes[index];
+  if (!ev) return;
+  const st = getQuakeMagStyleWeb(ev.magnitude);
+  const magStr = ev.magnitude.toFixed(1);
+  document.getElementById('quakeDetailTitle').textContent = `🌋 Terremoto M ${magStr}`;
+  document.getElementById('quakeDetailBody').innerHTML = `
+    <div><b>📍 Lugar:</b> ${escapeHtml(ev.place)}</div>
+    <div><b>📊 Magnitud:</b> M ${magStr} (${st.label})</div>
+    <div><b>🕒 Fecha y hora:</b> ${formatQuakeLocalTimeWeb(ev.timeMillis)} (${formatQuakeRelativeWeb(ev.timeMillis)})</div>
+    <div><b>📏 Distancia desde aquí:</b> ${Math.round(ev.distanceKm)} km</div>
+    <div><b>⬇️ Profundidad:</b> ${Math.round(ev.depthKm)} km</div>
+    <div><b>🌐 Epicentro:</b> ${ev.lat.toFixed(4)}, ${ev.lon.toFixed(4)}</div>
+    <div><b>📡 Fuente:</b> ${escapeHtml(ev.source)}</div>
+  `;
+  const btnMap = document.getElementById('btnQuakeOpenMap');
+  if (btnMap) {
+    btnMap.onclick = () => {
+      window.open(`https://maps.google.com/?q=${ev.lat.toFixed(5)},${ev.lon.toFixed(5)}`, '_blank');
+    };
+  }
+  openModal('modalQuakeDetail');
+}
+

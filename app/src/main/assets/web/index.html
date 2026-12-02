@@ -47,6 +47,7 @@
       <div class="widget-inner">
         <div class="widget-header-row">
           <div class="widget-header-left" id="wHeaderLeft" onclick="openCityModal()">Cargando...</div>
+          <div class="widget-quake-badge" id="wHeaderQuake" style="display:none;" onclick="openEarthquakesCard()" title="Terremoto cercano reciente (últimas 24 h)"></div>
           <div class="widget-update-time" id="wTime" onclick="refreshData(true)" title="Toca para actualizar ahora">--:--</div>
         </div>
         <div class="widget-scroll-container" id="widgetScrollBox">
@@ -74,6 +75,28 @@
         <span class="collapsible-arrow" id="embalsesArrow">▶</span>
       </div>
       <div class="collapsible-body" id="embalsesBody" style="display:none;"></div>
+    </div>
+
+    <!-- 3B. TARJETA PLEGABLE: TERREMOTOS (EMSC + USGS + IGN) -->
+    <div class="collapsible-card" id="cardEarthquakes">
+      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_earthquakes', 'earthquakesBody', 'earthquakesArrow')">
+        <span class="collapsible-title" id="earthquakesCardTitle">🌋 Terremotos</span>
+        <span class="collapsible-arrow" id="earthquakesArrow">▶</span>
+      </div>
+      <div class="collapsible-body" id="earthquakesBody" style="display:none;">
+        <div class="quake-scope-row">
+          <button class="quake-scope-btn active" id="quakeScopeNearby" onclick="selectQuakeScope('nearby')">📍 Cercanos</button>
+          <button class="quake-scope-btn" id="quakeScopeSpain" onclick="selectQuakeScope('spain')">🇪🇸 España</button>
+          <button class="quake-scope-btn" id="quakeScopeWorld" onclick="selectQuakeScope('world')">🌍 Mundo</button>
+          <button class="quake-reload-btn" onclick="loadEarthquakesForCurrentLocation(true)" title="Actualizar terremotos">🔄</button>
+        </div>
+        <div id="earthquakesList">
+          <div style="font-size:0.82rem; color:#718096;">Consultando actividad sísmica...</div>
+        </div>
+        <a class="quake-footer-link" href="https://www.ign.es/web/ign/portal/ultimos-terremotos" target="_blank" rel="noopener">
+          🗺️ Ver mapa sísmico oficial (IGN)
+        </a>
+      </div>
     </div>
 
     <!-- 4. TARJETA PLEGABLE: GRÁFICO PRÓXIMAS 24 HORAS (Abierta por defecto) -->
@@ -185,7 +208,28 @@
         </label>
       </div>
 
-      <!-- SECCIÓN 4: AVISOS PARA MAÑANA -->
+      <!-- SECCIÓN 4: TERREMOTOS -->
+      <div class="settings-section-title">🌋 TERREMOTOS</div>
+      <div class="settings-card">
+        <label class="switch-row">
+          <span>🌋 Avisos de terremotos cercanos</span>
+          <input type="checkbox" id="cfgQuakeNotif">
+        </label>
+        <label class="switch-row">
+          <span>📱 Indicador discreto en el widget (🌋)</span>
+          <input type="checkbox" id="cfgQuakeWidgetBadge">
+        </label>
+        <div class="inline-pair-row">
+          <span>Mag. mín.:</span>
+          <input type="number" step="0.1" min="1" max="9" id="cfgQuakeMinMag" class="num-input-sm">
+          <span>Radio:</span>
+          <input type="number" step="25" min="25" max="2000" id="cfgQuakeRadiusKm" class="num-input-sm">
+          <span>km</span>
+        </div>
+        <div class="settings-hint">Respeta el horario silencioso salvo sismos fuertes (≥ 5.0). El icono 🌋 en el widget solo aparece si hubo un sismo cercano en las últimas 24 h.</div>
+      </div>
+
+      <!-- SECCIÓN 5: AVISOS PARA MAÑANA -->
       <div class="settings-section-title">🔔 AVISOS PARA MAÑANA</div>
       <button class="btn-submit" style="background:#3182CE;" onclick="showCurrentTomorrowAlertsModal()">
         📋 VER AVISOS ACTUALES DE MAÑANA
@@ -379,6 +423,7 @@
         <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/municipios', '_blank')">🌡️ Temperaturas y Municipios</button>
         <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/incendios', '_blank')">🔥 Incendios</button>
         <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/rayos', '_blank')">⚡ Rayos y Tormentas</button>
+        <button class="btn-submit" onclick="window.open('https://www.ign.es/web/ign/portal/ultimos-terremotos', '_blank')">🌋 Terremotos (IGN)</button>
       </div>
     </div>
   </div>
@@ -422,8 +467,9 @@
           <li><b>Mareas (🌊 / 🏖️)</b>: En zonas costeras calcula pleamares y bajamares exactas con la API marina de Open-Meteo e interpolación parabólica.</li>
         </ul>
 
-        <h4>5. ⚙️ AJUSTES Y AVISOS</h4>
+        <h4>5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
         <ul>
+          <li><b>🌋 Terremotos</b>: Tarjeta plegable con sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + acceso al portal del IGN). Incluye avisos configurables y un <b>indicador discreto 🌋 en el widget</b> que solo aparece si hubo un sismo cercano en las últimas 24 h.</li>
           <li><b>Lluvia inminente</b>: Avisa si va a llover en las próximas 1–2 horas reutilizando la caché sin gastar peticiones extra.</li>
           <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, ventana lunar, mareas...) y consulta en cualquier momento los avisos actuales de mañana.</li>
         </ul>
@@ -441,6 +487,22 @@
       </div>
       <div id="lunarModalBody"></div>
       <button class="btn-submit" onclick="closeModal('modalLunar')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALLE TERREMOTO (🌋) -->
+  <div class="modal" id="modalQuakeDetail">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-title" id="quakeDetailTitle">🌋 Detalle del Terremoto</span>
+        <button class="close-btn" onclick="closeModal('modalQuakeDetail')">×</button>
+      </div>
+      <div id="quakeDetailBody" style="font-size:0.88rem; line-height:1.55; color:#2D3748;"></div>
+      <div class="modal-footer-btns">
+        <button class="btn-submit" id="btnQuakeOpenMap">📍 Ver en Mapa</button>
+        <button class="btn-secondary" onclick="window.open('https://www.ign.es/web/ign/portal/ultimos-terremotos', '_blank')">🌋 Portal IGN</button>
+      </div>
+      <button class="btn-secondary" onclick="closeModal('modalQuakeDetail')">Cerrar</button>
     </div>
   </div>
 

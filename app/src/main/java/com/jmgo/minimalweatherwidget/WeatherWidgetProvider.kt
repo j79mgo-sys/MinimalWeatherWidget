@@ -1014,6 +1014,26 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.tvWidgetHeaderUv, View.GONE)
         }
 
+        // Indicador discreto de terremoto cercano (< 24 h): oculto si no hay actividad destacable
+        val quakeBadge = EarthquakeHelper.getActiveWidgetBadge(appContext)
+        if (quakeBadge != null) {
+            views.setViewVisibility(R.id.tvWidgetHeaderQuake, View.VISIBLE)
+            views.setTextViewText(R.id.tvWidgetHeaderQuake, quakeBadge.first)
+            val quakeColor = if (quakeBadge.second >= 4.5) palette.red else palette.orange
+            views.setTextColor(R.id.tvWidgetHeaderQuake, quakeColor)
+            val openQuakesIntent = Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, true)
+            }
+            val openQuakesPi = PendingIntent.getActivity(
+                appContext, 102, openQuakesIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.tvWidgetHeaderQuake, openQuakesPi)
+        } else {
+            views.setViewVisibility(R.id.tvWidgetHeaderQuake, View.GONE)
+        }
+
         return views
     }
 

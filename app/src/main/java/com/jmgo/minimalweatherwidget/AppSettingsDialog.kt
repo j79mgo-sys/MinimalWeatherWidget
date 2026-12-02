@@ -40,7 +40,8 @@ object AppSettingsDialog {
     fun show(
         activity: Activity,
         onRequestPermission: (() -> Unit)? = null,
-        onLunarWindowChanged: (() -> Unit)? = null
+        onLunarWindowChanged: (() -> Unit)? = null,
+        onQuakeSettingsChanged: (() -> Unit)? = null
     ) {
         val prefs = activity.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val density = activity.resources.displayMetrics.density
@@ -300,7 +301,86 @@ object AppSettingsDialog {
         container.addView(liveNotifBox)
 
         // ==========================================================
-        // SECCIÓN 3: AVISOS PARA MAÑANA
+        // SECCIÓN 4: TERREMOTOS (🌋)
+        // ==========================================================
+        addSectionHeader("🌋 TERREMOTOS")
+
+        val quakeBox = createCardBox(bottomMarginDp = 12)
+        val savedQuakeNotif = EarthquakeHelper.isNotifEnabled(activity)
+        val savedQuakeBadge = EarthquakeHelper.isWidgetBadgeEnabled(activity)
+        val savedQuakeMinMag = EarthquakeHelper.getMinMag(activity)
+        val savedQuakeRadius = EarthquakeHelper.getRadiusKm(activity)
+
+        val quakeNotifSwitch = Switch(activity).apply {
+            text = "🌋 Avisos de terremotos cercanos"
+            textSize = 14f
+            isChecked = savedQuakeNotif
+            setPadding(0, padXs, 0, padSm)
+        }
+        val quakeBadgeSwitch = Switch(activity).apply {
+            text = "📱 Indicador discreto en el widget (🌋)"
+            textSize = 14f
+            isChecked = savedQuakeBadge
+            setPadding(0, padXs, 0, padSm)
+        }
+        quakeBox.addView(quakeNotifSwitch)
+        quakeBox.addView(quakeBadgeSwitch)
+
+        val quakeThresholdsRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, padXs, 0, padXs)
+        }
+        val tvMinMag = TextView(activity).apply {
+            text = "Mag. mín.:"
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#2D3748"))
+            setPadding(0, 0, dp(4), 0)
+        }
+        val etQuakeMinMag = EditText(activity).apply {
+            setText(String.format(Locale.US, "%.1f", savedQuakeMinMag))
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            textSize = 13f
+            gravity = Gravity.CENTER
+            minWidth = dp(48)
+        }
+        val tvRadius = TextView(activity).apply {
+            text = "Radio:"
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#2D3748"))
+            setPadding(dp(12), 0, dp(4), 0)
+        }
+        val etQuakeRadius = EditText(activity).apply {
+            setText(savedQuakeRadius.toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+            textSize = 13f
+            gravity = Gravity.CENTER
+            minWidth = dp(56)
+        }
+        val tvRadiusUnit = TextView(activity).apply {
+            text = "km"
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#4A5568"))
+            setPadding(dp(4), 0, 0, 0)
+        }
+        quakeThresholdsRow.addView(tvMinMag)
+        quakeThresholdsRow.addView(etQuakeMinMag)
+        quakeThresholdsRow.addView(tvRadius)
+        quakeThresholdsRow.addView(etQuakeRadius)
+        quakeThresholdsRow.addView(tvRadiusUnit)
+        quakeBox.addView(quakeThresholdsRow)
+
+        val lblQuakeHint = TextView(activity).apply {
+            text = "Respeta el horario silencioso salvo sismos fuertes (≥ 5.0). El icono 🌋 en el widget solo aparece si hubo un sismo cercano en las últimas 24 h."
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#4A5568"))
+            setPadding(0, dp(2), 0, 0)
+        }
+        quakeBox.addView(lblQuakeHint)
+        container.addView(quakeBox)
+
+        // ==========================================================
+        // SECCIÓN 5: AVISOS PARA MAÑANA
         // ==========================================================
         addSectionHeader("🔔 AVISOS PARA MAÑANA")
 
@@ -654,6 +734,28 @@ object AppSettingsDialog {
                 editor.putInt(WeatherNotificationHelper.PREF_QUIET_START_HOUR, quietStartHour)
                 editor.putInt(WeatherNotificationHelper.PREF_QUIET_END_HOUR, quietEndHour)
 
+                // Sección Terremotos
+                val newQuakeNotif = quakeNotifSwitch.isChecked
+                val newQuakeBadge = quakeBadgeSwitch.isChecked
+                val newQuakeMinMag = (etQuakeMinMag.text.toString().replace(",", ".").toFloatOrNull()
+                    ?: EarthquakeHelper.DEFAULT_MIN_MAG).coerceIn(1.0f, 9.0f)
+                val newQuakeRadius = (etQuakeRadius.text.toString().toIntOrNull()
+                    ?: EarthquakeHelper.DEFAULT_RADIUS_KM).coerceIn(25, 2000)
+                val quakeChanged = (newQuakeNotif != savedQuakeNotif ||
+                    newQuakeBadge != savedQuakeBadge ||
+                    newQuakeMinMag != savedQuakeMinMag ||
+                    newQuakeRadius != savedQuakeRadius)
+
+                editor.putBoolean(EarthquakeHelper.PREF_QUAKE_NOTIF_ENABLED, newQuakeNotif)
+                editor.putBoolean(EarthquakeHelper.PREF_WIDGET_QUAKE_BADGE_ENABLED, newQuakeBadge)
+                editor.putFloat(EarthquakeHelper.PREF_QUAKE_MIN_MAG, newQuakeMinMag)
+                editor.putInt(EarthquakeHelper.PREF_QUAKE_RADIUS_KM, newQuakeRadius)
+                if (!newQuakeBadge) {
+                    editor.remove(EarthquakeHelper.PREF_WIDGET_QUAKE_BADGE_TEXT)
+                    editor.remove(EarthquakeHelper.PREF_WIDGET_QUAKE_BADGE_MAG)
+                    editor.remove(EarthquakeHelper.PREF_WIDGET_QUAKE_BADGE_TIME_MS)
+                }
+
                 // Sección Avisos de mañana
                 editor.putBoolean("notif_enabled", mainEnabled)
                 editor.putBoolean("notif_wind_enabled", swWind.isChecked)
@@ -676,7 +778,11 @@ object AppSettingsDialog {
 
                 editor.apply()
 
-                if (mainEnabled || persistentEnabled || imminentRainEnabled) {
+                if (quakeChanged && (newQuakeMinMag != savedQuakeMinMag || newQuakeRadius != savedQuakeRadius)) {
+                    EarthquakeHelper.clearCache(activity)
+                }
+
+                if (mainEnabled || persistentEnabled || imminentRainEnabled || newQuakeNotif) {
                     onRequestPermission?.invoke()
                 }
 
@@ -703,6 +809,8 @@ object AppSettingsDialog {
                 dialog.dismiss()
                 if (lunarChanged) {
                     onLunarWindowChanged?.invoke()
+                } else if (quakeChanged) {
+                    onQuakeSettingsChanged?.invoke()
                 }
 
                 // Android 16+: ofrecer activar Actualizaciones en directo si encendió la notificación permanente

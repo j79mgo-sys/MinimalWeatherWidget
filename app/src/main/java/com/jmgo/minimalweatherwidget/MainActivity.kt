@@ -74,6 +74,10 @@ class MainActivity : ComponentActivity() {
     private val dayNavChips = mutableListOf<TextView>()
     private var activeDayChipIndex: Int = -1
     private var pendingScrollDayIndex: Int = -1
+    private var pendingOpenEarthquakes: Boolean = false
+    private var earthquakesCardView: View? = null
+    private var earthquakesExpandAction: (() -> Unit)? = null
+    private var earthquakesReloadTrigger: ((Boolean) -> Unit)? = null
     private var lastStickyHeaderHeight: Int = 0
     private lateinit var scrollView: ScrollView
     private val dayHeadersInfo = mutableListOf<DayHeaderInfo>()
@@ -189,6 +193,12 @@ class MainActivity : ComponentActivity() {
             if (targetDay >= 0) {
                 pendingScrollDayIndex = targetDay
                 intent?.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
+            }
+            if (intent?.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false) == true) {
+                pendingOpenEarthquakes = true
+                intent?.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
+                getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                    .edit().putBoolean("card_open_earthquakes", true).apply()
             }
         }
 
@@ -377,7 +387,8 @@ class MainActivity : ComponentActivity() {
             WeatherNotificationHelper.showNotificationSettingsDialog(
                 activity = this@MainActivity,
                 onRequestPermission = { checkAndRequestNotificationPermission() },
-                onLunarWindowChanged = { checkCacheAndLoadData(forceRefresh = true) }
+                onLunarWindowChanged = { checkCacheAndLoadData(forceRefresh = true) },
+                onQuakeSettingsChanged = { earthquakesReloadTrigger?.invoke(true) }
             )
         }
 
@@ -457,6 +468,21 @@ class MainActivity : ComponentActivity() {
             pendingScrollDayIndex = targetDay
             if (dayHeadersInfo.isNotEmpty()) {
                 scrollToDayIndex(targetDay)
+            }
+        }
+        if (intent.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false)) {
+            intent.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
+            getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                .edit().putBoolean("card_open_earthquakes", true).apply()
+            val card = earthquakesCardView
+            if (card != null) {
+                earthquakesExpandAction?.invoke()
+                scrollView.post {
+                    val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
+                    scrollView.smoothScrollTo(0, (card.top - headerH - dp(8)).coerceAtLeast(0))
+                }
+            } else {
+                pendingOpenEarthquakes = true
             }
         }
         if (intent.getBooleanExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET, false)) {
@@ -1022,7 +1048,8 @@ class MainActivity : ComponentActivity() {
                 MapTab("🛰️ Satélite Meteosat", "https://www.aemet.es/es/eltiempo/observacion/satelite"),
                 MapTab("🌡️ Temperaturas y Municipios", "https://www.aemet.es/es/eltiempo/prediccion/municipios"),
                 MapTab("🔥 Incendios", "https://www.aemet.es/es/eltiempo/prediccion/incendios"),
-                MapTab("⚡ Rayos y Tormentas", "https://www.aemet.es/es/eltiempo/observacion/rayos")
+                MapTab("⚡ Rayos y Tormentas", "https://www.aemet.es/es/eltiempo/observacion/rayos"),
+                MapTab("🌋 Terremotos (IGN)", EarthquakeHelper.IGN_EARTHQUAKES_URL)
             )
 
             var selectedTabBtn: TextView? = null
@@ -1136,11 +1163,12 @@ class MainActivity : ComponentActivity() {
               <li><b>Cámara lunar (📷)</b>: Marca noches óptimas para fotografiar la Luna según tu ventana configurable (horas antes y después del amanecer y del atardecer en ⚙️ Ajustes). Pulsa un evento lunar para ver acimut, elevación y crepúsculos.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">5. ⚙️ AJUSTES, AVISOS Y NOTIFICACIONES</h4>
+            <h4 style="color:#2B6CB0;">5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
             <ul>
+              <li><b>🌋 Terremotos</b>: Tarjeta plegable con sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + acceso al portal del IGN). Incluye avisos configurables (magnitud mínima y radio) y un <b>indicador discreto 🌋 en el widget</b> que solo aparece si hay un sismo cercano en las últimas 24 h.</li>
               <li><b>Lluvia inminente</b>: Avisa si va a llover en las próximas 1–2 horas reutilizando la caché sin gastar batería extra.</li>
               <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, avisos AEMET, ventana lunar) y elige la <b>hora exacta</b> del resumen diario.</li>
-              <li><b>Horario de silencio nocturno</b>: Evita notificaciones mientras duermes (por defecto de 23:00 a 08:00, configurable).</li>
+              <li><b>Horario de silencio nocturno</b>: Evita notificaciones mientras duermes (por defecto de 23:00 a 08:00, configurable; los sismos fuertes ≥ 5.0 avisan siempre).</li>
             </ul>
         """.trimIndent()
 
@@ -2958,6 +2986,11 @@ class MainActivity : ComponentActivity() {
             contentLayout.addView(reservoirsCard)
         }
 
+        // Tarjeta plegable de 🌋 Terremotos (EMSC primario + USGS respaldo)
+        val quakesCard = createEarthquakesCollapsibleCard(lat, lon)
+        earthquakesCardView = quakesCard
+        contentLayout.addView(quakesCard)
+
         dayHeadersInfo.clear()
 
         if (list.isEmpty()) {
@@ -3245,13 +3278,396 @@ class MainActivity : ComponentActivity() {
                 }
             }
             rebuildDayNavBar()
-            if (pendingScrollDayIndex in dayHeadersInfo.indices) {
+            if (pendingOpenEarthquakes && earthquakesCardView != null) {
+                pendingOpenEarthquakes = false
+                earthquakesExpandAction?.invoke()
+                val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
+                val targetY = ((earthquakesCardView?.top ?: 0) - headerH - dp(8)).coerceAtLeast(0)
+                scrollView.smoothScrollTo(0, targetY)
+            } else if (pendingScrollDayIndex in dayHeadersInfo.indices) {
                 scrollToDayIndex(pendingScrollDayIndex)
             } else {
                 pendingScrollDayIndex = -1
                 updateStickyHeader(scrollView.scrollY)
             }
         }
+    }
+
+    private fun createEarthquakesCollapsibleCard(userLat: Double, userLon: Double): View {
+        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val prefKey = "card_open_earthquakes"
+        var isOpen = prefs.getBoolean(prefKey, false)
+        var currentScope = EarthquakeHelper.getSavedScope(this)
+
+        val cardBg = GradientDrawable().apply {
+            setColor(Color.parseColor("#FFFFFF"))
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), Color.parseColor("#E2E8F0"))
+        }
+
+        val cardContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = cardBg
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(0, dp(6), 0, dp(6))
+            }
+        }
+
+        val headerLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, if (isOpen) dp(8) else 0)
+        }
+
+        val tvTitle = TextView(this).apply {
+            text = "🌋 Terremotos"
+            textSize = 15.5f
+            setTextColor(Color.parseColor("#1A202C"))
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
+        }
+
+        val tvArrow = TextView(this).apply {
+            text = if (isOpen) "▼" else "▶"
+            textSize = 14f
+            setTextColor(Color.parseColor("#2B6CB0"))
+            typeface = Typeface.DEFAULT_BOLD
+        }
+
+        headerLayout.addView(tvTitle)
+        headerLayout.addView(tvArrow)
+        cardContainer.addView(headerLayout)
+
+        val bodyLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (isOpen) View.VISIBLE else View.GONE
+        }
+
+        // Barra de alcance: Cercanos / España / Mundo + refresco
+        val scopeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+
+        val scopeButtons = mutableMapOf<EarthquakeHelper.Scope, TextView>()
+        val scopes = listOf(
+            EarthquakeHelper.Scope.NEARBY to "📍 Cercanos",
+            EarthquakeHelper.Scope.SPAIN to "🇪🇸 España",
+            EarthquakeHelper.Scope.WORLD to "🌍 Mundo"
+        )
+
+        val listContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val tvFooter = TextView(this).apply {
+            text = "🗺️ Ver mapa sísmico oficial (IGN)"
+            textSize = 12f
+            setTextColor(Color.parseColor("#2B6CB0"))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(4))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(EarthquakeHelper.IGN_EARTHQUAKES_URL)))
+                } catch (_: Exception) {}
+            }
+        }
+
+        fun styleScopeButtons() {
+            scopeButtons.forEach { (sc, btn) ->
+                val active = sc == currentScope
+                btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#2D3748"))
+                btn.background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (active) "#2B6CB0" else "#EDF2F7"))
+                    cornerRadius = dp(8).toFloat()
+                }
+            }
+        }
+
+        fun broadcastWidgetQuakeRefresh() {
+            try {
+                val manager = AppWidgetManager.getInstance(this)
+                val ids = manager.getAppWidgetIds(ComponentName(this, LightWeatherWidgetProvider::class.java))
+                if (ids.isNotEmpty()) {
+                    val upd = Intent(this, LightWeatherWidgetProvider::class.java).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    }
+                    sendBroadcast(upd)
+                }
+            } catch (_: Exception) {}
+        }
+
+        fun loadScope(scope: EarthquakeHelper.Scope, forceRefresh: Boolean) {
+            listContainer.removeAllViews()
+            listContainer.addView(TextView(this).apply {
+                text = "Consultando actividad sísmica..."
+                textSize = 12.5f
+                setTextColor(Color.parseColor("#718096"))
+                setPadding(dp(2), dp(6), dp(2), dp(6))
+            })
+
+            CoroutineScope(Dispatchers.IO).launch {
+                val res = EarthquakeHelper.fetchEarthquakes(this@MainActivity, scope, userLat, userLon, forceRefresh)
+                var badgeChanged = false
+                if (scope == EarthquakeHelper.Scope.NEARBY) {
+                    badgeChanged = EarthquakeHelper.updateWidgetQuakeBadge(this@MainActivity, res.events)
+                } else if (forceRefresh) {
+                    val nearbyRes = EarthquakeHelper.fetchEarthquakes(
+                        this@MainActivity, EarthquakeHelper.Scope.NEARBY, userLat, userLon, forceRefresh = true
+                    )
+                    badgeChanged = EarthquakeHelper.updateWidgetQuakeBadge(this@MainActivity, nearbyRes.events)
+                }
+
+                withContext(Dispatchers.Main) {
+                    if (isFinishing || isDestroyed) return@withContext
+                    if (badgeChanged) broadcastWidgetQuakeRefresh()
+
+                    // Actualizar cabecera y resaltado según sismos cercanos recientes (< 24 h)
+                    val activeBadge = EarthquakeHelper.getActiveWidgetBadge(this@MainActivity)
+                    if (scope == EarthquakeHelper.Scope.NEARBY) {
+                        val minMag = EarthquakeHelper.getMinMag(this@MainActivity).toDouble()
+                        val radiusKm = EarthquakeHelper.getRadiusKm(this@MainActivity).toDouble()
+                        val nowMs = System.currentTimeMillis()
+                        val topRecent = res.events
+                            .filter { it.magnitude >= minMag && it.distanceKm <= radiusKm && (nowMs - it.timeMillis) <= 24L * 3600L * 1000L }
+                            .maxByOrNull { it.magnitude }
+                        if (topRecent != null) {
+                            tvTitle.text = String.format(
+                                Locale.US,
+                                "🌋 Terremotos (M%.1f a %d km)",
+                                topRecent.magnitude,
+                                topRecent.distanceKm.roundToInt()
+                            )
+                            val isStrong = topRecent.magnitude >= 4.5
+                            cardBg.setColor(Color.parseColor(if (isStrong) "#FFF5F5" else "#FFFAF0"))
+                            cardBg.setStroke(dp(1), Color.parseColor(if (isStrong) "#FEB2B2" else "#FBD38D"))
+                        } else {
+                            tvTitle.text = "🌋 Terremotos"
+                            cardBg.setColor(Color.parseColor("#FFFFFF"))
+                            cardBg.setStroke(dp(1), Color.parseColor("#E2E8F0"))
+                        }
+                    } else if (activeBadge != null) {
+                        tvTitle.text = "🌋 Terremotos (${activeBadge.first})"
+                    } else {
+                        tvTitle.text = "🌋 Terremotos"
+                    }
+
+                    listContainer.removeAllViews()
+                    if (res.events.isEmpty()) {
+                        val radiusKm = EarthquakeHelper.getRadiusKm(this@MainActivity)
+                        val emptyMsg = when (scope) {
+                            EarthquakeHelper.Scope.NEARBY -> "Sin terremotos registrados en los últimos 7 días en un radio de $radiusKm km."
+                            EarthquakeHelper.Scope.SPAIN -> "Sin terremotos registrados en España en los últimos 7 días."
+                            EarthquakeHelper.Scope.WORLD -> "Sin terremotos M≥4.5 disponibles en este momento."
+                        }
+                        listContainer.addView(TextView(this@MainActivity).apply {
+                            text = emptyMsg
+                            textSize = 12.5f
+                            setTextColor(Color.parseColor("#4A5568"))
+                            setPadding(dp(2), dp(6), dp(2), dp(6))
+                        })
+                    } else {
+                        val radiusKm = EarthquakeHelper.getRadiusKm(this@MainActivity)
+                        val subtitleText = when (scope) {
+                            EarthquakeHelper.Scope.NEARBY -> "Últimos 7 días • Radio $radiusKm km • Fuente: ${res.sourceUsed}"
+                            EarthquakeHelper.Scope.SPAIN -> "Últimos 7 días • España y entorno • Fuente: ${res.sourceUsed}"
+                            EarthquakeHelper.Scope.WORLD -> "Últimos 7 días • Mundo (M ≥ 4.5) • Fuente: ${res.sourceUsed}"
+                        }
+                        listContainer.addView(TextView(this@MainActivity).apply {
+                            text = subtitleText
+                            textSize = 11f
+                            setTextColor(Color.parseColor("#718096"))
+                            setPadding(dp(2), 0, dp(2), dp(6))
+                        })
+
+                        res.events.take(12).forEach { ev ->
+                            val style = EarthquakeHelper.magnitudeStyle(ev.magnitude)
+                            val row = LinearLayout(this@MainActivity).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                setPadding(dp(8), dp(7), dp(8), dp(7))
+                                background = GradientDrawable().apply {
+                                    setColor(Color.parseColor("#F7FAFC"))
+                                    cornerRadius = dp(10).toFloat()
+                                    setStroke(dp(1), Color.parseColor("#EDF2F7"))
+                                }
+                                layoutParams = LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.MATCH_PARENT,
+                                    LinearLayout.LayoutParams.WRAP_CONTENT
+                                ).apply {
+                                    bottomMargin = dp(5)
+                                }
+                                isClickable = true
+                                isFocusable = true
+                                setOnClickListener { showEarthquakeDetailDialog(ev) }
+                            }
+
+                            val tvMag = TextView(this@MainActivity).apply {
+                                text = String.format(Locale.US, "%.1f", ev.magnitude)
+                                textSize = 14f
+                                typeface = Typeface.DEFAULT_BOLD
+                                gravity = Gravity.CENTER
+                                setTextColor(Color.parseColor(style.textColor))
+                                background = GradientDrawable().apply {
+                                    setColor(Color.parseColor(style.bgColor))
+                                    cornerRadius = dp(8).toFloat()
+                                    setStroke(dp(1), Color.parseColor(style.borderColor))
+                                }
+                                layoutParams = LinearLayout.LayoutParams(dp(44), dp(34)).apply {
+                                    marginEnd = dp(10)
+                                }
+                            }
+
+                            val infoCol = LinearLayout(this@MainActivity).apply {
+                                orientation = LinearLayout.VERTICAL
+                                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                            }
+                            val tvPlace = TextView(this@MainActivity).apply {
+                                text = ev.place
+                                textSize = 13f
+                                typeface = Typeface.DEFAULT_BOLD
+                                setTextColor(Color.parseColor("#1A202C"))
+                                maxLines = 1
+                                ellipsize = android.text.TextUtils.TruncateAt.END
+                            }
+                            val distPart = "a ${ev.distanceKm.roundToInt()} km"
+                            val depthPart = "Prof. ${ev.depthKm.roundToInt()} km"
+                            val relTime = EarthquakeHelper.formatRelativeTime(ev.timeMillis)
+                            val localTime = EarthquakeHelper.formatLocalTime(ev.timeMillis)
+                            val tvMeta = TextView(this@MainActivity).apply {
+                                text = "$relTime ($localTime) • $distPart • $depthPart"
+                                textSize = 11.5f
+                                setTextColor(Color.parseColor("#718096"))
+                                maxLines = 1
+                                ellipsize = android.text.TextUtils.TruncateAt.END
+                            }
+                            infoCol.addView(tvPlace)
+                            infoCol.addView(tvMeta)
+
+                            row.addView(tvMag)
+                            row.addView(infoCol)
+                            listContainer.addView(row)
+                        }
+                    }
+                }
+            }
+        }
+
+        scopes.forEach { (sc, label) ->
+            val btn = TextView(this).apply {
+                text = label
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(dp(6), dp(6), dp(6), dp(6))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(4)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    currentScope = sc
+                    EarthquakeHelper.saveScope(this@MainActivity, sc)
+                    styleScopeButtons()
+                    loadScope(sc, forceRefresh = false)
+                }
+            }
+            scopeButtons[sc] = btn
+            scopeRow.addView(btn)
+        }
+
+        val btnReloadQuakes = TextView(this).apply {
+            text = "🔄"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#EBF8FF"))
+                cornerRadius = dp(8).toFloat()
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { loadScope(currentScope, forceRefresh = true) }
+        }
+        scopeRow.addView(btnReloadQuakes)
+
+        styleScopeButtons()
+        bodyLayout.addView(scopeRow)
+        bodyLayout.addView(listContainer)
+        bodyLayout.addView(tvFooter)
+        cardContainer.addView(bodyLayout)
+
+        fun setCardOpen(open: Boolean) {
+            isOpen = open
+            prefs.edit().putBoolean(prefKey, open).apply()
+            bodyLayout.visibility = if (open) View.VISIBLE else View.GONE
+            tvArrow.text = if (open) "▼" else "▶"
+            headerLayout.setPadding(0, 0, 0, if (open) dp(8) else 0)
+        }
+
+        headerLayout.setOnClickListener {
+            setCardOpen(!isOpen)
+        }
+
+        earthquakesExpandAction = { setCardOpen(true) }
+        earthquakesReloadTrigger = { force -> loadScope(currentScope, forceRefresh = force) }
+
+        // Carga asíncrona inmediata (respeta caché de 15 min) para mantener cabecera y badge al día
+        loadScope(currentScope, forceRefresh = false)
+
+        return cardContainer
+    }
+
+    private fun showEarthquakeDetailDialog(ev: EarthquakeHelper.EarthquakeEvent) {
+        val style = EarthquakeHelper.magnitudeStyle(ev.magnitude)
+        val magStr = String.format(Locale.US, "%.1f", ev.magnitude)
+        val coordsStr = String.format(Locale.US, "%.4f, %.4f", ev.lat, ev.lon)
+        val msg = buildString {
+            appendLine("📍 Lugar: ${ev.place}")
+            appendLine("📊 Magnitud: M $magStr (${style.severityLabel})")
+            appendLine("🕒 Fecha y hora: ${EarthquakeHelper.formatLocalTime(ev.timeMillis)} (${EarthquakeHelper.formatRelativeTime(ev.timeMillis)})")
+            appendLine("📏 Distancia desde aquí: ${ev.distanceKm.roundToInt()} km")
+            appendLine("⬇️ Profundidad: ${ev.depthKm.roundToInt()} km")
+            appendLine("🌐 Epicentro: $coordsStr")
+            append("📡 Fuente: ${ev.source}")
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("🌋 Terremoto M $magStr")
+            .setMessage(msg)
+            .setPositiveButton("📍 Ver en Mapa") { _, _ ->
+                try {
+                    val uri = Uri.parse(
+                        String.format(
+                            Locale.US,
+                            "geo:%.5f,%.5f?q=%.5f,%.5f(%s)",
+                            ev.lat, ev.lon, ev.lat, ev.lon, Uri.encode("M$magStr ${ev.place}")
+                        )
+                    )
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (_: Exception) {
+                    try {
+                        val webUrl = String.format(Locale.US, "https://maps.google.com/?q=%.5f,%.5f", ev.lat, ev.lon)
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)))
+                    } catch (_: Exception) {}
+                }
+            }
+            .setNeutralButton("🌋 Portal IGN") { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(EarthquakeHelper.IGN_EARTHQUAKES_URL)))
+                } catch (_: Exception) {}
+            }
+            .setNegativeButton("Cerrar", null)
+            .show()
     }
 
     private fun formatShortDayChipLabel(dayLabel: String): String {

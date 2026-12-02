@@ -220,6 +220,21 @@ body {
   opacity: 0.6;
 }
 
+.widget-quake-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #DD6B20;
+  cursor: pointer;
+  padding: 1px 5px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.widget-quake-badge:active {
+  opacity: 0.65;
+}
+
 .widget-scroll-container {
   display: flex;
   flex-direction: column;
@@ -351,6 +366,112 @@ body {
 .collapsible-card.card-reservoirs {
   background: #EBF8FF;
   border-color: #BEE3F8;
+}
+
+.collapsible-card.card-quakes-warn {
+  background: #FFFAF0;
+  border-color: #FBD38D;
+}
+
+.collapsible-card.card-quakes-alert {
+  background: #FFF5F5;
+  border-color: #FEB2B2;
+}
+
+.quake-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.quake-scope-btn {
+  flex: 1;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: #EDF2F7;
+  color: #2D3748;
+  cursor: pointer;
+}
+
+.quake-scope-btn.active {
+  background: #2B6CB0;
+  color: #FFFFFF;
+}
+
+.quake-reload-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 0.82rem;
+  background: #EBF8FF;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.quake-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  background: #F7FAFC;
+  border: 1px solid #EDF2F7;
+  border-radius: 10px;
+  margin-bottom: 5px;
+  cursor: pointer;
+}
+
+.quake-row:hover {
+  background: #EDF2F7;
+}
+
+.quake-mag-badge {
+  min-width: 44px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+
+.quake-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.quake-place {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1A202C;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quake-meta {
+  font-size: 0.74rem;
+  color: #718096;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.quake-footer-link {
+  display: block;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #2B6CB0;
+  text-decoration: none;
+  padding: 8px 6px 2px 6px;
 }
 
 .collapsible-header {

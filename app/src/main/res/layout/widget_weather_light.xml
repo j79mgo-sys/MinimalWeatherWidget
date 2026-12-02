@@ -76,6 +76,21 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- Indicador discreto de terremoto cercano reciente (< 24 h), oculto por defecto -->
+            <TextView
+                android:id="@+id/tvWidgetHeaderQuake"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textColor="#DD6B20"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- Toque discreto en la hora para forzar refresco inmediato del widget -->
             <TextView
                 android:id="@+id/tvWidgetHeaderTime"
