@@ -26,6 +26,7 @@ class WeatherNotificationWorker(
         const val CHANNEL_ID = "weather_alerts_channel"
         const val CHANNEL_NAME = "Alertas del Tiempo (Mañana)"
         const val NOTIFICATION_ID = 2001
+        const val KEY_IS_MANUAL_TEST = "is_manual_test"
 
         fun createNotificationChannel(context: Context) {
             val channel = NotificationChannel(
@@ -43,8 +44,12 @@ class WeatherNotificationWorker(
 
     override suspend fun doWork(): Result {
         val prefs = appContext.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val isManualTest = inputData.getBoolean(KEY_IS_MANUAL_TEST, false)
         val notifEnabled = prefs.getBoolean("notif_enabled", false)
-        if (!notifEnabled) {
+        if (!notifEnabled && !isManualTest) {
+            return Result.success()
+        }
+        if (!isManualTest && WeatherNotificationHelper.isInQuietHours(appContext)) {
             return Result.success()
         }
 
@@ -122,9 +127,9 @@ class WeatherNotificationWorker(
             val dateTomorrow = LocalDate.now().plusDays(1)
             val sunData = MainActivityHelper.calculateSunTimesStatic(dateTomorrow, loc.lat, loc.lon)
             val moonData = MainActivityHelper.calculateAccurateMoonData(dateTomorrow, loc.lat, loc.lon)
-            val diffRise = if (moonData.riseTotalMins >= 0) abs(sunData.sunsetTotalMins - moonData.riseTotalMins) else 999
-            val diffSet = if (moonData.setTotalMins >= 0) abs(moonData.setTotalMins - sunData.sunriseTotalMins) else 999
-            val isGoodMoon = diffRise <= 90 || diffSet <= 90
+            val lunarWindow = MainActivityHelper.getLunarPhotoWindow(appContext)
+            val isGoodMoon = lunarWindow.isMoonriseGood(moonData.riseTotalMins, sunData.sunsetTotalMins) ||
+                lunarWindow.isMoonsetGood(moonData.setTotalMins, sunData.sunriseTotalMins)
             if (isGoodMoon) {
                 alerts.add("📷 Foto Luna")
             }

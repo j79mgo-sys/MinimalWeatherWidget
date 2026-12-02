@@ -29,6 +29,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var rootLayout: FrameLayout
+    private lateinit var swipeRefreshLayout: SwipeRefreshLayout
     private lateinit var contentLayout: LinearLayout
     private lateinit var stickyContainer: LinearLayout
     private lateinit var btnStarSticky: TextView
@@ -68,6 +70,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var stickyTitle: TextView
     private lateinit var stickyHeaderDay: TextView
     private lateinit var stickyTimeView: TextView
+    private lateinit var dayNavBar: LinearLayout
+    private val dayNavChips = mutableListOf<TextView>()
+    private var activeDayChipIndex: Int = -1
+    private var pendingScrollDayIndex: Int = -1
+    private var lastStickyHeaderHeight: Int = 0
     private lateinit var scrollView: ScrollView
     private val dayHeadersInfo = mutableListOf<DayHeaderInfo>()
 
@@ -176,6 +183,15 @@ class MainActivity : ComponentActivity() {
             checkCurrentAlertsIntent(intent)
         }
 
+        // Si el usuario tocó un día concreto en el widget, saltaremos directamente a ese día
+        if (savedInstanceState == null) {
+            val targetDay = intent?.getIntExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX, -1) ?: -1
+            if (targetDay >= 0) {
+                pendingScrollDayIndex = targetDay
+                intent?.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
+            }
+        }
+
         // Al pulsar el widget respetamos la caché de 1 hora para evitar descargas innecesarias
         if (savedInstanceState == null &&
             intent?.getBooleanExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET, false) == true
@@ -185,6 +201,20 @@ class MainActivity : ComponentActivity() {
 
         rootLayout = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#F5F7FA"))
+        }
+
+        swipeRefreshLayout = SwipeRefreshLayout(this).apply {
+            setColorSchemeColors(
+                Color.parseColor("#2B6CB0"),
+                Color.parseColor("#3182CE")
+            )
+            setOnRefreshListener {
+                if (!isLoading) {
+                    checkCacheAndLoadData(forceRefresh = true)
+                } else {
+                    isRefreshing = false
+                }
+            }
         }
 
         scrollView = ScrollView(this).apply {
@@ -202,11 +232,12 @@ class MainActivity : ComponentActivity() {
 
         contentLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(168), dp(16), dp(32))
+            setPadding(dp(16), dp(188), dp(16), dp(32))
         }
 
         scrollView.addView(contentLayout)
-        rootLayout.addView(scrollView)
+        swipeRefreshLayout.addView(scrollView)
+        rootLayout.addView(swipeRefreshLayout)
 
         fun createHeaderIconButton(
             emojiIcon: String,
@@ -340,21 +371,34 @@ class MainActivity : ComponentActivity() {
         val btnMaps = createHeaderIconButton("🗺️") { showAemetMapsDialog() }
         val btnEmbalses = createHeaderIconButton("🏞️") { showReservoirsCommunitiesDialog() }
         val btnSports = createHeaderIconButton("🏃") { showOutdoorSportsSettingsDialog() }
-        val btnNotif = createHeaderIconButton("🔔") {
-            WeatherNotificationHelper.showNotificationSettingsDialog(this@MainActivity) {
-                checkAndRequestNotificationPermission()
-            }
-        }
         val btnWeb = createHeaderIconButton("🌐") { openWebVersion() }
-        val btnHelp = createHeaderIconButton("📖", isLast = true) { showHelpManualDialog() }
+        val btnHelp = createHeaderIconButton("📖") { showHelpManualDialog() }
+        val btnSettings = createHeaderIconButton("⚙️", isLast = true) {
+            WeatherNotificationHelper.showNotificationSettingsDialog(
+                activity = this@MainActivity,
+                onRequestPermission = { checkAndRequestNotificationPermission() },
+                onLunarWindowChanged = { checkCacheAndLoadData(forceRefresh = true) }
+            )
+        }
 
         row3.addView(btnChangeCity)
         row3.addView(btnMaps)
         row3.addView(btnEmbalses)
         row3.addView(btnSports)
-        row3.addView(btnNotif)
         row3.addView(btnWeb)
         row3.addView(btnHelp)
+        row3.addView(btnSettings)
+
+        dayNavBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(2))
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
 
         stickyHeaderDay = TextView(this).apply {
             text = ""
@@ -368,6 +412,7 @@ class MainActivity : ComponentActivity() {
         stickyContainer.addView(row1)
         stickyContainer.addView(row2)
         stickyContainer.addView(row3)
+        stickyContainer.addView(dayNavBar)
         stickyContainer.addView(stickyHeaderDay)
 
         val headerParams = FrameLayout.LayoutParams(
@@ -378,10 +423,16 @@ class MainActivity : ComponentActivity() {
         }
         rootLayout.addView(stickyContainer, headerParams)
 
-        stickyContainer.post {
+        stickyContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             val headerHeight = stickyContainer.height
-            if (headerHeight > 0) {
-                contentLayout.setPadding(dp(16), headerHeight + dp(12), dp(16), dp(32))
+            if (headerHeight > 0 && headerHeight != lastStickyHeaderHeight) {
+                lastStickyHeaderHeight = headerHeight
+                contentLayout.setPadding(dp(16), headerHeight + dp(10), dp(16), dp(32))
+                swipeRefreshLayout.setProgressViewOffset(
+                    false,
+                    headerHeight + dp(4),
+                    headerHeight + dp(56)
+                )
             }
         }
 
@@ -400,6 +451,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         checkCurrentAlertsIntent(intent)
+        val targetDay = intent.getIntExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX, -1)
+        if (targetDay >= 0) {
+            intent.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
+            pendingScrollDayIndex = targetDay
+            if (dayHeadersInfo.isNotEmpty()) {
+                scrollToDayIndex(targetDay)
+            }
+        }
         if (intent.getBooleanExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET, false)) {
             intent.removeExtra(WeatherWidgetProvider.EXTRA_REFRESH_FROM_WIDGET)
             if (permissionFlowDone) {
@@ -1044,41 +1103,44 @@ class MainActivity : ComponentActivity() {
         }
 
         val htmlText = """
-            <h3>📖 MANUAL COMPLETO Y GUÍA DE USO</h3>
-            <p><b>Minimal Weather Widget</b> es una aplicación meteorológica avanzada y eficiente diseñada para ofrecer la máxima precisión meteorológica, avisos AEMET en tiempo real, eventos astronómicos y notificaciones personalizadas para tu día a día.</p>
-            
+            <h3>📖 MANUAL Y GUÍA DE USO</h3>
+            <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días, avisos oficiales de AEMET, embalses, astronomía lunar, notificaciones inteligentes y un widget 4×2 altamente personalizable.</p>
+
             <hr/>
-            
-            <h4 style="color:#2B6CB0;">1. 📍 BÚSQUEDA DE UBICACIÓN Y FAVORITOS</h4>
+
+            <h4 style="color:#2B6CB0;">1. 📍 UBICACIÓN, FAVORITOS Y ACTUALIZACIÓN</h4>
             <ul>
-              <li><b>Ubicación por GPS (📍 Ubicación)</b>: Detecta tu posición exacta automáticamente utilizando los servicios de geolocalización de tu dispositivo.</li>
-              <li><b>Búsqueda Manual</b>: Puedes escribir el nombre de cualquier municipio de España o ciudad del mundo.</li>
-              <li><b>⭐ Favoritos Rápidos</b>: Guarda tus ciudades habituales para cambiar entre ellas al instante con un solo toque desde la barra superior.</li>
+              <li><b>GPS (📍) y Búsqueda</b>: Detecta tu ubicación automáticamente o busca cualquier municipio de España o ciudad del mundo.</li>
+              <li><b>Favoritos (☆ / ★)</b>: Guarda tus municipios habituales para cambiar entre ellos al instante.</li>
+              <li><b>Desliza hacia abajo o pulsa 🔄</b>: Fuerza una descarga inmediata. En uso normal se respeta una caché eficiente de 1 hora.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">2. 📱 WIDGETS 4x2 CON SCROLL VERTICAL</h4>
+            <h4 style="color:#2B6CB0;">2. 📱 WIDGET 4×2 PERSONALIZABLE</h4>
             <ul>
-              <li><b>7 Días Desplazables</b>: Widget 4x2 claro u oscuro organizado en 2 filas de 4 columnas. Desliza hacia arriba dentro del widget para ver los días 5, 6 y 7.</li>
-              <li><b>Toque en la Hora (HH:mm)</b>: Fuerza una descarga en red inmediata de datos actualizados.</li>
-              <li><b>Toque en el Cuerpo</b>: Abre la aplicación principal.</li>
+              <li><b>7 Días con scroll vertical</b>: 4 columnas por fila (días 1–4 y, deslizando, días 5–7).</li>
+              <li><b>Toque en un día</b>: Abre la app desplazada directamente al detalle horario de ese día.</li>
+              <li><b>Toque en la hora (HH:mm)</b>: Refresca el widget al instante desde la pantalla de inicio.</li>
+              <li><b>Filas de cada día</b>: 1) Viento con dirección y rachas opcionales, 2) Temperatura máxima/mínima, 3) Lluvia acumulada, 4) Personalizable entre <b>Solo UV</b>, <b>Solo horas de deporte</b> o <b>Ambos</b> (<span style="color:#E53E3E;"><b>U</b></span> rojo + <span style="color:#2F855A;"><b>h</b></span> verde).</li>
+              <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la transparencia del fondo (0%–100%) en ⚙️ Ajustes.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">3. 🏃 SEMÁFORO DEPORTE AL AIRE LIBRE</h4>
+            <h4 style="color:#2B6CB0;">3. 📈 GRÁFICO 24H Y BARRA RÁPIDA DE 7 DÍAS</h4>
             <ul>
-              <li><b>Horas en Verde (🟢)</b>: Contabiliza las horas diurnas que cumplen tus criterios ideales de temperatura, lluvia, viento y UV.</li>
-              <li><b>Configuración 🏃</b>: Ajusta tus umbrales personales de temperatura, viento y lluvia desde el botón del corredor.</li>
+              <li><b>Barra de 7 días</b>: Pulsa cualquier día en la barra superior para saltar al instante a su previsión por horas.</li>
+              <li><b>Gráfico Próximas 24h</b>: Muestra de un vistazo la curva de temperatura y las barras de lluvia (puedes plegarlo pulsando su título).</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">4. 📷 FOTOGRAFÍA LUNAR Y ASTRONOMÍA</h4>
+            <h4 style="color:#2B6CB0;">4. 🏃 DEPORTE AL AIRE LIBRE Y 📷 ASTRONOMÍA</h4>
             <ul>
-              <li><b>Cámara Lunar 📷</b>: Indica noches con ventana fotográfica lunar óptima.</li>
-              <li><b>Detalle Astronómico</b>: Pulsa sobre cualquier hora lunar o icono de cámara para abrir el desglose de acimut, elevación y crepúsculos civil y náutico.</li>
+              <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
+              <li><b>Cámara lunar (📷)</b>: Marca noches óptimas para fotografiar la Luna según tu ventana configurable (horas antes y después del amanecer y del atardecer en ⚙️ Ajustes). Pulsa un evento lunar para ver acimut, elevación y crepúsculos.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">5. ⚙️ AJUSTES Y PERSONALIZACIÓN</h4>
+            <h4 style="color:#2B6CB0;">5. ⚙️ AJUSTES, AVISOS Y NOTIFICACIONES</h4>
             <ul>
-              <li><b>Engranaje ⚙️</b>: Activa o desactiva la visibilidad de elementos en el widget.</li>
-              <li><b>Favoritos ⭐</b>: Guarda tus municipios habituales para cambio rápido.</li>
+              <li><b>Lluvia inminente</b>: Avisa si va a llover en las próximas 1–2 horas reutilizando la caché sin gastar batería extra.</li>
+              <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, avisos AEMET, ventana lunar) y elige la <b>hora exacta</b> del resumen diario.</li>
+              <li><b>Horario de silencio nocturno</b>: Evita notificaciones mientras duermes (por defecto de 23:00 a 08:00, configurable).</li>
             </ul>
         """.trimIndent()
 
@@ -1092,7 +1154,7 @@ class MainActivity : ComponentActivity() {
         container.addView(content)
 
         AlertDialog.Builder(this)
-            .setTitle("📖 Manual y Guía Completa de Uso")
+            .setTitle("📖 Manual y Guía de Uso")
             .setView(container)
             .setPositiveButton("Entendido", null)
             .show()
@@ -1383,6 +1445,11 @@ class MainActivity : ComponentActivity() {
                         btnRefreshSticky.text = "🔄 Actualizar"
                         btnRefreshSticky.isEnabled = true
                         btnRefreshSticky.alpha = 1.0f
+                    }
+                }
+                if (::swipeRefreshLayout.isInitialized) {
+                    swipeRefreshLayout.post {
+                        swipeRefreshLayout.isRefreshing = false
                     }
                 }
             }
@@ -1837,6 +1904,25 @@ class MainActivity : ComponentActivity() {
         return "$az° ${directions[cleanIdx]}"
     }
 
+    private fun getStickyScrollOffset(): Int {
+        val measured = if (::stickyContainer.isInitialized && stickyContainer.height > 0) {
+            stickyContainer.height
+        } else {
+            dp(168)
+        }
+        return measured + dp(4)
+    }
+
+    private fun scrollToDayIndex(index: Int) {
+        if (index !in dayHeadersInfo.indices) return
+        val targetY = maxOf(0, dayHeadersInfo[index].topY - getStickyScrollOffset())
+        pendingScrollDayIndex = -1
+        scrollView.post {
+            scrollView.smoothScrollTo(0, targetY)
+            updateDayNavHighlight(index)
+        }
+    }
+
     private fun scrollToDayHeader(targetDayLabel: String) {
         for (i in 0 until contentLayout.childCount) {
             val child = contentLayout.getChildAt(i)
@@ -1845,7 +1931,7 @@ class MainActivity : ComponentActivity() {
                 val dayName = tag.removePrefix("DAY_HEADER_")
                 if (dayName.contains(targetDayLabel, ignoreCase = true) || targetDayLabel.contains(dayName, ignoreCase = true)) {
                     scrollView.post {
-                        scrollView.smoothScrollTo(0, maxOf(0, child.top - dp(135)))
+                        scrollView.smoothScrollTo(0, maxOf(0, child.top - getStickyScrollOffset()))
                     }
                     break
                 }
@@ -2114,27 +2200,6 @@ class MainActivity : ComponentActivity() {
         }
 
         return container
-    }
-
-    private fun showMasterSettingsDialog() {
-        val options = arrayOf(
-            "🔔 Configurar Avisos y Notificaciones",
-            "🏃 Configuración Deportes al Aire Libre",
-            "📖 Manual y Guía de Uso (Ayuda)"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("⚙️ Panel de Configuración")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> WeatherNotificationHelper.showNotificationSettingsDialog(this@MainActivity) {
-                        checkAndRequestNotificationPermission()
-                    }
-                    1 -> showOutdoorSportsSettingsDialog()
-                    2 -> showHelpManualDialog()
-                }
-            }
-            .setNegativeButton("Cerrar", null)
-            .show()
     }
 
     private fun openWebVersion() {
@@ -2769,10 +2834,11 @@ class MainActivity : ComponentActivity() {
         headerTitle: String,
         contentView: View,
         bgColorHex: String = "#FFFFFF",
-        strokeColorHex: String = "#E2E8F0"
+        strokeColorHex: String = "#E2E8F0",
+        defaultOpen: Boolean = false
     ): View {
         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-        var isOpen = prefs.getBoolean(prefKey, false) // Closed by default
+        var isOpen = prefs.getBoolean(prefKey, defaultOpen)
 
         val cardContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2895,6 +2961,7 @@ class MainActivity : ComponentActivity() {
         dayHeadersInfo.clear()
 
         if (list.isEmpty()) {
+            dayNavBar.visibility = View.GONE
             val err = TextView(this).apply {
                 text = "No se pudieron cargar los datos. Comprueba tu conexión."
                 textSize = 16f
@@ -2904,13 +2971,59 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        // Tarjeta con gráfico de las próximas 24 horas (temperatura + lluvia)
+        val rainNumberRegex = Regex("(\\d+(?:[.,]\\d+)?)")
+        val chart24hPoints = list.asSequence()
+            .filter { !it.isAstroEvent }
+            .take(24)
+            .mapNotNull { item ->
+                val tempF = item.temp.replace("°", "").trim().toFloatOrNull() ?: return@mapNotNull null
+                val rainF = rainNumberRegex.find(item.rainLiters)
+                    ?.groupValues?.getOrNull(1)
+                    ?.replace(",", ".")
+                    ?.toFloatOrNull() ?: 0f
+                Forecast24hChartView.HourPoint("${item.hour}h", tempF, rainF)
+            }
+            .toList()
+
+        if (chart24hPoints.size >= 2) {
+            val chartWrapper = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            val tvLegend = TextView(this).apply {
+                text = "🟠 Temperatura (°C)   •   🔵 Lluvia (l/m²)"
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#718096"))
+                setPadding(dp(2), 0, dp(2), dp(4))
+            }
+            val chartView = Forecast24hChartView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(148)
+                )
+                setData(chart24hPoints)
+            }
+            chartWrapper.addView(tvLegend)
+            chartWrapper.addView(chartView)
+
+            val chartCard = makeCardCollapsible(
+                prefKey = "card_open_chart_24h",
+                headerTitle = "📈 Próximas 24 horas",
+                contentView = chartWrapper,
+                bgColorHex = "#FFFFFF",
+                strokeColorHex = "#E2E8F0",
+                defaultOpen = true
+            )
+            contentLayout.addView(chartCard)
+        }
+
         // Título de Previsión por Horas
         val tvHourlyTitle = TextView(this).apply {
             text = "⏱️ Previsión por Horas"
             textSize = 15f
             setTextColor(Color.parseColor("#2B6CB0"))
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(4), dp(14), dp(4), dp(2))
+            setPadding(dp(4), dp(10), dp(4), dp(2))
         }
         contentLayout.addView(tvHourlyTitle)
 
@@ -3131,22 +3244,101 @@ class MainActivity : ComponentActivity() {
                     dayHeadersInfo.add(DayHeaderInfo(child.top, dayName))
                 }
             }
-            updateStickyHeader(scrollView.scrollY)
+            rebuildDayNavBar()
+            if (pendingScrollDayIndex in dayHeadersInfo.indices) {
+                scrollToDayIndex(pendingScrollDayIndex)
+            } else {
+                pendingScrollDayIndex = -1
+                updateStickyHeader(scrollView.scrollY)
+            }
+        }
+    }
+
+    private fun formatShortDayChipLabel(dayLabel: String): String {
+        val clean = dayLabel.trim()
+        if (clean.equals("Hoy", ignoreCase = true)) return "Hoy"
+        if (clean.startsWith("Mañana", ignoreCase = true)) return "Mañ"
+        val parts = clean.split(" ")
+        val dayName = parts.firstOrNull().orEmpty().lowercase(Locale.ROOT)
+        val dayNum = parts.getOrNull(1).orEmpty()
+        val initial = when {
+            dayName.startsWith("lun") -> "L"
+            dayName.startsWith("mar") -> "M"
+            dayName.startsWith("mié") || dayName.startsWith("mie") -> "X"
+            dayName.startsWith("jue") -> "J"
+            dayName.startsWith("vie") -> "V"
+            dayName.startsWith("sáb") || dayName.startsWith("sab") -> "S"
+            dayName.startsWith("dom") -> "D"
+            else -> clean.take(1).uppercase(Locale.ROOT)
+        }
+        return if (dayNum.isNotEmpty()) "$initial $dayNum" else initial
+    }
+
+    private fun rebuildDayNavBar() {
+        dayNavBar.removeAllViews()
+        dayNavChips.clear()
+        activeDayChipIndex = -1
+
+        val visibleDays = dayHeadersInfo.take(7)
+        if (visibleDays.isEmpty()) {
+            dayNavBar.visibility = View.GONE
+            return
+        }
+
+        dayNavBar.visibility = View.VISIBLE
+        visibleDays.forEachIndexed { idx, info ->
+            val chip = TextView(this).apply {
+                text = formatShortDayChipLabel(info.dayLabel)
+                textSize = 11.5f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                isSingleLine = true
+                setPadding(dp(2), dp(5), dp(2), dp(5))
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1.0f
+                ).apply {
+                    setMargins(0, 0, if (idx == visibleDays.lastIndex) 0 else dp(3), 0)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { scrollToDayIndex(idx) }
+            }
+            dayNavChips.add(chip)
+            dayNavBar.addView(chip)
+        }
+        updateDayNavHighlight(0)
+    }
+
+    private fun updateDayNavHighlight(activeIdx: Int) {
+        if (dayNavChips.isEmpty()) return
+        val clamped = activeIdx.coerceIn(0, dayNavChips.lastIndex)
+        if (clamped == activeDayChipIndex) return
+        activeDayChipIndex = clamped
+        dayNavChips.forEachIndexed { idx, chip ->
+            val selected = idx == clamped
+            chip.setTextColor(if (selected) Color.WHITE else Color.parseColor("#2B6CB0"))
+            chip.background = GradientDrawable().apply {
+                setColor(Color.parseColor(if (selected) "#2B6CB0" else "#EDF2F7"))
+                cornerRadius = dp(8).toFloat()
+            }
         }
     }
 
     private fun updateStickyHeader(scrollY: Int) {
         if (dayHeadersInfo.isEmpty()) {
             stickyHeaderDay.text = ""
+            stickyHeaderDay.visibility = TextView.GONE
             return
         }
-        val currentActiveDay = dayHeadersInfo.lastOrNull { scrollY >= it.topY - dp(125) }?.dayLabel
-        if (currentActiveDay != null) {
-            stickyHeaderDay.text = "📅 $currentActiveDay"
-            stickyHeaderDay.visibility = TextView.VISIBLE
-        } else {
-            stickyHeaderDay.visibility = TextView.GONE
+        val threshold = getStickyScrollOffset() + dp(12)
+        val activeIdx = dayHeadersInfo.indexOfLast { scrollY >= it.topY - threshold }.let {
+            if (it < 0) 0 else it
         }
+        updateDayNavHighlight(activeIdx)
+        // La barra de 7 días ya muestra claramente el día activo sin duplicar líneas en la cabecera
+        stickyHeaderDay.visibility = TextView.GONE
     }
 
     data class CoastPoint(val name: String, val lat: Double, val lon: Double, val marineLat: Double, val marineLon: Double)
@@ -3466,10 +3658,10 @@ class MainActivity : ComponentActivity() {
         )
 
         val moonInfo = MainActivityHelper.calculateAccurateMoonData(date, lat, lon)
+        val lunarWindow = MainActivityHelper.getLunarPhotoWindow(this)
 
         if (moonInfo.riseTotalMins >= 0) {
-            val diffRise = abs(sun.sunsetTotalMins - moonInfo.riseTotalMins)
-            val isMoonRiseGood = diffRise <= 90
+            val isMoonRiseGood = lunarWindow.isMoonriseGood(moonInfo.riseTotalMins, sun.sunsetTotalMins)
             list.add(
                 AstroEvent(
                     hourInt = moonInfo.riseHour.coerceIn(0, 23),
@@ -3484,8 +3676,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (moonInfo.setTotalMins >= 0) {
-            val diffSet = abs(moonInfo.setTotalMins - sun.sunriseTotalMins)
-            val isMoonSetGood = diffSet <= 90
+            val isMoonSetGood = lunarWindow.isMoonsetGood(moonInfo.setTotalMins, sun.sunriseTotalMins)
             list.add(
                 AstroEvent(
                     hourInt = moonInfo.setHour.coerceIn(0, 23),
@@ -3656,6 +3847,46 @@ class MainActivity : ComponentActivity() {
 }
 
 object MainActivityHelper {
+    const val PREF_LUNAR_SUNRISE_BEFORE_H = "lunar_sunrise_before_hours"
+    const val PREF_LUNAR_SUNRISE_AFTER_H = "lunar_sunrise_after_hours"
+    const val PREF_LUNAR_SUNSET_BEFORE_H = "lunar_sunset_before_hours"
+    const val PREF_LUNAR_SUNSET_AFTER_H = "lunar_sunset_after_hours"
+    const val DEFAULT_LUNAR_WINDOW_HOURS = 1.5f
+
+    data class LunarPhotoWindow(
+        val sunriseBeforeMins: Int,
+        val sunriseAfterMins: Int,
+        val sunsetBeforeMins: Int,
+        val sunsetAfterMins: Int
+    ) {
+        fun isMoonriseGood(riseMins: Int, sunsetMins: Int): Boolean {
+            if (riseMins < 0) return false
+            var diff = riseMins - sunsetMins
+            if (diff < -720) diff += 1440 else if (diff > 720) diff -= 1440
+            return diff >= -sunsetBeforeMins && diff <= sunsetAfterMins
+        }
+
+        fun isMoonsetGood(setMins: Int, sunriseMins: Int): Boolean {
+            if (setMins < 0) return false
+            var diff = setMins - sunriseMins
+            if (diff < -720) diff += 1440 else if (diff > 720) diff -= 1440
+            return diff >= -sunriseBeforeMins && diff <= sunriseAfterMins
+        }
+    }
+
+    fun getLunarPhotoWindow(context: Context?): LunarPhotoWindow {
+        val prefs = context?.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val srBefore = ((prefs?.getFloat(PREF_LUNAR_SUNRISE_BEFORE_H, DEFAULT_LUNAR_WINDOW_HOURS)
+            ?: DEFAULT_LUNAR_WINDOW_HOURS).coerceIn(0f, 12f) * 60f).roundToInt()
+        val srAfter = ((prefs?.getFloat(PREF_LUNAR_SUNRISE_AFTER_H, DEFAULT_LUNAR_WINDOW_HOURS)
+            ?: DEFAULT_LUNAR_WINDOW_HOURS).coerceIn(0f, 12f) * 60f).roundToInt()
+        val ssBefore = ((prefs?.getFloat(PREF_LUNAR_SUNSET_BEFORE_H, DEFAULT_LUNAR_WINDOW_HOURS)
+            ?: DEFAULT_LUNAR_WINDOW_HOURS).coerceIn(0f, 12f) * 60f).roundToInt()
+        val ssAfter = ((prefs?.getFloat(PREF_LUNAR_SUNSET_AFTER_H, DEFAULT_LUNAR_WINDOW_HOURS)
+            ?: DEFAULT_LUNAR_WINDOW_HOURS).coerceIn(0f, 12f) * 60f).roundToInt()
+        return LunarPhotoWindow(srBefore, srAfter, ssBefore, ssAfter)
+    }
+
     data class CoastPoint(val name: String, val lat: Double, val lon: Double, val marineLat: Double, val marineLon: Double)
     val coastPoints = listOf(
         CoastPoint("Cádiz / San Fernando / Chiclana", 36.4600, -6.1800, 36.4500, -6.2800),

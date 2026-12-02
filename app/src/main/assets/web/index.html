@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Minimal Weather Widget - Versión Web & PWA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Minimal Weather Widget - Versión Web &amp; PWA</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -13,165 +13,438 @@
 
   <div class="app-container">
 
-    <!-- CABECERA FIJA (Sticky Header) -->
-    <div class="sticky-header">
-      <div class="header-row-top">
-        <div class="city-title" onclick="openCityModal()">
-          <span id="currentCityLabel">Cargando...</span>
-          <span id="currentTemp" style="color: #D69E2E; margin-left: 4px;">--°</span>
-        </div>
-        <div class="header-tools" style="display: flex; gap: 6px; align-items: center;">
-          <span id="starIcon" onclick="toggleFavoriteCurrentCity()" title="Guardar / Quitar Favorito" style="cursor: pointer; font-size: 1.25rem;">☆</span>
-        </div>
+    <!-- CABECERA FIJA (Clon exacto de stickyContainer en Android) -->
+    <div class="sticky-header" id="stickyHeader">
+      <!-- Fila 1: Ubicación + Estrella Favorito -->
+      <div class="header-row-1">
+        <div class="city-title" id="currentCityLabel" onclick="openCityModal()">Cargando...</div>
+        <button class="btn-star" id="starIcon" onclick="toggleFavoriteCurrentCity()" title="Guardar / Quitar Favorito">☆</button>
       </div>
-      <div class="header-update-time" id="headerTime" onclick="refreshData()" title="Pulsa para actualizar">Act.: --:--</div>
+
+      <!-- Fila 2: Hora de actualización + Botón Actualizar -->
+      <div class="header-row-2">
+        <span class="header-update-time" id="headerTime">Act.: --:--</span>
+        <button class="btn-refresh-pill" id="btnRefreshSticky" onclick="refreshData(true)">🔄 Actualizar</button>
+      </div>
+
+      <!-- Fila 3: Barra de botones (mismo orden que la app Android, ⚙️ a la derecha) -->
       <div class="header-actions-grid">
         <button class="btn-icon" title="Ubicación y Favoritos" onclick="openCityModal()">📍</button>
-        <button class="btn-icon" title="Radar y Mapas" onclick="openModal('modalMaps')">🗺️</button>
-        <button class="btn-icon" title="Embalses" onclick="openModal('modalEmbalses')">🏞️</button>
-        <button class="btn-icon" title="Criterios Deporte" onclick="openModal('modalSports')">🏃</button>
-        <button class="btn-icon" title="Manual y Ayuda" onclick="openModal('modalHelp')">📖</button>
+        <button class="btn-icon" title="Mapas y Radar AEMET" onclick="openModal('modalMaps')">🗺️</button>
+        <button class="btn-icon" title="Embalses de España" onclick="openReservoirsExplorer()">🏞️</button>
+        <button class="btn-icon" title="Matriz Deportes al Aire Libre" onclick="openSportsModal()">🏃</button>
+        <button class="btn-icon" title="Manual y Guía de Uso" onclick="openModal('modalHelp')">📖</button>
+        <button class="btn-icon" title="Ajustes" onclick="openSettingsModal()">⚙️</button>
+      </div>
+
+      <!-- Fila 4: Barra rápida de navegación de 7 días -->
+      <div class="day-nav-bar" id="dayNavBar" style="display:none;"></div>
+    </div>
+
+    <!-- 1. CLON EXACTO DEL WIDGET 4×2 (empezando por el widget) -->
+    <div class="widget-shell" id="widgetShell">
+      <div class="widget-bg-layer" id="widgetBgLayer"></div>
+      <div class="widget-inner">
+        <div class="widget-header-row">
+          <div class="widget-header-left" id="wHeaderLeft" onclick="openCityModal()">Cargando...</div>
+          <div class="widget-update-time" id="wTime" onclick="refreshData(true)" title="Toca para actualizar ahora">--:--</div>
+        </div>
+        <div class="widget-scroll-container" id="widgetScrollBox">
+          <div class="widget-cols-row" id="widgetRow1"></div>
+          <div class="widget-cols-row" id="widgetRow2"></div>
+        </div>
       </div>
     </div>
 
-    <!-- CLON INTERACTIVO WIDGET 4x2 DESPLEGADO COMPLETO (7 Días) -->
-    <div class="widget-preview-card">
-      <div class="widget-header-row">
-        <div class="widget-city-temp" id="wCityTemp">Cargando...</div>
-        <div class="widget-update-time" id="wTime" onclick="refreshData()" style="cursor: pointer;">--:--</div>
+    <!-- 2. TARJETA PLEGABLE: AVISOS METEOROLÓGICOS -->
+    <div class="collapsible-card" id="cardWarnings">
+      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_warnings', 'warningsBody', 'warningsArrow')">
+        <span class="collapsible-title">⚠️ Avisos AEMET</span>
+        <span class="collapsible-arrow" id="warningsArrow">▶</span>
       </div>
-
-      <div class="widget-scroll-container" id="widgetScrollBox">
-        <!-- Fila 1: Días 1..4 -->
-        <div class="widget-cols-row" id="widgetRow1"></div>
-        <!-- Fila 2: Días 5..7 -->
-        <div class="widget-cols-row" id="widgetRow2"></div>
+      <div class="collapsible-body" id="warningsBody" style="display:none;">
+        <div style="font-size:0.84rem; color:#4A5568;">Evaluando condiciones meteorológicas...</div>
       </div>
     </div>
 
-    <!-- TARJETA EMBALSES -->
-    <div class="card" id="cardEmbalses">
-      <div class="card-title">
-        <span>💧 Embalses (Provincia de Cádiz)</span>
+    <!-- 3. TARJETA PLEGABLE: EMBALSES (PROVINCIA ACTUAL) -->
+    <div class="collapsible-card card-reservoirs" id="cardEmbalses">
+      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_reservoirs', 'embalsesBody', 'embalsesArrow')">
+        <span class="collapsible-title" id="embalsesCardTitle">💧 Embalses (Cádiz)</span>
+        <span class="collapsible-arrow" id="embalsesArrow">▶</span>
       </div>
-      <div id="embalsesContent" style="font-size:0.85rem; color:#4A5568;">
-        Cargando nivel de agua en embalses...
+      <div class="collapsible-body" id="embalsesBody" style="display:none;"></div>
+    </div>
+
+    <!-- 4. TARJETA PLEGABLE: GRÁFICO PRÓXIMAS 24 HORAS (Abierta por defecto) -->
+    <div class="collapsible-card" id="cardChart24h">
+      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_chart_24h', 'chart24hBody', 'chart24hArrow')">
+        <span class="collapsible-title">📈 Próximas 24 horas</span>
+        <span class="collapsible-arrow" id="chart24hArrow">▼</span>
+      </div>
+      <div class="collapsible-body" id="chart24hBody">
+        <div class="chart-legend">🟠 Temperatura (°C) &nbsp;•&nbsp; 🔵 Lluvia (l/m²)</div>
+        <canvas id="forecast24hCanvas" class="forecast-chart-canvas"></canvas>
       </div>
     </div>
 
-    <!-- PREVISIÓN POR HORAS COMPLETA A 7 DÍAS (168 HORAS) -->
-    <div style="font-size:1.05rem; font-weight:700; color:var(--primary); margin-top:4px;">
-      ⏱️ Previsión por Horas (7 Días)
-    </div>
-
-    <div id="hourlyTimeline">
-      <!-- Días y horas inyectados dinámicamente -->
-    </div>
+    <!-- 5. PREVISIÓN POR HORAS COMPLETA (7 Días + Sol + Luna + Mareas) -->
+    <div class="section-hourly-title">⏱️ Previsión por Horas</div>
+    <div id="hourlyTimeline"></div>
 
   </div>
 
-  <!-- MODAL: CAMBIAR UBICACIÓN -->
+  <!-- MODAL: CAMBIAR UBICACIÓN Y FAVORITOS (📍) -->
   <div class="modal" id="modalCity">
-    <div class="modal-content" style="max-height: 85vh; overflow-y: auto;">
+    <div class="modal-content">
       <div class="modal-header">
         <span class="modal-title">📍 Gestión de Ubicaciones</span>
         <button class="close-btn" onclick="closeModal('modalCity')">×</button>
       </div>
 
-      <button class="btn-submit" style="background:#2B6CB0; margin-bottom:12px; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="triggerGpsLocation(true)">
+      <button class="btn-submit" style="display:flex; align-items:center; justify-content:center; gap:6px;" onclick="triggerGpsLocation(true)">
         <span>🎯</span> <span>Usar mi ubicación actual (GPS)</span>
       </button>
 
-      <div class="form-group" style="margin-bottom:8px;">
-        <label style="font-weight:700; color:#2D3748;">Buscador de Municipios:</label>
-        <input type="text" id="inputCitySearch" placeholder="Escribe un municipio (ej. Madrid, Cádiz...)" oninput="onSearchInputDebounced(this.value)">
+      <div class="form-group">
+        <label>Buscador de Municipios:</label>
+        <input type="text" id="inputCitySearch" placeholder="Escribe un municipio (ej. Madrid, Cádiz, Jávea...)" oninput="onSearchInputDebounced(this.value)">
       </div>
 
-      <div id="searchResultsList" style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"></div>
+      <div id="searchResultsList" class="list-stack"></div>
 
-      <div id="favoritesSection" style="margin-top:14px; border-top:1px solid #E2E8F0; padding-top:10px;">
-        <div style="font-weight:700; color:#2B6CB0; margin-bottom:8px; font-size:0.95rem;">⭐ Mis Ubicaciones Favoritas:</div>
-        <div id="favoritesList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      <div class="modal-divider-section">
+        <div class="sub-section-title">⭐ Mis Ubicaciones Favoritas:</div>
+        <div id="favoritesList" class="list-stack"></div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: CRITERIOS DEPORTE -->
-  <div class="modal" id="modalSports">
+  <!-- MODAL: AJUSTES UNIFICADOS (⚙️) — Clon exacto de AppSettingsDialog -->
+  <div class="modal" id="modalSettings">
+    <div class="modal-content modal-tall">
+      <div class="modal-header">
+        <span class="modal-title">⚙️ Ajustes</span>
+        <button class="close-btn" onclick="closeModal('modalSettings')">×</button>
+      </div>
+
+      <!-- SECCIÓN 1: WIDGET -->
+      <div class="settings-section-title">📱 WIDGET</div>
+      <div class="settings-card">
+        <label class="switch-row">
+          <span>💨 Mostrar viento máximo (rachas)</span>
+          <input type="checkbox" id="cfgWidgetWindGust">
+        </label>
+
+        <div class="settings-sub-label">Tema del widget:</div>
+        <div class="radio-row-3">
+          <label class="radio-pill"><input type="radio" name="cfgWidgetTheme" value="light"> Claro</label>
+          <label class="radio-pill"><input type="radio" name="cfgWidgetTheme" value="dark"> Oscuro</label>
+          <label class="radio-pill"><input type="radio" name="cfgWidgetTheme" value="system"> Auto</label>
+        </div>
+
+        <div class="settings-sub-label" id="lblCfgWidgetAlpha">Opacidad del fondo: 100%</div>
+        <input type="range" id="cfgWidgetAlpha" min="0" max="100" value="100" oninput="document.getElementById('lblCfgWidgetAlpha').innerText = 'Opacidad del fondo: ' + this.value + '%'">
+
+        <div class="settings-sub-label">4.ª fila del widget:</div>
+        <div class="radio-col">
+          <label class="radio-opt"><input type="radio" name="cfgWidgetRow4" value="both"> Ambos (U rojo + horas deporte verde)</label>
+          <label class="radio-opt"><input type="radio" name="cfgWidgetRow4" value="uv"> Solo UV</label>
+          <label class="radio-opt"><input type="radio" name="cfgWidgetRow4" value="outdoor"> Solo horas deporte al aire libre (h)</label>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 2: VENTANA FOTO DE LA LUNA -->
+      <div class="settings-section-title">📷 VENTANA FOTO DE LA LUNA</div>
+      <div class="settings-card">
+        <div class="settings-hint">Horas antes y después de la salida del Sol y del atardecer para mostrar el icono 📷:</div>
+
+        <div class="settings-sub-label">🌅 Salida del Sol (puesta lunar):</div>
+        <div class="inline-pair-row">
+          <input type="number" step="0.5" min="0" max="12" id="cfgLunarSrBefore" class="num-input-sm">
+          <span>h antes</span>
+          <input type="number" step="0.5" min="0" max="12" id="cfgLunarSrAfter" class="num-input-sm">
+          <span>h después</span>
+        </div>
+
+        <div class="settings-sub-label">🌇 Atardecer (salida lunar):</div>
+        <div class="inline-pair-row">
+          <input type="number" step="0.5" min="0" max="12" id="cfgLunarSsBefore" class="num-input-sm">
+          <span>h antes</span>
+          <input type="number" step="0.5" min="0" max="12" id="cfgLunarSsAfter" class="num-input-sm">
+          <span>h después</span>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 3: NOTIFICACIONES EN TIEMPO REAL -->
+      <div class="settings-section-title">📌 NOTIFICACIONES EN TIEMPO REAL</div>
+      <div class="settings-card">
+        <label class="switch-row">
+          <span>☔ Aviso de lluvia inminente (próximas 1–2 h)</span>
+          <input type="checkbox" id="cfgImminentRain">
+        </label>
+      </div>
+
+      <!-- SECCIÓN 4: AVISOS PARA MAÑANA -->
+      <div class="settings-section-title">🔔 AVISOS PARA MAÑANA</div>
+      <button class="btn-submit" style="background:#3182CE;" onclick="showCurrentTomorrowAlertsModal()">
+        📋 VER AVISOS ACTUALES DE MAÑANA
+      </button>
+
+      <div class="settings-card">
+        <div class="inline-pair-row" style="justify-content:space-between;">
+          <span class="settings-sub-label" style="margin:0;">⏰ Hora del aviso diario:</span>
+          <input type="time" id="cfgNotifTime" value="20:00" class="time-input">
+        </div>
+        <label class="switch-row" style="margin-top:6px;">
+          <span>🌙 Horario de silencio nocturno</span>
+          <input type="checkbox" id="cfgQuietEnabled">
+        </label>
+        <div class="inline-pair-row">
+          <span>De</span>
+          <input type="number" min="0" max="23" id="cfgQuietStart" class="num-input-xs">
+          <span>:00 a</span>
+          <input type="number" min="0" max="23" id="cfgQuietEnd" class="num-input-xs">
+          <span>:00</span>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <label class="switch-row" style="font-weight:700;">
+          <span>Activar avisos automáticos para mañana</span>
+          <input type="checkbox" id="cfgNotifMainEnabled">
+        </label>
+
+        <div class="alert-cond-row">
+          <label><input type="checkbox" id="cfgNotifWind"> 1. 🌬️ Viento fuerte (≥ km/h)</label>
+          <input type="number" id="cfgNotifWindThr" class="num-input-sm">
+        </div>
+        <div class="alert-cond-row">
+          <label><input type="checkbox" id="cfgNotifTempMax"> 2. 🌡️ Temp. máxima (≥ °C)</label>
+          <input type="number" id="cfgNotifTempMaxThr" class="num-input-sm">
+        </div>
+        <div class="alert-cond-row">
+          <label><input type="checkbox" id="cfgNotifTempMin"> 3. ❄️ Temp. mínima (≤ °C)</label>
+          <input type="number" id="cfgNotifTempMinThr" class="num-input-sm">
+        </div>
+        <div class="alert-cond-row">
+          <label><input type="checkbox" id="cfgNotifRain"> 4. 🌧️ Lluvia (≥ l/m²)</label>
+          <input type="number" step="0.5" id="cfgNotifRainThr" class="num-input-sm">
+        </div>
+        <div class="alert-cond-row">
+          <label><input type="checkbox" id="cfgNotifUv"> 5. ☀️ Índice UV (≥)</label>
+          <input type="number" id="cfgNotifUvThr" class="num-input-sm">
+        </div>
+        <label class="switch-row">
+          <span>6. 📷 Ventana óptima Foto Luna</span>
+          <input type="checkbox" id="cfgNotifMoon">
+        </label>
+        <div class="alert-cond-row">
+          <label><input type="checkbox" id="cfgNotifTempChange"> 7. 🌡️ Cambio brusco Tª (≥ °C)</label>
+          <input type="number" id="cfgNotifTempChangeThr" class="num-input-sm">
+        </div>
+        <label class="switch-row">
+          <span>8. ⚡ Riesgo de Tormenta o Granizo</span>
+          <input type="checkbox" id="cfgNotifStorm">
+        </label>
+        <label class="switch-row">
+          <span>9. 🌫️ Niebla intensa o visibilidad reducida</span>
+          <input type="checkbox" id="cfgNotifFog">
+        </label>
+        <label class="switch-row">
+          <span>10. 🌊 Pleamar / Marea alta (costa)</span>
+          <input type="checkbox" id="cfgNotifTides">
+        </label>
+        <label class="switch-row">
+          <span>11. 📢 Avisos fenómenos adversos</span>
+          <input type="checkbox" id="cfgNotifAemet">
+        </label>
+
+        <button class="btn-secondary" style="margin-top:8px;" onclick="testTomorrowAlertsNow()">🔔 PROBAR AVISOS AHORA</button>
+      </div>
+
+      <div class="modal-footer-btns">
+        <button class="btn-secondary" onclick="closeModal('modalSettings')">Cancelar</button>
+        <button class="btn-submit" onclick="saveSettingsModal()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AVISOS ACTUALES DE MAÑANA -->
+  <div class="modal" id="modalTomorrowAlerts">
     <div class="modal-content">
       <div class="modal-header">
-        <span class="modal-title">🏃 Criterios Deporte al Aire Libre</span>
+        <span class="modal-title" id="tomorrowAlertsTitle">📋 Avisos para Mañana</span>
+        <button class="close-btn" onclick="closeModal('modalTomorrowAlerts')">×</button>
+      </div>
+      <div id="tomorrowAlertsBody" style="font-size:0.9rem; line-height:1.5; color:#2D3748;"></div>
+      <button class="btn-submit" onclick="closeModal('modalTomorrowAlerts')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- MODAL: MATRIZ DEPORTES AL AIRE LIBRE (🏃) — Clon exacto de Android -->
+  <div class="modal" id="modalSports">
+    <div class="modal-content modal-tall">
+      <div class="modal-header">
+        <span class="modal-title">🏃 Matriz Deportes al Aire Libre</span>
         <button class="close-btn" onclick="closeModal('modalSports')">×</button>
       </div>
-      <div class="form-group"><label>Temp. Óptima Mín (°C):</label><input type="number" id="cfgOptMinT" value="10"></div>
-      <div class="form-group"><label>Temp. Óptima Máx (°C):</label><input type="number" id="cfgOptMaxT" value="24"></div>
-      <div class="form-group"><label>Viento Óptimo Máx (km/h):</label><input type="number" id="cfgWindOptMax" value="25"></div>
-      <div class="form-group"><label>Lluvia Óptima Máx (mm):</label><input type="number" id="cfgRainOptMax" value="0"></div>
-      <div class="form-group"><label>UV Óptimo Máx:</label><input type="number" id="cfgUvOptMax" value="5"></div>
-      <button class="btn-submit" onclick="saveSportsConfig()">Guardar Criterios</button>
+
+      <div class="settings-section-title">🌡️ Temperatura (°C)</div>
+      <div class="settings-card">
+        <div class="inline-pair-row">
+          <span>🟢 Excelente:</span>
+          <input type="number" id="cfgOptMinT" class="num-input-sm">
+          <span>a</span>
+          <input type="number" id="cfgOptMaxT" class="num-input-sm">
+        </div>
+        <div class="inline-pair-row">
+          <span>🟠 Moderado:</span>
+          <input type="number" id="cfgRedMinT" class="num-input-sm">
+          <span>a</span>
+          <input type="number" id="cfgRedMaxT" class="num-input-sm">
+        </div>
+        <div class="red-hint">🔴 Poco Favorable (&lt; Moderado Mín o &gt; Moderado Máx)</div>
+      </div>
+
+      <div class="settings-section-title">💨 Viento (km/h)</div>
+      <div class="settings-card">
+        <div class="inline-pair-row" style="justify-content:space-between;">
+          <span>🟢 Excelente (Hasta km/h):</span>
+          <input type="number" id="cfgWindOptMax" class="num-input-sm">
+        </div>
+        <div class="inline-pair-row" style="justify-content:space-between;">
+          <span>🟠 Moderado (Hasta km/h):</span>
+          <input type="number" id="cfgWindRedMax" class="num-input-sm">
+        </div>
+        <div class="red-hint">🔴 Poco Favorable (&gt; Moderado)</div>
+      </div>
+
+      <div class="settings-section-title">☀️ Índice Radiación UV</div>
+      <div class="settings-card">
+        <div class="inline-pair-row" style="justify-content:space-between;">
+          <span>🟢 Excelente (Hasta):</span>
+          <input type="number" id="cfgUvOptMax" class="num-input-sm">
+        </div>
+        <div class="inline-pair-row" style="justify-content:space-between;">
+          <span>🟠 Moderado (Hasta):</span>
+          <input type="number" id="cfgUvRedMax" class="num-input-sm">
+        </div>
+        <div class="red-hint">🔴 Poco Favorable (&gt; Moderado)</div>
+      </div>
+
+      <div class="settings-section-title">🌧️ Lluvia / Precipitación (mm/h)</div>
+      <div class="settings-card">
+        <div class="inline-pair-row" style="justify-content:space-between;">
+          <span>🟢 Excelente (Hasta mm/h):</span>
+          <input type="number" step="0.1" id="cfgRainOptMax" class="num-input-sm">
+        </div>
+        <div class="inline-pair-row" style="justify-content:space-between;">
+          <span>🟠 Moderado (Hasta mm/h):</span>
+          <input type="number" step="0.1" id="cfgRainRedMax" class="num-input-sm">
+        </div>
+        <div class="red-hint">🔴 Poco Favorable (&gt; Moderado)</div>
+      </div>
+
+      <div class="modal-footer-btns">
+        <button class="btn-secondary" onclick="closeModal('modalSports')">Cancelar</button>
+        <button class="btn-submit" onclick="saveSportsConfig()">Guardar</button>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL: EMBALSES -->
+  <!-- MODAL: EMBALSES DE ESPAÑA (🏞️) -->
   <div class="modal" id="modalEmbalses">
-    <div class="modal-content">
+    <div class="modal-content modal-tall">
       <div class="modal-header">
-        <span class="modal-title">🏞️ Embalses de Cádiz</span>
+        <span class="modal-title" id="embalsesModalTitle">💧 Embalses de España</span>
         <button class="close-btn" onclick="closeModal('modalEmbalses')">×</button>
       </div>
-      <div id="embalsesModalBody" style="font-size:0.88rem; line-height:1.4;">
-        Cargando listado detallado de embalses...
-      </div>
+      <div id="embalsesModalBody" class="list-stack"></div>
     </div>
   </div>
 
-  <!-- MODAL: MAPAS / RADAR -->
+  <!-- MODAL: MAPAS Y RADAR AEMET (🗺️) -->
   <div class="modal" id="modalMaps">
     <div class="modal-content">
       <div class="modal-header">
-        <span class="modal-title">🗺️ Observación y Mapas</span>
+        <span class="modal-title">🗺️ Mapas de la AEMET</span>
         <button class="close-btn" onclick="closeModal('modalMaps')">×</button>
       </div>
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/radar', '_blank')">📡 Radar Precipitación AEMET</button>
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/satelite/infrarrojo', '_blank')">🛰️ Satélite Infrarrojo AEMET</button>
+      <div class="list-stack">
+        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/avisos', '_blank')">⚠️ Avisos Oficiales</button>
+        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/radar', '_blank')">🌧️ Radar Lluvia</button>
+        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/playas', '_blank')">🏖️ Playas</button>
+        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/satelite', '_blank')">🛰️ Satélite Meteosat</button>
+        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/municipios', '_blank')">🌡️ Temperaturas y Municipios</button>
+        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/incendios', '_blank')">🔥 Incendios</button>
+        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/rayos', '_blank')">⚡ Rayos y Tormentas</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: MANUAL Y AYUDA -->
+  <!-- MODAL: MANUAL Y GUÍA DE USO (📖) -->
   <div class="modal" id="modalHelp">
-    <div class="modal-content">
+    <div class="modal-content modal-tall">
       <div class="modal-header">
-        <span class="modal-title">📖 Manual y Ayuda del Sistema</span>
+        <span class="modal-title">📖 Manual y Guía de Uso</span>
         <button class="close-btn" onclick="closeModal('modalHelp')">×</button>
       </div>
-      <div style="font-size:0.85rem; line-height:1.4; color:#2D3748;">
-        <p><b>📍 Gestión de Ubicaciones y Favoritos</b></p>
-        <p>• <b>Buscador de Municipios (📍):</b> Pulsa el icono de ubicación o el nombre de la localidad para buscar cualquier municipio o activar el GPS.</p>
-        <p>• <b>Ubicaciones Favoritas (⭐/☆):</b> Pulsa en la estrella junto a la ciudad actual o junto a cualquier resultado del buscador para guardarla o quitarla de favoritos.</p>
+      <div class="help-body">
+        <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días con Open-Meteo, embalses, mareas marinas, astronomía lunar de precisión, alertas configurables y un widget 4×2 personalizable.</p>
+        <hr/>
+        <h4>1. 📍 UBICACIÓN, FAVORITOS Y ACTUALIZACIÓN</h4>
+        <ul>
+          <li><b>GPS (📍) y Búsqueda</b>: Detecta tu ubicación automáticamente o busca cualquier municipio de España o ciudad del mundo.</li>
+          <li><b>Favoritos (☆ / ★)</b>: Guarda tus municipios habituales para cambiar entre ellos al instante.</li>
+          <li><b>Botón 🔄 Actualizar</b>: Fuerza una descarga inmediata. En uso normal se respeta una caché eficiente de 1 hora.</li>
+        </ul>
 
-        <hr style="margin: 8px 0; border: none; border-top: 1px solid #E2E8F0;" />
+        <h4>2. 📱 WIDGET 4×2 PERSONALIZABLE</h4>
+        <ul>
+          <li><b>7 Días completos</b>: 4 columnas por fila (días 1–4 y días 5–7).</li>
+          <li><b>Toque en un día</b>: Desplaza directamente al detalle horario de ese día.</li>
+          <li><b>Toque en la hora (HH:mm)</b>: Refresca los datos al instante.</li>
+          <li><b>Filas de cada día</b>: 1) Viento con dirección y rachas opcionales, 2) Temperatura máxima/mínima con termómetro, 3) Lluvia acumulada, 4) Personalizable entre <b>Solo UV</b>, <b>Solo horas de deporte</b> o <b>Ambos</b> (<span style="color:#E53E3E;"><b>U</b></span> rojo + <span style="color:#2F855A;"><b>h</b></span> verde).</li>
+          <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la opacidad del fondo (0%–100%) en ⚙️ Ajustes.</li>
+        </ul>
 
-        <p><b>🔍 Funcionamiento General</b></p>
-        <p>• <b>Fuente de datos:</b> Open-Meteo proporciona la previsión meteorológica completa para 7 días en tiempo real con temperatura real.</p>
-        <p>• <b>Widget 4x2 desplegado:</b> Muestra los 7 días de previsión organizados en 2 filas.</p>
-        <p>• <b>Fotografía Lunar 📷:</b> Marca los días y horas con coincidencia óptima entre salida/puesta de Luna y crepúsculo solar (±90 min).</p>
-        <p>• <b>Semáforo Deportivo 🏃:</b> Contabiliza únicamente las horas diurnas con luz solar que cumplen tus criterios ideales de temperatura, lluvia, viento y UV.</p>
+        <h4>3. 📈 GRÁFICO 24H Y BARRA RÁPIDA DE 7 DÍAS</h4>
+        <ul>
+          <li><b>Barra de 7 días</b>: Pulsa cualquier día en la barra superior para saltar al instante a su previsión por horas.</li>
+          <li><b>Gráfico Próximas 24h</b>: Muestra de un vistazo la curva de temperatura y las barras de lluvia (puedes plegarlo pulsando su título).</li>
+        </ul>
+
+        <h4>4. 🏃 DEPORTE AL AIRE LIBRE Y 📷 ASTRONOMÍA</h4>
+        <ul>
+          <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
+          <li><b>Cámara lunar (📷)</b>: Marca días y horas óptimos para fotografiar la Luna según tu ventana configurable (horas antes y después del amanecer y del atardecer en ⚙️ Ajustes). Pulsa un evento lunar para ver acimut, elevación y crepúsculos.</li>
+          <li><b>Mareas (🌊 / 🏖️)</b>: En zonas costeras calcula pleamares y bajamares exactas con la API marina de Open-Meteo e interpolación parabólica.</li>
+        </ul>
+
+        <h4>5. ⚙️ AJUSTES Y AVISOS</h4>
+        <ul>
+          <li><b>Lluvia inminente</b>: Avisa si va a llover en las próximas 1–2 horas reutilizando la caché sin gastar peticiones extra.</li>
+          <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, ventana lunar, mareas...) y consulta en cualquier momento los avisos actuales de mañana.</li>
+        </ul>
       </div>
+      <button class="btn-submit" onclick="closeModal('modalHelp')">Entendido</button>
     </div>
   </div>
 
-  <!-- MODAL: DETALLE LUNAR -->
+  <!-- MODAL: DETALLE FOTOGRAFÍA LUNAR (📷) -->
   <div class="modal" id="modalLunar">
     <div class="modal-content">
       <div class="modal-header">
-        <span class="modal-title">📷 Detalle Fotografía Lunar</span>
+        <span class="modal-title" id="lunarModalTitle">📷 Detalle Fotografía Lunar</span>
         <button class="close-btn" onclick="closeModal('modalLunar')">×</button>
       </div>
       <div id="lunarModalBody"></div>
+      <button class="btn-submit" onclick="closeModal('modalLunar')">Cerrar</button>
     </div>
   </div>
+
+  <div id="toastBanner" class="toast-banner"></div>
 
   <script src="./app.js"></script>
 </body>

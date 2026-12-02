@@ -67,7 +67,7 @@
                 android:visibility="gone" />
         </FrameLayout>
 
-        <!-- Fila 1: Viento (flecha independiente alineada al centro del texto + velocidad/rachas) -->
+        <!-- Fila 1: Viento -->
         <LinearLayout
             android:id="@+id/windRow0"
             android:layout_width="match_parent"
@@ -100,7 +100,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Fila 2: Temperatura (icono termómetro + máx / mín) -->
+        <!-- Fila 2: Temperatura -->
         <LinearLayout
             android:id="@+id/tempRow0"
             android:layout_width="match_parent"
@@ -133,21 +133,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Fila 3: UV -->
-        <TextView
-            android:id="@+id/uvStart0"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="UV 11-5"
-            android:textColor="#E53E3E"
-            android:textSize="14.5sp"
-            android:textStyle="bold" />
-
-        <!-- Fila 4: Lluvia (sin píldora, centrada) -->
+        <!-- Fila 3: Agua / Lluvia (sin píldora, centrada) -->
         <LinearLayout
             android:id="@+id/rainRow0"
             android:layout_width="match_parent"
@@ -172,6 +158,20 @@
                 android:textStyle="bold"
                 android:visibility="invisible" />
         </LinearLayout>
+
+        <!-- Fila 4: Personalizable (UV / Deporte / Ambos) -->
+        <TextView
+            android:id="@+id/uvStart0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="U1-2 10h"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- COLUMNA 1 DE LA FILA -->
@@ -297,19 +297,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/uvStart1"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="UV 11-5"
-            android:textColor="#E53E3E"
-            android:textSize="14.5sp"
-            android:textStyle="bold" />
-
         <LinearLayout
             android:id="@+id/rainRow1"
             android:layout_width="match_parent"
@@ -334,6 +321,19 @@
                 android:textStyle="bold"
                 android:visibility="invisible" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/uvStart1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="U1-2 10h"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- COLUMNA 2 DE LA FILA -->
@@ -459,19 +459,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/uvStart2"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="UV 11-5"
-            android:textColor="#E53E3E"
-            android:textSize="14.5sp"
-            android:textStyle="bold" />
-
         <LinearLayout
             android:id="@+id/rainRow2"
             android:layout_width="match_parent"
@@ -496,6 +483,19 @@
                 android:textStyle="bold"
                 android:visibility="invisible" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/uvStart2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="U1-2 10h"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- COLUMNA 3 DE LA FILA -->
@@ -621,19 +621,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/uvStart3"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="UV 11-5"
-            android:textColor="#E53E3E"
-            android:textSize="14.5sp"
-            android:textStyle="bold" />
-
         <LinearLayout
             android:id="@+id/rainRow3"
             android:layout_width="match_parent"
@@ -658,5 +645,18 @@
                 android:textStyle="bold"
                 android:visibility="invisible" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/uvStart3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="U1-2 10h"
+            android:textColor="#E53E3E"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

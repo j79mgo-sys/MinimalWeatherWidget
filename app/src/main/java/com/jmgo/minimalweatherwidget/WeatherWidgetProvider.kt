@@ -163,6 +163,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
 
         // Extra que se añade al abrir la app desde el widget
         const val EXTRA_REFRESH_FROM_WIDGET = "refresh_from_widget"
+        // Índice del día (0..6) pulsado en el widget para hacer scroll directo en MainActivity
+        const val EXTRA_TARGET_DAY_INDEX = "extra_target_day_index"
 
         private const val CACHE_VERSION = 27
         // 59 minutos para que el worker periódico de 60 minutos encuentre la caché caducada
@@ -897,7 +899,11 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         widgetHeightDp: Float
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, layoutRes)
-        views.setInt(R.id.widgetRoot, "setBackgroundResource", R.drawable.bg_widget_light)
+        val palette = WidgetStyleHelper.getPalette(appContext)
+        val bgAlpha = WidgetStyleHelper.getBackgroundAlphaInt(appContext)
+
+        views.setImageViewResource(R.id.widgetBgImage, palette.widgetBgRes)
+        views.setInt(R.id.widgetBgImage, "setImageAlpha", bgAlpha)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             views.setRemoteAdapter(
@@ -917,16 +923,29 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         val openAppIntent = Intent(appContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val openAppPendingIntent = PendingIntent.getActivity(
             appContext, 0, openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setPendingIntentTemplate(R.id.lvWidgetDays, openAppPendingIntent)
+        // Template mutable con componente explícito para conservar EXTRA_TARGET_DAY_INDEX del fillInIntent
+        val dayTemplateIntent = Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val dayTemplateFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val dayTemplatePendingIntent = PendingIntent.getActivity(
+            appContext, 101, dayTemplateIntent, dayTemplateFlags
+        )
+        views.setPendingIntentTemplate(R.id.lvWidgetDays, dayTemplatePendingIntent)
         views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent)
-        views.setOnClickPendingIntent(R.id.llWidgetHeader, openAppPendingIntent)
+        views.setOnClickPendingIntent(R.id.llWidgetHeaderLeft, openAppPendingIntent)
 
+        // Toque discreto en la hora (arriba derecha) para forzar refresco inmediato del widget
         val refreshIntent = Intent(appContext, LightWeatherWidgetProvider::class.java).apply {
             action = ACTION_REFRESH
         }
@@ -934,6 +953,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             appContext, 0, refreshIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        views.setOnClickPendingIntent(R.id.tvWidgetHeaderTime, refreshPendingIntent)
         views.setEmptyView(R.id.lvWidgetDays, R.id.empty_view)
         views.setOnClickPendingIntent(R.id.empty_view, refreshPendingIntent)
 
@@ -958,6 +978,10 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             .trim()
 
         views.setTextViewText(R.id.tvWidgetHeaderLocation, mainLocation)
+        views.setTextColor(R.id.tvWidgetHeaderLocation, palette.headerCity)
+        views.setTextColor(R.id.tvWidgetHeaderTime, palette.headerTime)
+        views.setTextColor(R.id.empty_view, palette.muted)
+
         if (cleanUpdateTime.isNotEmpty()) {
             views.setViewVisibility(R.id.tvWidgetHeaderTime, View.VISIBLE)
             views.setTextViewText(R.id.tvWidgetHeaderTime, cleanUpdateTime)
@@ -971,10 +995,10 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.tvWidgetHeaderTemp, "$mainTemp°")
             val tempVal = mainTemp.toDoubleOrNull()
             val tempColor = when {
-                tempVal == null -> Color.parseColor("#718096")
-                tempVal >= 30.0 -> Color.parseColor("#E53E3E")
-                tempVal <= 10.0 -> Color.parseColor("#3182CE")
-                else -> Color.parseColor("#2E7D32")
+                tempVal == null -> palette.muted
+                tempVal >= 30.0 -> palette.red
+                tempVal <= 10.0 -> palette.blue
+                else -> palette.green
             }
             views.setTextColor(R.id.tvWidgetHeaderTemp, tempColor)
         } else {
@@ -985,7 +1009,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         if (mainUv >= 3) {
             views.setViewVisibility(R.id.tvWidgetHeaderUv, View.VISIBLE)
             views.setTextViewText(R.id.tvWidgetHeaderUv, "UV $mainUv")
-            views.setTextColor(R.id.tvWidgetHeaderUv, Color.parseColor("#E53E3E"))
+            views.setTextColor(R.id.tvWidgetHeaderUv, palette.red)
         } else {
             views.setViewVisibility(R.id.tvWidgetHeaderUv, View.GONE)
         }
@@ -1499,16 +1523,17 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     sunData.sunsetTotalMins
                 }
                 val sunriseMins = sunData.sunriseTotalMins
+                val lunarWindow = MainActivityHelper.getLunarPhotoWindow(context)
 
-                val diffRise = if (moonData.riseTotalMins >= 0) abs(sunsetMins - moonData.riseTotalMins) else 999
-                val diffSet = if (moonData.setTotalMins >= 0) abs(moonData.setTotalMins - sunriseMins) else 999
-                val rawGoodMoon = diffRise <= 90 || diffSet <= 90
+                val riseGood = lunarWindow.isMoonriseGood(moonData.riseTotalMins, sunsetMins)
+                val setGood = lunarWindow.isMoonsetGood(moonData.setTotalMins, sunriseMins)
+                val rawGoodMoon = riseGood || setGood
 
                 val isGoodMoon = if (idx == 0 && rawGoodMoon) {
                     val nowMins = nowHour * 60 + java.time.LocalTime.now().minute
                     val riseFuture = moonData.riseTotalMins >= nowMins
                     val setFuture = moonData.setTotalMins >= nowMins
-                    (diffRise <= 90 && riseFuture) || (diffSet <= 90 && setFuture)
+                    (riseGood && riseFuture) || (setGood && setFuture)
                 } else {
                     rawGoodMoon
                 }

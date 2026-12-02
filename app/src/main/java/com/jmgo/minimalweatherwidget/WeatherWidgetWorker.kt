@@ -17,7 +17,11 @@ class WeatherWidgetWorker(
                 WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED,
                 false
             )
-            if (!hasWidgets && !hasPersistentNotif) {
+            val hasImminentRainNotif = prefs.getBoolean(
+                WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED,
+                false
+            )
+            if (!hasWidgets && !hasPersistentNotif && !hasImminentRainNotif) {
                 return Result.success()
             }
 
@@ -31,6 +35,9 @@ class WeatherWidgetWorker(
 
             // Ejecuta la actualización del widget respetando la caché de 1 hora si no es forzada
             WeatherWidgetProvider.performUpdateSync(context)
+
+            // Evalúa lluvia inminente (1-2 h) reutilizando la caché recién actualizada (0 red extra)
+            WeatherNotificationHelper.checkAndNotifyImminentRain(context)
 
             // Mantiene sincronizado el seguimiento pasivo por desplazamiento (>= 3 km)
             LocationUpdateReceiver.syncLocationUpdates(context)

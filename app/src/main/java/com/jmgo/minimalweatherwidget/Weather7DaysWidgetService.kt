@@ -2,7 +2,6 @@ package com.jmgo.minimalweatherwidget
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.text.SpannableString
 import android.text.Spanned
@@ -42,10 +41,12 @@ class Weather7DaysWidgetService : RemoteViewsService() {
         private fun buildStyledWindParts(
             rawWind: String,
             meanSpeed: Int,
-            windThreshold: Float
+            windThreshold: Float,
+            showWindGust: Boolean,
+            palette: WidgetStyleHelper.WidgetPalette
         ): StyledWindParts {
-            val greenColor = Color.parseColor("#2E7D32")
-            val redColor = Color.parseColor("#E53E3E")
+            val greenColor = palette.green
+            val redColor = palette.red
 
             val clean = WeatherWidgetProvider.sanitizeWidgetWind(rawWind).trim()
             if (clean.isEmpty()) return StyledWindParts("", greenColor, "")
@@ -53,21 +54,22 @@ class Weather7DaysWidgetService : RemoteViewsService() {
             val firstSpace = clean.indexOf(' ')
             val hasLeadingArrow = firstSpace > 0 && clean[0].digitToIntOrNull() == null
             val arrow = if (hasLeadingArrow) clean.substring(0, firstSpace).trim() else ""
-            val bodyStr = if (hasLeadingArrow) clean.substring(firstSpace + 1).trim() else clean
+            val rawBodyStr = if (hasLeadingArrow) clean.substring(firstSpace + 1).trim() else clean
+            val bodyStr = if (showWindGust) {
+                rawBodyStr
+            } else {
+                rawBodyStr.replace(GUST_REGEX, "").replace(Regex("\\s+"), " ").trim()
+            }
 
-            val gustMatch = GUST_REGEX.find(bodyStr)
+            val gustMatch = if (showWindGust) GUST_REGEX.find(bodyStr) else null
             val gustSpeed = gustMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
 
             val meanHigh = meanSpeed >= windThreshold
-            val gustHigh = gustSpeed != null && gustSpeed >= windThreshold
+            val gustHigh = showWindGust && gustSpeed != null && gustSpeed >= windThreshold
 
             val span = SpannableString(bodyStr)
             val arrowColor: Int
 
-            // Color según umbral de avisos:
-            // - media >= umbral -> todo en rojo (flecha, media y rachas)
-            // - solo rachas >= umbral -> flecha y media en verde, (rachas) en rojo
-            // - ambos < umbral -> todo en verde
             when {
                 meanHigh -> {
                     arrowColor = redColor
@@ -176,11 +178,13 @@ class Weather7DaysWidgetService : RemoteViewsService() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_row_4cols)
             val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+            val palette = WidgetStyleHelper.getPalette(context)
 
             val showMoon = prefs.getBoolean("show_widget_moon", true)
             val showWind = prefs.getBoolean("show_widget_wind", true)
+            val showWindGust = prefs.getBoolean(WeatherNotificationHelper.PREF_WIDGET_SHOW_WIND_GUST, true)
             val showRain = prefs.getBoolean("show_widget_rain", true)
-            val showUv = prefs.getBoolean("show_widget_uv", true)
+            val row4Mode = WidgetStyleHelper.getRow4Mode(context)
             val windThreshold = prefs.getFloat("notif_wind_threshold", 35.0f)
 
             val cardIds = listOf(R.id.card0, R.id.card1, R.id.card2, R.id.card3)
@@ -193,16 +197,16 @@ class Weather7DaysWidgetService : RemoteViewsService() {
             val windIds = listOf(R.id.wind0, R.id.wind1, R.id.wind2, R.id.wind3)
             val tempIconIds = listOf(R.id.tempIcon0, R.id.tempIcon1, R.id.tempIcon2, R.id.tempIcon3)
             val tempIds = listOf(R.id.temp0, R.id.temp1, R.id.temp2, R.id.temp3)
-            val uvStartIds = listOf(R.id.uvStart0, R.id.uvStart1, R.id.uvStart2, R.id.uvStart3)
             val rainRowIds = listOf(R.id.rainRow0, R.id.rainRow1, R.id.rainRow2, R.id.rainRow3)
             val rainIds = listOf(R.id.rain0, R.id.rain1, R.id.rain2, R.id.rain3)
+            val uvStartIds = listOf(R.id.uvStart0, R.id.uvStart1, R.id.uvStart2, R.id.uvStart3)
 
             // Cálculo exacto de alturas y tamaño de fuente uniforme a partir de las dimensiones reales del widget
             val hasExactSize = widgetWidthDp > 0f && widgetHeightDp > 0f
             val activeBottomRows = 1 +
                 (if (showWind) 1 else 0) +
-                (if (showUv) 1 else 0) +
-                (if (showRain) 1 else 0)
+                (if (showRain) 1 else 0) +
+                1 // Fila 4 siempre activa (UV / Deporte / Ambos)
 
             var rowTargetHeightDp = 116f
             var topHeightDp = 42f
@@ -212,20 +216,17 @@ class Weather7DaysWidgetService : RemoteViewsService() {
             var camTextDp = 23.6f
 
             if (hasExactSize) {
-                // Cabecera fija de 22dp + 2dp de margen de seguridad del borde exterior
                 val listHeightDp = (widgetHeightDp - 24f).coerceAtLeast(88f)
-                // Si el widget es muy alto (4x4 / >=240dp), repartir para mostrar las 2 filas a la vez
                 rowTargetHeightDp = if (widgetHeightDp >= 240f) listHeightDp / 2f else listHeightDp
                 topHeightDp = (rowTargetHeightDp * 0.36f).coerceIn(32f, 56f)
                 val rowHeightDp = ((rowTargetHeightDp - topHeightDp) / activeBottomRows.toFloat()).coerceAtLeast(14f)
                 val colWidthDp = (widgetWidthDp / 4f).coerceAtLeast(56f)
 
-                // Textos +10% más grandes manteniendo margen seguro y tamaño idéntico en las 4 filas
+                val widthDivisor = if (row4Mode == WidgetStyleHelper.ROW4_BOTH) 5.35f else 5.1f
                 val maxByHeight = (rowHeightDp * 0.79f).coerceIn(10.5f, 17.5f)
-                val maxByWidth = (colWidthDp / 5.1f).coerceIn(10.5f, 17.5f)
+                val maxByWidth = (colWidthDp / widthDivisor).coerceIn(10.5f, 17.5f)
                 uniformTextDp = minOf(maxByHeight, maxByWidth)
                 iconTextDp = (topHeightDp * 0.80f).coerceIn(26f, 46f)
-                // Día 2,5x más grande y cámara igual de grande que el día
                 dayTextDp = (10.5f * 2.5f).coerceAtMost(topHeightDp * 0.65f)
                 camTextDp = (dayTextDp * 0.90f)
 
@@ -244,14 +245,13 @@ class Weather7DaysWidgetService : RemoteViewsService() {
                         views.setViewLayoutHeight(cardIds[col], rowTargetHeightDp, TypedValue.COMPLEX_UNIT_DIP)
                         views.setViewLayoutHeight(iconBoxIds[col], topHeightDp, TypedValue.COMPLEX_UNIT_DIP)
                     }
-                    // Aplicar exactamente el mismo tamaño en dp (inmune al fontScale del sistema)
                     views.setTextViewTextSize(iconIds[col], TypedValue.COMPLEX_UNIT_DIP, iconTextDp)
                     views.setTextViewTextSize(dayIds[col], TypedValue.COMPLEX_UNIT_DIP, dayTextDp)
                     views.setTextViewTextSize(camIds[col], TypedValue.COMPLEX_UNIT_DIP, camTextDp)
                     views.setTextViewTextSize(windIds[col], TypedValue.COMPLEX_UNIT_DIP, uniformTextDp)
                     views.setTextViewTextSize(tempIds[col], TypedValue.COMPLEX_UNIT_DIP, uniformTextDp)
-                    views.setTextViewTextSize(uvStartIds[col], TypedValue.COMPLEX_UNIT_DIP, uniformTextDp)
                     views.setTextViewTextSize(rainIds[col], TypedValue.COMPLEX_UNIT_DIP, uniformTextDp)
+                    views.setTextViewTextSize(uvStartIds[col], TypedValue.COMPLEX_UNIT_DIP, uniformTextDp)
                 }
 
                 if (dayIdx < daysDataList.size) {
@@ -261,30 +261,31 @@ class Weather7DaysWidgetService : RemoteViewsService() {
                     views.setTextViewText(iconIds[col], d.icon)
                     views.setTextViewText(dayIds[col], d.dayName)
 
-                    // Pastilla del día + fondo fin de semana
+                    // Pastilla del día + fondo fin de semana según tema
                     val isWeekend = (d.dayName == "S" || d.dayName == "D")
                     if (isWeekend) {
-                        views.setInt(cardIds[col], "setBackgroundResource", R.drawable.bg_weekend_light)
-                        views.setInt(dayIds[col], "setBackgroundResource", R.drawable.bg_widget_pill_weekend)
-                        views.setTextColor(dayIds[col], Color.parseColor("#DD6B20"))
+                        views.setInt(cardIds[col], "setBackgroundResource", palette.weekendCardBgRes)
+                        views.setInt(dayIds[col], "setBackgroundResource", palette.weekendPillBgRes)
+                        views.setTextColor(dayIds[col], palette.weekendText)
                     } else {
                         views.setInt(cardIds[col], "setBackgroundResource", 0)
-                        views.setInt(dayIds[col], "setBackgroundResource", R.drawable.bg_widget_pill_day)
-                        views.setTextColor(dayIds[col], Color.parseColor("#D69E2E"))
+                        views.setInt(dayIds[col], "setBackgroundResource", palette.dayPillBgRes)
+                        views.setTextColor(dayIds[col], palette.dayText)
                     }
 
                     // Pastilla cámara lunar superpuesta (arriba derecha)
                     if (showMoon && d.hasGoodMoonPhoto) {
                         views.setViewVisibility(camIds[col], View.VISIBLE)
+                        views.setInt(camIds[col], "setBackgroundResource", palette.moonPillBgRes)
                         views.setTextViewText(camIds[col], "📷")
                     } else {
                         views.setViewVisibility(camIds[col], View.GONE)
                     }
 
-                    // Fila 1 - Viento: flecha vectorial centrada + velocidad/rachas con colores según umbral
+                    // Fila 1 - Viento: flecha vectorial centrada + velocidad media (y rachas si están activadas)
                     if (showWind) {
                         views.setViewVisibility(windRowIds[col], View.VISIBLE)
-                        val windParts = buildStyledWindParts(d.windText, d.windSpeedVal, windThreshold)
+                        val windParts = buildStyledWindParts(d.windText, d.windSpeedVal, windThreshold, showWindGust, palette)
                         val arrowRes = arrowSymbolToDrawableRes(windParts.arrow)
                         if (arrowRes != 0) {
                             views.setViewVisibility(windArrowIds[col], View.VISIBLE)
@@ -307,9 +308,9 @@ class Weather7DaysWidgetService : RemoteViewsService() {
                         val minVal = minDisplay.toIntOrNull() ?: 99
 
                         val tempColor = when {
-                            maxVal >= 30 -> Color.parseColor("#E53E3E")
-                            minVal <= 10 -> Color.parseColor("#3182CE")
-                            else -> Color.parseColor("#2E7D32")
+                            maxVal >= 30 -> palette.red
+                            minVal <= 10 -> palette.blue
+                            else -> palette.green
                         }
 
                         views.setTextViewText(tempIds[col], "$maxDisplay / $minDisplay")
@@ -317,34 +318,7 @@ class Weather7DaysWidgetService : RemoteViewsService() {
                         views.setInt(tempIconIds[col], "setColorFilter", tempColor)
                     }
 
-                    // Fila 3 - UV: fila dedicada alineada en rejilla (INVISIBLE cuando no hay UV >= 3)
-                    val uvFormatted = if (showUv) WeatherWidgetProvider.formatUvRangeForWidget(d.uvStart, d.uvEnd) else ""
-                    if (!showUv) {
-                        views.setViewVisibility(uvStartIds[col], View.GONE)
-                    } else if (uvFormatted.isNotEmpty()) {
-                        val fullUvText = "UV $uvFormatted"
-                        val uvSpan = SpannableString(fullUvText).apply {
-                            setSpan(
-                                ForegroundColorSpan(Color.parseColor("#DD6B20")),
-                                0,
-                                2,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                            )
-                            setSpan(
-                                ForegroundColorSpan(Color.parseColor("#E53E3E")),
-                                2,
-                                fullUvText.length,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                            )
-                        }
-                        views.setViewVisibility(uvStartIds[col], View.VISIBLE)
-                        views.setTextViewText(uvStartIds[col], uvSpan)
-                    } else {
-                        views.setViewVisibility(uvStartIds[col], View.INVISIBLE)
-                        views.setTextViewText(uvStartIds[col], "UV 11-5")
-                    }
-
-                    // Fila 4 - Lluvia sin píldora (paraguas + litros, alineada en rejilla)
+                    // Fila 3 - Agua / Lluvia sin píldora (paraguas + litros, alineada en rejilla)
                     val rainNumber = if (showRain) WeatherWidgetProvider.stripRainIcon(d.rainStr) else ""
                     if (!showRain) {
                         views.setViewVisibility(rainRowIds[col], View.GONE)
@@ -352,6 +326,7 @@ class Weather7DaysWidgetService : RemoteViewsService() {
                         views.setViewVisibility(rainRowIds[col], View.VISIBLE)
                         views.setViewVisibility(rainIds[col], View.VISIBLE)
                         views.setTextViewText(rainIds[col], rainNumber)
+                        views.setTextColor(rainIds[col], palette.rainBlue)
                         views.setTextViewCompoundDrawables(rainIds[col], R.drawable.ic_umbrella_blue_large, 0, 0, 0)
                     } else {
                         views.setViewVisibility(rainRowIds[col], View.VISIBLE)
@@ -360,8 +335,26 @@ class Weather7DaysWidgetService : RemoteViewsService() {
                         views.setTextViewCompoundDrawables(rainIds[col], R.drawable.ic_umbrella_blue_large, 0, 0, 0)
                     }
 
-                    // Fill-in Intent para abrir la app al tocar
-                    val fillInIntent = Intent()
+                    // Fila 4 - Personalizable: UV / Horas deporte al aire libre / Ambos (U rojo + Xh verde)
+                    val uvFormatted = WeatherWidgetProvider.formatUvRangeForWidget(d.uvStart, d.uvEnd)
+                    val row4Text = WidgetStyleHelper.buildRow4Text(
+                        mode = row4Mode,
+                        uvFormatted = uvFormatted,
+                        outdoorBadge = d.outdoorBadge,
+                        palette = palette
+                    )
+                    if (row4Text != null) {
+                        views.setViewVisibility(uvStartIds[col], View.VISIBLE)
+                        views.setTextViewText(uvStartIds[col], row4Text)
+                    } else {
+                        views.setViewVisibility(uvStartIds[col], View.INVISIBLE)
+                        views.setTextViewText(uvStartIds[col], "UV 11-5")
+                    }
+
+                    // Fill-in Intent con el índice exacto del día para abrir la app directamente en ese día
+                    val fillInIntent = Intent().apply {
+                        putExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX, dayIdx)
+                    }
                     views.setOnClickFillInIntent(cardIds[col], fillInIntent)
 
                 } else {

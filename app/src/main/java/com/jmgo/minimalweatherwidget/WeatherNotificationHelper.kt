@@ -17,7 +17,6 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -44,11 +43,21 @@ object WeatherNotificationHelper {
 
     const val EXTRA_SHOW_CURRENT_ALERTS = "extra_show_current_alerts"
     const val PREF_PERSISTENT_CURRENT_ENABLED = "notif_persistent_current_enabled"
+    const val PREF_WIDGET_SHOW_WIND_GUST = "widget_show_wind_gust"
+    const val PREF_IMMINENT_RAIN_ENABLED = "notif_imminent_rain_enabled"
+    const val PREF_SCHEDULE_HOUR = "notif_schedule_hour"
+    const val PREF_SCHEDULE_MINUTE = "notif_schedule_minute"
+    const val PREF_QUIET_HOURS_ENABLED = "notif_quiet_hours_enabled"
+    const val PREF_QUIET_START_HOUR = "notif_quiet_start_hour"
+    const val PREF_QUIET_END_HOUR = "notif_quiet_end_hour"
     private const val WORK_TAG = "weather_notification_periodic_work"
     private const val LEGACY_PERSISTENT_CHANNEL_ID = "weather_persistent_current_channel"
     private const val PERSISTENT_CHANNEL_ID = "weather_persistent_live_channel_v2"
     private const val PERSISTENT_CHANNEL_NAME = "Tiempo actual (permanente)"
     private const val PERSISTENT_NOTIFICATION_ID = 2002
+    private const val IMMINENT_RAIN_CHANNEL_ID = "weather_imminent_rain_channel"
+    private const val IMMINENT_RAIN_CHANNEL_NAME = "Lluvia inminente (1-2 h)"
+    private const val IMMINENT_RAIN_NOTIFICATION_ID = 2003
 
     private fun drawTextFitted(
         canvas: Canvas,
@@ -131,7 +140,7 @@ object WeatherNotificationHelper {
         }
     }
 
-    private fun canPostPromoted(notificationManager: NotificationManager): Boolean {
+    internal fun canPostPromoted(notificationManager: NotificationManager): Boolean {
         return if (Build.VERSION.SDK_INT >= 36) {
             try {
                 notificationManager.canPostPromotedNotifications()
@@ -295,6 +304,112 @@ object WeatherNotificationHelper {
         }
     }
 
+    fun isInQuietHours(context: Context): Boolean {
+        val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(PREF_QUIET_HOURS_ENABLED, true)) return false
+        val startHour = prefs.getInt(PREF_QUIET_START_HOUR, 23).coerceIn(0, 23)
+        val endHour = prefs.getInt(PREF_QUIET_END_HOUR, 8).coerceIn(0, 23)
+        if (startHour == endHour) return false
+        val nowHour = java.time.LocalTime.now().hour
+        return if (startHour > endHour) {
+            nowHour >= startHour || nowHour < endHour
+        } else {
+            nowHour in startHour until endHour
+        }
+    }
+
+    fun checkAndNotifyImminentRain(context: Context) {
+        val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(PREF_IMMINENT_RAIN_ENABLED, false)) return
+        if (isInQuietHours(context)) return
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        // Evitar repetir la alerta más de una vez cada 3 horas
+        val nowMs = System.currentTimeMillis()
+        val lastNotif = prefs.getLong("last_imminent_rain_notif_time", 0L)
+        if (nowMs - lastNotif < 3L * 60L * 60L * 1000L) return
+
+        val rawJson = prefs.getString("cached_open_meteo_raw_json", null) ?: return
+        try {
+            val json = org.json.JSONObject(rawJson)
+            val hourly = json.optJSONObject("hourly") ?: return
+            val times = hourly.optJSONArray("time") ?: return
+            val precs = hourly.optJSONArray("precipitation") ?: return
+            val probs = hourly.optJSONArray("precipitation_probability")
+
+            val now = java.time.LocalDateTime.now()
+            val windowEnd = now.plusHours(2).plusMinutes(15)
+
+            var bestRainMm = 0.0
+            var bestProb = -1
+            var bestTimeLabel = ""
+
+            for (i in 0 until times.length()) {
+                val tStr = times.optString(i, "")
+                val dt = try {
+                    java.time.LocalDateTime.parse(tStr)
+                } catch (_: Exception) {
+                    continue
+                }
+                if (dt.isAfter(now.minusMinutes(15)) && !dt.isAfter(windowEnd)) {
+                    val mm = precs.optDouble(i, 0.0)
+                    val prob = probs?.optInt(i, -1) ?: -1
+                    if (mm > bestRainMm) {
+                        bestRainMm = mm
+                        bestProb = prob
+                        bestTimeLabel = String.format(java.util.Locale.US, "%02d:%02d", dt.hour, dt.minute)
+                    }
+                }
+            }
+
+            if (bestRainMm >= 0.4 || (bestRainMm >= 0.2 && bestProb >= 50)) {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val channel = NotificationChannel(
+                    IMMINENT_RAIN_CHANNEL_ID,
+                    IMMINENT_RAIN_CHANNEL_NAME,
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Avisos cuando se espera lluvia en las próximas 1-2 horas"
+                }
+                nm.createNotificationChannel(channel)
+
+                val city = prefs.getString("main_screen_location", null)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: prefs.getString("city", "tu zona")
+                    ?: "tu zona"
+                val mmStr = String.format(java.util.Locale.US, "%.1f", bestRainMm)
+                val probPart = if (bestProb >= 0) " ($bestProb%)" else ""
+                val body = "Se esperan $mmStr l/m²$probPart sobre las $bestTimeLabel"
+
+                val openIntent = Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+                val pi = PendingIntent.getActivity(
+                    context, IMMINENT_RAIN_NOTIFICATION_ID, openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
+                val notif = NotificationCompat.Builder(context, IMMINENT_RAIN_CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle("☔ Lluvia inminente en $city")
+                    .setContentText(body)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .build()
+
+                nm.notify(IMMINENT_RAIN_NOTIFICATION_ID, notif)
+                prefs.edit().putLong("last_imminent_rain_notif_time", nowMs).apply()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     fun scheduleOrCancelWorker(context: Context, forceUpdate: Boolean = false) {
         val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val notifEnabled = prefs.getBoolean("notif_enabled", false)
@@ -312,7 +427,18 @@ object WeatherNotificationHelper {
 
         if (notifEnabled) {
             WeatherNotificationWorker.createNotificationChannel(context)
-            val workRequest = PeriodicWorkRequestBuilder<WeatherNotificationWorker>(12, TimeUnit.HOURS)
+            val schedHour = prefs.getInt(PREF_SCHEDULE_HOUR, 20).coerceIn(0, 23)
+            val schedMin = prefs.getInt(PREF_SCHEDULE_MINUTE, 0).coerceIn(0, 59)
+
+            val now = java.time.ZonedDateTime.now()
+            var nextRun = now.withHour(schedHour).withMinute(schedMin).withSecond(0).withNano(0)
+            if (!nextRun.isAfter(now)) {
+                nextRun = nextRun.plusDays(1)
+            }
+            val initialDelayMin = java.time.Duration.between(now, nextRun).toMinutes().coerceAtLeast(1L)
+
+            val workRequest = PeriodicWorkRequestBuilder<WeatherNotificationWorker>(24, TimeUnit.HOURS)
+                .setInitialDelay(initialDelayMin, TimeUnit.MINUTES)
                 .addTag(WORK_TAG)
                 .build()
 
@@ -329,6 +455,7 @@ object WeatherNotificationHelper {
     fun triggerImmediateCheck(context: Context) {
         WeatherNotificationWorker.createNotificationChannel(context)
         val workRequest = OneTimeWorkRequestBuilder<WeatherNotificationWorker>()
+            .setInputData(androidx.work.workDataOf(WeatherNotificationWorker.KEY_IS_MANUAL_TEST to true))
             .build()
         try {
             WorkManager.getInstance(context).enqueue(workRequest)
@@ -394,7 +521,7 @@ object WeatherNotificationHelper {
             val tidesEnabled = prefs.getBoolean("notif_tides_enabled", false)
             val aemetWarningsEnabled = prefs.getBoolean("notif_aemet_warnings_enabled", false)
 
-            val openMeteoData = WeatherWidgetProvider.fetchOpenMeteoFallbackAndCurrent(loc.lat, loc.lon, days = 3)
+            val openMeteoData = WeatherWidgetProvider.fetchOpenMeteoFallbackAndCurrent(loc.lat, loc.lon, days = 3, context = activity)
             val daysList = openMeteoData.second
 
             val today = daysList.firstOrNull()
@@ -518,433 +645,12 @@ object WeatherNotificationHelper {
         }
     }
 
-    fun showNotificationSettingsDialog(activity: Activity, onRequestPermission: (() -> Unit)? = null) {
-        val prefs = activity.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-
-        val paddingPx = (16 * activity.resources.displayMetrics.density).toInt()
-        val smallPaddingPx = (8 * activity.resources.displayMetrics.density).toInt()
-
-        val scrollView = ScrollView(activity)
-        val container = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(paddingPx, paddingPx, paddingPx, paddingPx)
-        }
-        scrollView.addView(container)
-
-        // Botón superior para ver avisos actuales de mañana
-        val btnViewCurrentAlerts = TextView(activity).apply {
-            text = "📋 VER AVISOS ACTUALES DE MAÑANA"
-            textSize = 13.5f
-            setTextColor(Color.parseColor("#FFFFFF"))
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setPadding(0, paddingPx, 0, paddingPx)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#3182CE"))
-                cornerRadius = (8 * activity.resources.displayMetrics.density)
-            }
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                showCurrentAlertsDialog(activity)
-            }
-        }
-        val btnViewParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            bottomMargin = paddingPx
-        }
-        container.addView(btnViewCurrentAlerts, btnViewParams)
-
-        // Opción independiente: Notificación permanente con temperatura actual y UV (>= 3)
-        val persistentBox = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(paddingPx * 3 / 4, smallPaddingPx, paddingPx * 3 / 4, smallPaddingPx)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#EDF2F7"))
-                cornerRadius = (8 * activity.resources.displayMetrics.density)
-            }
-        }
-        val persistentSwitch = Switch(activity).apply {
-            text = "📌 Notificación permanente (Tª actual y UV ≥ 3)"
-            textSize = 14.5f
-            isChecked = prefs.getBoolean(PREF_PERSISTENT_CURRENT_ENABLED, false)
-        }
-        persistentBox.addView(persistentSwitch)
-        val persistentParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            bottomMargin = paddingPx
-        }
-        container.addView(persistentBox, persistentParams)
-
-        // Switch General
-        val masterSwitch = Switch(activity).apply {
-            text = "Activar avisos para el tiempo de mañana"
-            textSize = 16f
-            isChecked = prefs.getBoolean("notif_enabled", true)
-            setPadding(0, 0, 0, smallPaddingPx)
-        }
-        container.addView(masterSwitch)
-
-        val allSwitches = mutableListOf<Switch>()
-        allSwitches.add(masterSwitch)
-
-        val bulkButtonsRow = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, paddingPx)
-        }
-        val btnEnableAll = Button(activity).apply {
-            text = "✅ Activar todos"
-            textSize = 12.5f
-            setOnClickListener {
-                allSwitches.forEach { it.isChecked = true }
-            }
-        }
-        val btnDisableAll = Button(activity).apply {
-            text = "❌ Desactivar todos"
-            textSize = 12.5f
-            setOnClickListener {
-                allSwitches.forEach { it.isChecked = false }
-            }
-        }
-        val bulkParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            setMargins(4, 0, 4, 0)
-        }
-        bulkButtonsRow.addView(btnEnableAll, bulkParams)
-        bulkButtonsRow.addView(btnDisableAll, bulkParams)
-        container.addView(bulkButtonsRow)
-
-        val subtitle = TextView(activity).apply {
-            text = "Configura las 11 condiciones independientes. Se notificarán únicamente aquellas que estén activadas y se cumplan para mañana:"
-            textSize = 13f
-            setTextColor(Color.parseColor("#888888"))
-            setPadding(0, 0, 0, paddingPx)
-        }
-        container.addView(subtitle)
-
-        // Helper para crear fila de condición con valor numérico
-        fun createThresholdConditionRow(
-            title: String,
-            unitLabel: String,
-            prefKeyEnabled: String,
-            prefKeyThreshold: String,
-            defaultEnabled: Boolean = true,
-            defaultThreshold: Float,
-            isDecimal: Boolean = false
-        ): Triple<LinearLayout, Switch, EditText> {
-            val row = LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, smallPaddingPx, 0, smallPaddingPx)
-            }
-
-            val switchRow = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            val sw = Switch(activity).apply {
-                text = title
-                textSize = 14f
-                isChecked = prefs.getBoolean(prefKeyEnabled, defaultEnabled)
-            }
-            allSwitches.add(sw)
-
-            switchRow.addView(sw, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(switchRow)
-
-            val inputRow = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(paddingPx, 4, 0, 0)
-                visibility = if (sw.isChecked) View.VISIBLE else View.GONE
-            }
-
-            val lblValue = TextView(activity).apply {
-                text = "Valor umbral: "
-                textSize = 13f
-            }
-            inputRow.addView(lblValue)
-
-            val etValue = EditText(activity).apply {
-                inputType = if (isDecimal) (InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-                else InputType.TYPE_CLASS_NUMBER
-                val savedVal = prefs.getFloat(prefKeyThreshold, defaultThreshold)
-                setText(if (isDecimal) savedVal.toString() else savedVal.toInt().toString())
-                textSize = 14f
-                setSelectAllOnFocus(true)
-            }
-            val etParams = LinearLayout.LayoutParams(180, LinearLayout.LayoutParams.WRAP_CONTENT)
-            inputRow.addView(etValue, etParams)
-
-            val lblUnit = TextView(activity).apply {
-                text = " $unitLabel"
-                textSize = 13f
-            }
-            inputRow.addView(lblUnit)
-
-            row.addView(inputRow)
-
-            sw.setOnCheckedChangeListener { _, isChecked ->
-                inputRow.visibility = if (isChecked) View.VISIBLE else View.GONE
-            }
-
-            return Triple(row, sw, etValue)
-        }
-
-        // Helper para crear fila de condición simple On/Off
-        fun createSimpleSwitchRow(title: String, prefKeyEnabled: String, defaultEnabled: Boolean = true): Switch {
-            val row = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, smallPaddingPx, 0, smallPaddingPx)
-            }
-            val sw = Switch(activity).apply {
-                text = title
-                textSize = 14f
-                isChecked = prefs.getBoolean(prefKeyEnabled, defaultEnabled)
-            }
-            allSwitches.add(sw)
-            row.addView(sw, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            container.addView(row)
-            return sw
-        }
-
-        // 1. Viento superior a 35 km/h
-        val (rowWind, swWind, etWind) = createThresholdConditionRow(
-            title = "1. 🌬️ Viento superior a:",
-            unitLabel = "km/h",
-            prefKeyEnabled = "notif_wind_enabled",
-            prefKeyThreshold = "notif_wind_threshold",
-            defaultEnabled = true,
-            defaultThreshold = 35f,
-            isDecimal = false
-        )
-        container.addView(rowWind)
-
-        // 2. Temp Máxima superior a 35ºC
-        val (rowTempMax, swTempMax, etTempMax) = createThresholdConditionRow(
-            title = "2. 🌡️ Temp. Máxima superior a:",
-            unitLabel = "ºC",
-            prefKeyEnabled = "notif_temp_max_enabled",
-            prefKeyThreshold = "notif_temp_max_threshold",
-            defaultEnabled = true,
-            defaultThreshold = 35f,
-            isDecimal = false
-        )
-        container.addView(rowTempMax)
-
-        // 3. Temp Mínima inferior a 10ºC
-        val (rowTempMin, swTempMin, etTempMin) = createThresholdConditionRow(
-            title = "3. ❄️ Temp. Mínima inferior a:",
-            unitLabel = "ºC",
-            prefKeyEnabled = "notif_temp_min_enabled",
-            prefKeyThreshold = "notif_temp_min_threshold",
-            defaultEnabled = true,
-            defaultThreshold = 10f,
-            isDecimal = false
-        )
-        container.addView(rowTempMin)
-
-        // 4. Lluvia de 1l o más
-        val (rowRain, swRain, etRain) = createThresholdConditionRow(
-            title = "4. 🌧️ Previsión de lluvia de:",
-            unitLabel = "l (mm) o más",
-            prefKeyEnabled = "notif_rain_enabled",
-            prefKeyThreshold = "notif_rain_threshold",
-            defaultEnabled = true,
-            defaultThreshold = 1f,
-            isDecimal = true
-        )
-        container.addView(rowRain)
-
-        // 5. Índice UV de 3 o superior
-        val (rowUv, swUv, etUv) = createThresholdConditionRow(
-            title = "5. ☀️ Índice UV de:",
-            unitLabel = "o superior",
-            prefKeyEnabled = "notif_uv_enabled",
-            prefKeyThreshold = "notif_uv_threshold",
-            defaultEnabled = true,
-            defaultThreshold = 3f,
-            isDecimal = false
-        )
-        container.addView(rowUv)
-
-        // 6. Fotografiar la Luna (Ventana óptima)
-        val swMoon = createSimpleSwitchRow(
-            title = "6. 📷 🌕 Fotografiar la Luna (coincidencia Sol/Luna)",
-            prefKeyEnabled = "notif_moon_enabled",
-            defaultEnabled = true
-        )
-
-        // 7. Cambio brusco de temperatura respecto a hoy (ej. 6ºC)
-        val (rowTempChange, swTempChange, etTempChange) = createThresholdConditionRow(
-            title = "7. 📉 Cambio brusco temp. respecto a hoy:",
-            unitLabel = "ºC de variación",
-            prefKeyEnabled = "notif_temp_change_enabled",
-            prefKeyThreshold = "notif_temp_change_threshold",
-            defaultEnabled = true,
-            defaultThreshold = 6f,
-            isDecimal = false
-        )
-        container.addView(rowTempChange)
-
-        // 8. Tormentas o Granizo
-        val swStorm = createSimpleSwitchRow(
-            title = "8. ⚡ Riesgo de Tormenta o Granizo",
-            prefKeyEnabled = "notif_storm_enabled",
-            defaultEnabled = true
-        )
-
-        // 9. Niebla o visibilidad reducida
-        val swFog = createSimpleSwitchRow(
-            title = "9. 🌫️ Niebla intensa o visibilidad reducida",
-            prefKeyEnabled = "notif_fog_enabled",
-            defaultEnabled = true
-        )
-
-        // 10. Mareas / Pleamar en costa
-        val swTides = createSimpleSwitchRow(
-            title = "10. 🌊 Pleamar / Marea alta (en zonas de costa)",
-            prefKeyEnabled = "notif_tides_enabled",
-            defaultEnabled = true
-        )
-
-        // 11. Avisos oficiales AEMET
-        val swAemet = createSimpleSwitchRow(
-            title = "11. 📢 Avisos oficiales AEMET (Fenómenos adversos)",
-            prefKeyEnabled = "notif_aemet_warnings_enabled",
-            defaultEnabled = true
-        )
-
-        val btnTest = Button(activity).apply {
-            text = "🔔 PROBAR AVISOS AHORA"
-            textSize = 13f
-            setOnClickListener {
-                onRequestPermission?.invoke()
-                triggerImmediateCheck(activity)
-                Toast.makeText(activity, "Comprobando avisos de mañana...", Toast.LENGTH_SHORT).show()
-            }
-        }
-        val btnParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = paddingPx
-        }
-        container.addView(btnTest, btnParams)
-
-        AlertDialog.Builder(activity)
-            .setTitle("⚙️ Ajustes de Avisos para Mañana")
-            .setView(scrollView)
-            .setPositiveButton("Guardar") { dialog, _ ->
-                val editor = prefs.edit()
-                val mainEnabled = masterSwitch.isChecked
-                val persistentEnabled = persistentSwitch.isChecked
-                editor.putBoolean("notif_enabled", mainEnabled)
-                editor.putBoolean(PREF_PERSISTENT_CURRENT_ENABLED, persistentEnabled)
-
-                // 1. Viento
-                editor.putBoolean("notif_wind_enabled", swWind.isChecked)
-                editor.putFloat("notif_wind_threshold", etWind.text.toString().toFloatOrNull() ?: 35f)
-
-                // 2. Temp Max
-                editor.putBoolean("notif_temp_max_enabled", swTempMax.isChecked)
-                editor.putFloat("notif_temp_max_threshold", etTempMax.text.toString().toFloatOrNull() ?: 35f)
-
-                // 3. Temp Min
-                editor.putBoolean("notif_temp_min_enabled", swTempMin.isChecked)
-                editor.putFloat("notif_temp_min_threshold", etTempMin.text.toString().toFloatOrNull() ?: 10f)
-
-                // 4. Lluvia
-                editor.putBoolean("notif_rain_enabled", swRain.isChecked)
-                editor.putFloat("notif_rain_threshold", etRain.text.toString().toFloatOrNull() ?: 1f)
-
-                // 5. UV
-                editor.putBoolean("notif_uv_enabled", swUv.isChecked)
-                editor.putFloat("notif_uv_threshold", etUv.text.toString().toFloatOrNull() ?: 3f)
-
-                // 6. Luna
-                editor.putBoolean("notif_moon_enabled", swMoon.isChecked)
-
-                // 7. Cambio de Temp
-                editor.putBoolean("notif_temp_change_enabled", swTempChange.isChecked)
-                editor.putFloat("notif_temp_change_threshold", etTempChange.text.toString().toFloatOrNull() ?: 6f)
-
-                // 8. Tormenta
-                editor.putBoolean("notif_storm_enabled", swStorm.isChecked)
-
-                // 9. Niebla
-                editor.putBoolean("notif_fog_enabled", swFog.isChecked)
-
-                // 10. Mareas
-                editor.putBoolean("notif_tides_enabled", swTides.isChecked)
-
-                // 11. AEMET
-                editor.putBoolean("notif_aemet_warnings_enabled", swAemet.isChecked)
-
-                editor.apply()
-
-                if (mainEnabled || persistentEnabled) {
-                    onRequestPermission?.invoke()
-                }
-
-                scheduleOrCancelWorker(activity, forceUpdate = true)
-                updatePersistentCurrentNotification(activity)
-
-                // Repintar el widget desde caché para reflejar cambios de umbral (p. ej. viento) al instante
-                try {
-                    val manager = android.appwidget.AppWidgetManager.getInstance(activity)
-                    val ids = manager.getAppWidgetIds(
-                        android.content.ComponentName(activity, LightWeatherWidgetProvider::class.java)
-                    )
-                    if (ids.isNotEmpty()) {
-                        val updateIntent = Intent(activity, LightWeatherWidgetProvider::class.java).apply {
-                            action = android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                            putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                        }
-                        activity.sendBroadcast(updateIntent)
-                    }
-                } catch (_: Exception) {}
-
-                Toast.makeText(activity, "Ajustes de notificaciones guardados", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-
-                // En Android 16+, si activó la notificación permanente y no tiene activadas las
-                // "Actualizaciones en directo", ofrecer abrir Ajustes en 1 toque para verla grande junto a la hora.
-                if (persistentEnabled && Build.VERSION.SDK_INT >= 36) {
-                    val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                    if (!canPostPromoted(nm)) {
-                        AlertDialog.Builder(activity)
-                            .setTitle("Mostrar en grande en la barra superior")
-                            .setMessage("Para ver la temperatura y el UV en grande junto a la hora en la barra de estado, activa «Actualizaciones en directo» en los ajustes de la app.")
-                            .setPositiveButton("Abrir ajustes") { _, _ ->
-                                try {
-                                    val settingsIntent = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
-                                        putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
-                                    }
-                                    activity.startActivity(settingsIntent)
-                                } catch (_: Exception) {
-                                    try {
-                                        val fallbackIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                            putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
-                                        }
-                                        activity.startActivity(fallbackIntent)
-                                    } catch (_: Exception) {}
-                                }
-                            }
-                            .setNegativeButton("Ahora no", null)
-                            .show()
-                    }
-                }
-            }
-            .setNegativeButton("Cancelar") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .show()
+    fun showNotificationSettingsDialog(
+        activity: Activity,
+        onRequestPermission: (() -> Unit)? = null,
+        onLunarWindowChanged: (() -> Unit)? = null
+    ) {
+        AppSettingsDialog.show(activity, onRequestPermission, onLunarWindowChanged)
     }
 
     fun fetchAemetExactWarnings(context: Context, municipioCode: String): List<String> {
