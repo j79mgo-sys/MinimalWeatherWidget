@@ -99,19 +99,7 @@
       </div>
     </div>
 
-    <!-- 4. TARJETA PLEGABLE: GRÁFICO PRÓXIMAS 24 HORAS (Abierta por defecto) -->
-    <div class="collapsible-card" id="cardChart24h">
-      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_chart_24h', 'chart24hBody', 'chart24hArrow')">
-        <span class="collapsible-title">📈 Próximas 24 horas</span>
-        <span class="collapsible-arrow" id="chart24hArrow">▼</span>
-      </div>
-      <div class="collapsible-body" id="chart24hBody">
-        <div class="chart-legend">🟠 Temperatura (°C) &nbsp;•&nbsp; 🔵 Lluvia (l/m²)</div>
-        <canvas id="forecast24hCanvas" class="forecast-chart-canvas"></canvas>
-      </div>
-    </div>
-
-    <!-- 5. PREVISIÓN POR HORAS COMPLETA (7 Días + Sol + Luna + Mareas) -->
+    <!-- 4. PREVISIÓN POR HORAS COMPLETA (7 Días + Sol + Luna + Mareas) -->
     <div class="section-hourly-title">⏱️ Previsión por Horas</div>
     <div id="hourlyTimeline"></div>
 
@@ -226,7 +214,7 @@
           <input type="number" step="25" min="25" max="2000" id="cfgQuakeRadiusKm" class="num-input-sm">
           <span>km</span>
         </div>
-        <div class="settings-hint">Respeta el horario silencioso salvo sismos fuertes (≥ 5.0). El icono 🌋 en el widget solo aparece si hubo un sismo cercano en las últimas 24 h.</div>
+        <div class="settings-hint">Mag. mín. y Radio filtran la ficha 🌋 Terremotos, las notificaciones y el icono 🌋 del widget (últimas 24 h). Respeta el horario silencioso salvo sismos fuertes (≥ 5.0).</div>
       </div>
 
       <!-- SECCIÓN 5: AVISOS PARA MAÑANA -->
@@ -453,10 +441,9 @@
           <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la opacidad del fondo (0%–100%) en ⚙️ Ajustes.</li>
         </ul>
 
-        <h4>3. 📈 GRÁFICO 24H Y BARRA RÁPIDA DE 7 DÍAS</h4>
+        <h4>3. 📅 BARRA RÁPIDA DE 7 DÍAS</h4>
         <ul>
           <li><b>Barra de 7 días</b>: Pulsa cualquier día en la barra superior para saltar al instante a su previsión por horas.</li>
-          <li><b>Gráfico Próximas 24h</b>: Muestra de un vistazo la curva de temperatura y las barras de lluvia (puedes plegarlo pulsando su título).</li>
         </ul>
 
         <h4>4. 🏃 DEPORTE AL AIRE LIBRE Y 📷 ASTRONOMÍA</h4>

@@ -204,8 +204,10 @@ object EarthquakeHelper {
         forceRefresh: Boolean = false
     ): FetchResult {
         val radiusKm = getRadiusKm(context)
+        val userMinMag = getMinMag(context).toDouble()
+        val effectiveMinMag = if (scope == Scope.WORLD) max(userMinMag, 4.5) else userMinMag
         val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-        val metaSig = "${scope.key}_${radiusKm}_${String.format(Locale.US, "%.1f_%.1f", userLat, userLon)}"
+        val metaSig = "${scope.key}_${radiusKm}_${String.format(Locale.US, "%.1f_%.1f_%.1f", effectiveMinMag, userLat, userLon)}"
 
         if (!forceRefresh) {
             val cachedTime = prefs.getLong("quake_cache_time_${scope.key}", 0L)
@@ -216,11 +218,11 @@ object EarthquakeHelper {
             }
         }
 
-        val emscResult = fetchFromEmsc(scope, userLat, userLon, radiusKm)
+        val emscResult = fetchFromEmsc(scope, userLat, userLon, radiusKm, effectiveMinMag)
         val finalResult = if (emscResult != null) {
             emscResult
         } else {
-            fetchFromUsgs(scope, userLat, userLon, radiusKm) ?: FetchResult(emptyList(), "Sin conexión")
+            fetchFromUsgs(scope, userLat, userLon, radiusKm, effectiveMinMag) ?: FetchResult(emptyList(), "Sin conexión")
         }
 
         if (finalResult.sourceUsed != "Sin conexión") {
@@ -344,7 +346,8 @@ object EarthquakeHelper {
         scope: Scope,
         userLat: Double,
         userLon: Double,
-        radiusKm: Int
+        radiusKm: Int,
+        minMag: Double
     ): FetchResult? {
         return try {
             val startIso = Instant.now().minus(7, ChronoUnit.DAYS)
@@ -355,14 +358,14 @@ object EarthquakeHelper {
             val base = StringBuilder("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=35&orderby=time&start=$startIso")
             when (scope) {
                 Scope.NEARBY -> {
-                    val deg = (radiusKm / 111.0).coerceAtLeast(0.5)
-                    base.append(String.format(Locale.US, "&lat=%.4f&lon=%.4f&maxradius=%.3f&minmag=1.5", userLat, userLon, deg))
+                    val deg = (radiusKm / 111.0).coerceAtLeast(0.5) + 0.1
+                    base.append(String.format(Locale.US, "&lat=%.4f&lon=%.4f&maxradius=%.3f&minmag=%.1f", userLat, userLon, deg, minMag))
                 }
                 Scope.SPAIN -> {
-                    base.append("&minlat=27.0&maxlat=44.5&minlon=-19.0&maxlon=5.0&minmag=1.5")
+                    base.append(String.format(Locale.US, "&minlat=27.0&maxlat=44.5&minlon=-19.0&maxlon=5.0&minmag=%.1f", minMag))
                 }
                 Scope.WORLD -> {
-                    base.append("&minmag=4.5")
+                    base.append(String.format(Locale.US, "&minmag=%.1f", minMag))
                 }
             }
 
@@ -395,7 +398,7 @@ object EarthquakeHelper {
                 val coords = geom?.optJSONArray("coordinates")
 
                 val mag = props.optDouble("mag", Double.NaN)
-                if (mag.isNaN()) continue
+                if (mag.isNaN() || mag < minMag) continue
 
                 val lon = props.optDouble("lon", coords?.optDouble(0, Double.NaN) ?: Double.NaN)
                 val lat = props.optDouble("lat", coords?.optDouble(1, Double.NaN) ?: Double.NaN)
@@ -413,7 +416,7 @@ object EarthquakeHelper {
                 if (timeMs <= 0L) continue
 
                 val dist = haversineKm(userLat, userLon, lat, lon)
-                if (scope == Scope.NEARBY && dist > radiusKm * 1.05) continue
+                if (scope == Scope.NEARBY && dist > radiusKm.toDouble()) continue
 
                 val place = formatPlaceName(props.optString("flynn_region", "Región desconocida"))
                 val id = feat.optString("id", props.optString("unid", "emsc_$timeMs")).ifBlank { "emsc_$timeMs" }
@@ -443,7 +446,8 @@ object EarthquakeHelper {
         scope: Scope,
         userLat: Double,
         userLon: Double,
-        radiusKm: Int
+        radiusKm: Int,
+        minMag: Double
     ): FetchResult? {
         return try {
             val startIso = Instant.now().minus(7, ChronoUnit.DAYS)
@@ -454,13 +458,13 @@ object EarthquakeHelper {
             val base = StringBuilder("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=35&orderby=time&starttime=$startIso")
             when (scope) {
                 Scope.NEARBY -> {
-                    base.append(String.format(Locale.US, "&latitude=%.4f&longitude=%.4f&maxradiuskm=%d&minmagnitude=1.5", userLat, userLon, radiusKm))
+                    base.append(String.format(Locale.US, "&latitude=%.4f&longitude=%.4f&maxradiuskm=%d&minmagnitude=%.1f", userLat, userLon, radiusKm, minMag))
                 }
                 Scope.SPAIN -> {
-                    base.append("&minlatitude=27.0&maxlatitude=44.5&minlongitude=-19.0&maxlongitude=5.0&minmagnitude=1.5")
+                    base.append(String.format(Locale.US, "&minlatitude=27.0&maxlatitude=44.5&minlongitude=-19.0&maxlongitude=5.0&minmagnitude=%.1f", minMag))
                 }
                 Scope.WORLD -> {
-                    base.append("&minmagnitude=4.5")
+                    base.append(String.format(Locale.US, "&minmagnitude=%.1f", minMag))
                 }
             }
 
@@ -487,7 +491,7 @@ object EarthquakeHelper {
                 val coords = feat.optJSONObject("geometry")?.optJSONArray("coordinates") ?: continue
 
                 val mag = props.optDouble("mag", Double.NaN)
-                if (mag.isNaN()) continue
+                if (mag.isNaN() || mag < minMag) continue
                 val lon = coords.optDouble(0, Double.NaN)
                 val lat = coords.optDouble(1, Double.NaN)
                 val depthKm = abs(coords.optDouble(2, 0.0))
@@ -497,7 +501,7 @@ object EarthquakeHelper {
                 if (timeMs <= 0L) continue
 
                 val dist = haversineKm(userLat, userLon, lat, lon)
-                if (scope == Scope.NEARBY && dist > radiusKm * 1.05) continue
+                if (scope == Scope.NEARBY && dist > radiusKm.toDouble()) continue
 
                 val place = props.optString("place", "Región desconocida").ifBlank { "Región desconocida" }
                 val id = feat.optString("id", "usgs_$timeMs").ifBlank { "usgs_$timeMs" }

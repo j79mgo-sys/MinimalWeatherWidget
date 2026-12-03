@@ -1152,10 +1152,9 @@ class MainActivity : ComponentActivity() {
               <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la transparencia del fondo (0%–100%) en ⚙️ Ajustes.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">3. 📈 GRÁFICO 24H Y BARRA RÁPIDA DE 7 DÍAS</h4>
+            <h4 style="color:#2B6CB0;">3. 📅 BARRA RÁPIDA DE 7 DÍAS</h4>
             <ul>
               <li><b>Barra de 7 días</b>: Pulsa cualquier día en la barra superior para saltar al instante a su previsión por horas.</li>
-              <li><b>Gráfico Próximas 24h</b>: Muestra de un vistazo la curva de temperatura y las barras de lluvia (puedes plegarlo pulsando su título).</li>
             </ul>
 
             <h4 style="color:#2B6CB0;">4. 🏃 DEPORTE AL AIRE LIBRE Y 📷 ASTRONOMÍA</h4>
@@ -3005,52 +3004,6 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        // Tarjeta con gráfico de las próximas 24 horas (temperatura + lluvia)
-        val rainNumberRegex = Regex("(\\d+(?:[.,]\\d+)?)")
-        val chart24hPoints = list.asSequence()
-            .filter { !it.isAstroEvent }
-            .take(24)
-            .mapNotNull { item ->
-                val tempF = item.temp.replace("°", "").trim().toFloatOrNull() ?: return@mapNotNull null
-                val rainF = rainNumberRegex.find(item.rainLiters)
-                    ?.groupValues?.getOrNull(1)
-                    ?.replace(",", ".")
-                    ?.toFloatOrNull() ?: 0f
-                Forecast24hChartView.HourPoint("${item.hour}h", tempF, rainF)
-            }
-            .toList()
-
-        if (chart24hPoints.size >= 2) {
-            val chartWrapper = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-            val tvLegend = TextView(this).apply {
-                text = "🟠 Temperatura (°C)   •   🔵 Lluvia (l/m²)"
-                textSize = 11.5f
-                setTextColor(Color.parseColor("#718096"))
-                setPadding(dp(2), 0, dp(2), dp(4))
-            }
-            val chartView = Forecast24hChartView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(148)
-                )
-                setData(chart24hPoints)
-            }
-            chartWrapper.addView(tvLegend)
-            chartWrapper.addView(chartView)
-
-            val chartCard = makeCardCollapsible(
-                prefKey = "card_open_chart_24h",
-                headerTitle = "📈 Próximas 24 horas",
-                contentView = chartWrapper,
-                bgColorHex = "#FFFFFF",
-                strokeColorHex = "#E2E8F0",
-                defaultOpen = true
-            )
-            contentLayout.addView(chartCard)
-        }
-
         // Título de Previsión por Horas
         val tvHourlyTitle = TextView(this).apply {
             text = "⏱️ Previsión por Horas"
@@ -3465,12 +3418,15 @@ class MainActivity : ComponentActivity() {
                     }
 
                     listContainer.removeAllViews()
+                    val radiusKm = EarthquakeHelper.getRadiusKm(this@MainActivity)
+                    val userMinMag = EarthquakeHelper.getMinMag(this@MainActivity).toDouble()
+                    val minMagStr = String.format(Locale.US, "%.1f", userMinMag)
+                    val worldMinMagStr = String.format(Locale.US, "%.1f", max(userMinMag, 4.5))
                     if (res.events.isEmpty()) {
-                        val radiusKm = EarthquakeHelper.getRadiusKm(this@MainActivity)
                         val emptyMsg = when (scope) {
-                            EarthquakeHelper.Scope.NEARBY -> "Sin terremotos registrados en los últimos 7 días en un radio de $radiusKm km."
-                            EarthquakeHelper.Scope.SPAIN -> "Sin terremotos registrados en España en los últimos 7 días."
-                            EarthquakeHelper.Scope.WORLD -> "Sin terremotos M≥4.5 disponibles en este momento."
+                            EarthquakeHelper.Scope.NEARBY -> "Sin terremotos M ≥ $minMagStr en los últimos 7 días en un radio de $radiusKm km."
+                            EarthquakeHelper.Scope.SPAIN -> "Sin terremotos M ≥ $minMagStr registrados en España en los últimos 7 días."
+                            EarthquakeHelper.Scope.WORLD -> "Sin terremotos M ≥ $worldMinMagStr disponibles en este momento."
                         }
                         listContainer.addView(TextView(this@MainActivity).apply {
                             text = emptyMsg
@@ -3479,11 +3435,10 @@ class MainActivity : ComponentActivity() {
                             setPadding(dp(2), dp(6), dp(2), dp(6))
                         })
                     } else {
-                        val radiusKm = EarthquakeHelper.getRadiusKm(this@MainActivity)
                         val subtitleText = when (scope) {
-                            EarthquakeHelper.Scope.NEARBY -> "Últimos 7 días • Radio $radiusKm km • Fuente: ${res.sourceUsed}"
-                            EarthquakeHelper.Scope.SPAIN -> "Últimos 7 días • España y entorno • Fuente: ${res.sourceUsed}"
-                            EarthquakeHelper.Scope.WORLD -> "Últimos 7 días • Mundo (M ≥ 4.5) • Fuente: ${res.sourceUsed}"
+                            EarthquakeHelper.Scope.NEARBY -> "Últimos 7 días • M ≥ $minMagStr • Radio $radiusKm km • Fuente: ${res.sourceUsed}"
+                            EarthquakeHelper.Scope.SPAIN -> "Últimos 7 días • M ≥ $minMagStr • España y entorno • Fuente: ${res.sourceUsed}"
+                            EarthquakeHelper.Scope.WORLD -> "Últimos 7 días • Mundo (M ≥ $worldMinMagStr) • Fuente: ${res.sourceUsed}"
                         }
                         listContainer.addView(TextView(this@MainActivity).apply {
                             text = subtitleText

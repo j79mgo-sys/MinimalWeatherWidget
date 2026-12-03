@@ -371,7 +371,7 @@ object AppSettingsDialog {
         quakeBox.addView(quakeThresholdsRow)
 
         val lblQuakeHint = TextView(activity).apply {
-            text = "Respeta el horario silencioso salvo sismos fuertes (≥ 5.0). El icono 🌋 en el widget solo aparece si hubo un sismo cercano en las últimas 24 h."
+            text = "Mag. mín. y Radio filtran la ficha 🌋 Terremotos, las notificaciones y el icono 🌋 del widget (últimas 24 h). Respeta el horario silencioso salvo sismos fuertes (≥ 5.0)."
             textSize = 11.5f
             setTextColor(Color.parseColor("#4A5568"))
             setPadding(0, dp(2), 0, 0)

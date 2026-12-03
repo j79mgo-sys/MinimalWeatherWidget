@@ -684,8 +684,7 @@ function initCollapsibleCards() {
   const specs = [
     { key: 'card_open_warnings', body: 'warningsBody', arrow: 'warningsArrow', def: false },
     { key: 'card_open_reservoirs', body: 'embalsesBody', arrow: 'embalsesArrow', def: false },
-    { key: 'card_open_earthquakes', body: 'earthquakesBody', arrow: 'earthquakesArrow', def: false },
-    { key: 'card_open_chart_24h', body: 'chart24hBody', arrow: 'chart24hArrow', def: true }
+    { key: 'card_open_earthquakes', body: 'earthquakesBody', arrow: 'earthquakesArrow', def: false }
   ];
   for (const s of specs) {
     const isOpen = getBoolCfg(s.key, s.def);
@@ -704,9 +703,6 @@ function toggleCollapsibleCard(prefKey, bodyId, arrowId) {
   bodyEl.style.display = willOpen ? 'block' : 'none';
   if (arrowEl) arrowEl.textContent = willOpen ? '▼' : '▶';
   localStorage.setItem(prefKey, String(willOpen));
-  if (willOpen && bodyId === 'chart24hBody' && lastWeatherData) {
-    drawForecast24hChart(lastWeatherData);
-  }
 }
 
 // =========================================================================
@@ -805,11 +801,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.scrollTo(0, 0);
   initApp();
   window.addEventListener('scroll', onWindowScrollHighlightDay, { passive: true });
-  window.addEventListener('resize', () => {
-    if (lastWeatherData && getBoolCfg('card_open_chart_24h', true)) {
-      drawForecast24hChart(lastWeatherData);
-    }
-  });
   if (window.matchMedia) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (lastWeatherData && getStrCfg('widget_theme_mode', 'light') === 'system') {
@@ -922,7 +913,6 @@ function renderAllFromData(data, tidesMap) {
   renderWarningsCard(data);
   renderProvinceReservoirsCard(currentCity);
   loadEarthquakesForCurrentLocation(false);
-  drawForecast24hChart(data);
   render168HoursTimeline(data, tidesMap);
   if (!initialScrollResetDone) {
     initialScrollResetDone = true;
@@ -1220,167 +1210,7 @@ function renderWarningsCard(data) {
 }
 
 // =========================================================================
-// 3. GRÁFICO PRÓXIMAS 24 HORAS (Clon Canvas de Forecast24hChartView.kt)
-// =========================================================================
-function drawForecast24hChart(data) {
-  const canvas = document.getElementById('forecast24hCanvas');
-  if (!canvas || !data || !data.hourly) return;
-  const bodyEl = document.getElementById('chart24hBody');
-  if (bodyEl && bodyEl.style.display === 'none') return;
-
-  const nowParts = getMadridNowParts();
-  const points = [];
-  for (let i = 0; i < data.hourly.time.length && points.length < 24; i++) {
-    const tStr = data.hourly.time[i];
-    const dateStr = tStr.substring(0, 10);
-    const hr = parseInt(tStr.substring(11, 13), 10) || 0;
-    if (dateStr < nowParts.dateStr) continue;
-    if (dateStr === nowParts.dateStr && hr < nowParts.hour) continue;
-    points.push({
-      hourLabel: `${String(hr).padStart(2, '0')}h`,
-      tempC: data.hourly.temperature_2m[i] ?? 0,
-      rainMm: data.hourly.precipitation[i] ?? 0
-    });
-  }
-  if (points.length < 2) return;
-
-  const dpr = window.devicePixelRatio || 1;
-  const cssW = canvas.clientWidth || 340;
-  const cssH = 148;
-  canvas.width = Math.round(cssW * dpr);
-  canvas.height = Math.round(cssH * dpr);
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, cssW, cssH);
-
-  const padLeft = 16, padRight = 16, padTop = 24, padBottom = 22;
-  const chartW = Math.max(1, cssW - padLeft - padRight);
-  const chartH = Math.max(1, cssH - padTop - padBottom);
-  const bottomY = padTop + chartH;
-
-  // Líneas guía horizontales
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 1;
-  [padTop, padTop + chartH * 0.5, bottomY].forEach(y => {
-    ctx.beginPath();
-    ctx.moveTo(padLeft, y);
-    ctx.lineTo(padLeft + chartW, y);
-    ctx.stroke();
-  });
-
-  const minT = Math.min(...points.map(p => p.tempC));
-  const maxT = Math.max(...points.map(p => p.tempC));
-  const rangeT = Math.max(2, maxT - minT);
-  const maxRain = Math.max(2, ...points.map(p => p.rainMm));
-  const stepX = chartW / (points.length - 1);
-
-  // 1. Barras azules de lluvia
-  const barW = Math.max(4, Math.min(14, stepX * 0.58));
-  const rainMaxH = chartH * 0.42;
-  ctx.fillStyle = '#63B3ED';
-  points.forEach((p, i) => {
-    if (p.rainMm > 0) {
-      const cx = padLeft + i * stepX;
-      const bh = Math.max(4, (p.rainMm / maxRain) * rainMaxH);
-      roundRect(ctx, cx - barW / 2, bottomY - bh, barW, bh, 3);
-      ctx.fill();
-    }
-  });
-
-  // 2. Curva suave de temperatura + relleno degradado
-  const xs = points.map((_, i) => padLeft + i * stepX);
-  const ys = points.map(p => bottomY - 6 - ((p.tempC - minT) / rangeT) * (chartH - 14));
-
-  const grad = ctx.createLinearGradient(0, padTop, 0, bottomY);
-  grad.addColorStop(0, 'rgba(246, 173, 85, 0.27)');
-  grad.addColorStop(1, 'rgba(246, 173, 85, 0.02)');
-
-  ctx.beginPath();
-  ctx.moveTo(xs[0], ys[0]);
-  for (let i = 0; i < points.length - 1; i++) {
-    const midX = (xs[i] + xs[i + 1]) * 0.5;
-    ctx.bezierCurveTo(midX, ys[i], midX, ys[i + 1], xs[i + 1], ys[i + 1]);
-  }
-  ctx.lineTo(xs[xs.length - 1], bottomY);
-  ctx.lineTo(xs[0], bottomY);
-  ctx.closePath();
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(xs[0], ys[0]);
-  for (let i = 0; i < points.length - 1; i++) {
-    const midX = (xs[i] + xs[i + 1]) * 0.5;
-    ctx.bezierCurveTo(midX, ys[i], midX, ys[i + 1], xs[i + 1], ys[i + 1]);
-  }
-  ctx.strokeStyle = '#DD6B20';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-
-  // 3. Puntos destacados (actual, máxima, mínima)
-  let maxIdx = 0, minIdx = 0;
-  points.forEach((p, i) => {
-    if (p.tempC > points[maxIdx].tempC) maxIdx = i;
-    if (p.tempC < points[minIdx].tempC) minIdx = i;
-  });
-  const keyIndices = [...new Set([0, maxIdx, minIdx])];
-  ctx.font = 'bold 10.5px sans-serif';
-  ctx.textAlign = 'center';
-
-  for (const idx of keyIndices) {
-    const cx = xs[idx], cy = ys[idx];
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#DD6B20';
-    ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, Math.PI * 2); ctx.fill();
-
-    const labelY = (idx === minIdx && idx !== maxIdx)
-      ? Math.min(bottomY - 4, cy + 14)
-      : Math.max(13, cy - 8);
-    const safeX = Math.max(padLeft + 10, Math.min(cssW - padRight - 10, cx));
-    ctx.fillStyle = '#2D3748';
-    ctx.fillText(`${Math.round(points[idx].tempC)}°`, safeX, labelY);
-  }
-
-  // Etiqueta lluvia máxima
-  let maxRainIdx = -1;
-  points.forEach((p, i) => {
-    if (maxRainIdx === -1 || p.rainMm > points[maxRainIdx].rainMm) maxRainIdx = i;
-  });
-  if (maxRainIdx >= 0 && points[maxRainIdx].rainMm >= 0.1) {
-    const r = points[maxRainIdx].rainMm;
-    const rText = r >= 10 ? `${Math.round(r)}l` : `${r.toFixed(1)}l`;
-    const rx = Math.max(padLeft + 16, Math.min(cssW - padRight - 16, xs[maxRainIdx]));
-    const bh = Math.max(4, (r / maxRain) * rainMaxH);
-    ctx.font = 'bold 9.5px sans-serif';
-    ctx.fillStyle = '#1D4ED8';
-    ctx.fillText(`☂${rText}`, rx, bottomY - bh - 4);
-  }
-
-  // 4. Eje X (cada ~4h)
-  ctx.font = '10px sans-serif';
-  ctx.fillStyle = '#718096';
-  const tickStep = Math.max(1, Math.floor(points.length / 6));
-  for (let i = 0; i < points.length; i += tickStep) {
-    const tx = Math.max(padLeft + 10, Math.min(cssW - padRight - 10, xs[i]));
-    ctx.fillText(points[i].hourLabel, tx, cssH - 5);
-  }
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-// =========================================================================
-// 4. TIMELINE HORARIA + SOL + LUNA + MAREAS + BARRA RÁPIDA DE 7 DÍAS
+// 3. TIMELINE HORARIA + SOL + LUNA + MAREAS + BARRA RÁPIDA DE 7 DÍAS
 // =========================================================================
 function formatLiters(rainMm) {
   if (!rainMm || rainMm < 0.05) return '';
@@ -2301,16 +2131,16 @@ function formatQuakeLocalTimeWeb(timeMs) {
   }
 }
 
-async function fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm) {
+async function fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm, minMag) {
   const startIso = new Date(Date.now() - 7 * 86400 * 1000).toISOString().split('.')[0];
   let url = `https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=35&orderby=time&start=${encodeURIComponent(startIso)}`;
   if (scope === 'nearby') {
-    const deg = Math.max(0.5, radiusKm / 111.0).toFixed(3);
-    url += `&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&maxradius=${deg}&minmag=1.5`;
+    const deg = (Math.max(0.5, radiusKm / 111.0) + 0.1).toFixed(3);
+    url += `&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&maxradius=${deg}&minmag=${minMag.toFixed(1)}`;
   } else if (scope === 'spain') {
-    url += '&minlat=27.0&maxlat=44.5&minlon=-19.0&maxlon=5.0&minmag=1.5';
+    url += `&minlat=27.0&maxlat=44.5&minlon=-19.0&maxlon=5.0&minmag=${minMag.toFixed(1)}`;
   } else {
-    url += '&minmag=4.5';
+    url += `&minmag=${minMag.toFixed(1)}`;
   }
   const res = await fetch(url);
   if (res.status === 204) return { events: [], source: 'EMSC' };
@@ -2324,13 +2154,13 @@ async function fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm) {
     const mag = Number(p.mag);
     const eLon = p.lon != null ? Number(p.lon) : Number(coords[0]);
     const eLat = p.lat != null ? Number(p.lat) : Number(coords[1]);
-    if (Number.isNaN(mag) || Number.isNaN(eLat) || Number.isNaN(eLon)) continue;
+    if (Number.isNaN(mag) || mag < minMag || Number.isNaN(eLat) || Number.isNaN(eLon)) continue;
     const depthKm = p.depth != null ? Math.abs(Number(p.depth)) : Math.abs(Number(coords[2] || 0));
     const tStr = String(p.time || '');
     const tMs = Date.parse(tStr.endsWith('Z') || tStr.includes('+') ? tStr : `${tStr}Z`);
     if (Number.isNaN(tMs)) continue;
     const dist = haversineKmWeb(lat, lon, eLat, eLon);
-    if (scope === 'nearby' && dist > radiusKm * 1.05) continue;
+    if (scope === 'nearby' && dist > radiusKm) continue;
     events.push({
       id: String(f.id || p.unid || `emsc_${tMs}`),
       magnitude: mag,
@@ -2347,15 +2177,15 @@ async function fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm) {
   return { events, source: 'EMSC' };
 }
 
-async function fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm) {
+async function fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm, minMag) {
   const startIso = new Date(Date.now() - 7 * 86400 * 1000).toISOString().split('.')[0];
   let url = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=35&orderby=time&starttime=${encodeURIComponent(startIso)}`;
   if (scope === 'nearby') {
-    url += `&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&maxradiuskm=${radiusKm}&minmagnitude=1.5`;
+    url += `&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&maxradiuskm=${radiusKm}&minmagnitude=${minMag.toFixed(1)}`;
   } else if (scope === 'spain') {
-    url += '&minlatitude=27.0&maxlatitude=44.5&minlongitude=-19.0&maxlongitude=5.0&minmagnitude=1.5';
+    url += `&minlatitude=27.0&maxlatitude=44.5&minlongitude=-19.0&maxlongitude=5.0&minmagnitude=${minMag.toFixed(1)}`;
   } else {
-    url += '&minmagnitude=4.5';
+    url += `&minmagnitude=${minMag.toFixed(1)}`;
   }
   const res = await fetch(url);
   if (!res.ok) throw new Error(`USGS HTTP ${res.status}`);
@@ -2370,9 +2200,9 @@ async function fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm) {
     const eLat = Number(coords[1]);
     const depthKm = Math.abs(Number(coords[2] || 0));
     const tMs = Number(p.time);
-    if (Number.isNaN(mag) || Number.isNaN(eLat) || Number.isNaN(eLon) || Number.isNaN(tMs)) continue;
+    if (Number.isNaN(mag) || mag < minMag || Number.isNaN(eLat) || Number.isNaN(eLon) || Number.isNaN(tMs)) continue;
     const dist = haversineKmWeb(lat, lon, eLat, eLon);
-    if (scope === 'nearby' && dist > radiusKm * 1.05) continue;
+    if (scope === 'nearby' && dist > radiusKm) continue;
     events.push({
       id: String(f.id || `usgs_${tMs}`),
       magnitude: mag,
@@ -2391,7 +2221,9 @@ async function fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm) {
 
 async function fetchEarthquakesWeb(scope, lat, lon, forceRefresh = false) {
   const radiusKm = Math.round(getNumCfg('notif_quake_radius_km', 300));
-  const metaSig = `${scope}_${radiusKm}_${lat.toFixed(1)}_${lon.toFixed(1)}`;
+  const userMinMag = Math.max(1.0, Math.min(9.0, getNumCfg('notif_quake_min_mag', 3.5)));
+  const effectiveMinMag = scope === 'world' ? Math.max(userMinMag, 4.5) : userMinMag;
+  const metaSig = `${scope}_${radiusKm}_${effectiveMinMag.toFixed(1)}_${lat.toFixed(1)}_${lon.toFixed(1)}`;
   if (!forceRefresh) {
     const cTime = parseInt(localStorage.getItem(`quake_cache_time_${scope}`) || '0', 10);
     const cMeta = localStorage.getItem(`quake_cache_meta_${scope}`) || '';
@@ -2402,10 +2234,10 @@ async function fetchEarthquakesWeb(scope, lat, lon, forceRefresh = false) {
   }
   let result;
   try {
-    result = await fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm);
+    result = await fetchQuakesFromEmscWeb(scope, lat, lon, radiusKm, effectiveMinMag);
   } catch (_emscErr) {
     try {
-      result = await fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm);
+      result = await fetchQuakesFromUsgsWeb(scope, lat, lon, radiusKm, effectiveMinMag);
     } catch (_usgsErr) {
       return { events: [], source: 'Sin conexión' };
     }
@@ -2523,21 +2355,24 @@ async function loadEarthquakesForCurrentLocation(forceRefresh = false) {
 
   if (!listEl) return;
   const radiusKm = Math.round(getNumCfg('notif_quake_radius_km', 300));
+  const userMinMag = Math.max(1.0, Math.min(9.0, getNumCfg('notif_quake_min_mag', 3.5)));
+  const minMagStr = userMinMag.toFixed(1);
+  const worldMinMagStr = Math.max(userMinMag, 4.5).toFixed(1);
   if (!res.events || res.events.length === 0) {
     const msg = scope === 'nearby'
-      ? `Sin terremotos registrados en los últimos 7 días en un radio de ${radiusKm} km.`
+      ? `Sin terremotos M ≥ ${minMagStr} en los últimos 7 días en un radio de ${radiusKm} km.`
       : (scope === 'spain'
-        ? 'Sin terremotos registrados en España en los últimos 7 días.'
-        : 'Sin terremotos M≥4.5 disponibles en este momento.');
+        ? `Sin terremotos M ≥ ${minMagStr} registrados en España en los últimos 7 días.`
+        : `Sin terremotos M ≥ ${worldMinMagStr} disponibles en este momento.`);
     listEl.innerHTML = `<div style="font-size:0.82rem; color:#4A5568; padding:4px 2px;">${msg}</div>`;
     return;
   }
 
   const sub = scope === 'nearby'
-    ? `Últimos 7 días • Radio ${radiusKm} km • Fuente: ${res.source}`
+    ? `Últimos 7 días • M ≥ ${minMagStr} • Radio ${radiusKm} km • Fuente: ${res.source}`
     : (scope === 'spain'
-      ? `Últimos 7 días • España y entorno • Fuente: ${res.source}`
-      : `Últimos 7 días • Mundo (M ≥ 4.5) • Fuente: ${res.source}`);
+      ? `Últimos 7 días • M ≥ ${minMagStr} • España y entorno • Fuente: ${res.source}`
+      : `Últimos 7 días • Mundo (M ≥ ${worldMinMagStr}) • Fuente: ${res.source}`);
 
   lastRenderedQuakes = res.events.slice(0, 12);
   let html = `<div style="font-size:0.72rem; color:#718096; margin-bottom:6px;">${escapeHtml(sub)}</div>`;
