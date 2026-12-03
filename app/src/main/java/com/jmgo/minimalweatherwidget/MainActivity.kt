@@ -130,7 +130,11 @@ class MainActivity : ComponentActivity() {
                 val askedBg = prefs.getBoolean("asked_background_location", false)
                 if (!askedBg) {
                     AlertDialog.Builder(this)
-                        .setMessage("Para que el widget actualice tu localidad automáticamente cuando te desplaces sin abrir la app, selecciona 'Permitir todo el tiempo' en la siguiente pantalla.")
+                        .setTitle("Ubicación en segundo plano")
+                        .setMessage(
+                            "Minimal Weather Widget recopila datos de ubicación para actualizar automáticamente el widget de la pantalla de inicio y los avisos meteorológicos y sísmicos de tu localidad, incluso cuando la aplicación está cerrada o no está en uso.\n\n" +
+                                "En la siguiente pantalla, selecciona «Permitir todo el tiempo» para activar esta función."
+                        )
                         .setPositiveButton("Continuar") { _, _ ->
                             prefs.edit().putBoolean("asked_background_location", true).apply()
                             requestPermissions(
@@ -138,7 +142,7 @@ class MainActivity : ComponentActivity() {
                                 REQ_CODE_BG_LOCATION
                             )
                         }
-                        .setNegativeButton("Cancelar") { dialog, _ ->
+                        .setNegativeButton("Ahora no") { dialog, _ ->
                             prefs.edit().putBoolean("asked_background_location", true).apply()
                             dialog.dismiss()
                         }
