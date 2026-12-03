@@ -32,7 +32,7 @@ import java.util.Locale
  * Diálogo unificado de ⚙️ Ajustes organizado por secciones:
  * 1. Widget (tema claro/oscuro/sistema, opacidad, viento máximo y 4.ª fila personalizable)
  * 2. Ventana foto de la Luna (horas antes y después del amanecer y del atardecer)
- * 3. Notificación permanente y aviso de lluvia inminente (1-2 h)
+ * 3. Notificación permanente y aviso de lluvia inminente (horas configurables)
  * 4. Avisos para mañana (botón ver avisos, hora configurable, horario silencioso y 11 condiciones)
  */
 object AppSettingsDialog {
@@ -290,14 +290,46 @@ object AppSettingsDialog {
             isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED, false)
             setPadding(0, padXs, 0, padSm)
         }
+        val savedImminentRainHours = WeatherNotificationHelper.getImminentRainHours(activity)
         val imminentRainSwitch = Switch(activity).apply {
-            text = "☔ Aviso de lluvia inminente (próximas 1–2 h)"
+            text = "☔ Aviso de lluvia inminente"
             textSize = 14f
             isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED, false)
             setPadding(0, padXs, 0, padXs)
         }
+        val imminentRainHoursRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, 0)
+        }
+        val tvImminentRainPrefix = TextView(activity).apply {
+            text = "Antelación:"
+            textSize = 12.5f
+            maxLines = 1
+            setTextColor(Color.parseColor("#2D3748"))
+            setPadding(0, 0, dp(6), 0)
+        }
+        val etImminentRainHours = EditText(activity).apply {
+            setText(savedImminentRainHours.toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+            textSize = 13f
+            gravity = Gravity.CENTER
+            minWidth = dp(44)
+        }
+        val tvImminentRainSuffix = TextView(activity).apply {
+            text = "h (1–24)"
+            textSize = 12.5f
+            maxLines = 1
+            setTextColor(Color.parseColor("#4A5568"))
+            setPadding(dp(6), 0, 0, 0)
+        }
+        imminentRainHoursRow.addView(tvImminentRainPrefix)
+        imminentRainHoursRow.addView(etImminentRainHours)
+        imminentRainHoursRow.addView(tvImminentRainSuffix)
+
         liveNotifBox.addView(persistentSwitch)
         liveNotifBox.addView(imminentRainSwitch)
+        liveNotifBox.addView(imminentRainHoursRow)
         container.addView(liveNotifBox)
 
         // ==========================================================
@@ -726,8 +758,14 @@ object AppSettingsDialog {
                 }
 
                 // Sección Notificaciones en tiempo real + programación
+                val newImminentRainHours = (etImminentRainHours.text.toString().toIntOrNull()
+                    ?: WeatherNotificationHelper.DEFAULT_IMMINENT_RAIN_HOURS).coerceIn(1, 24)
                 editor.putBoolean(WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED, persistentEnabled)
                 editor.putBoolean(WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED, imminentRainEnabled)
+                editor.putInt(WeatherNotificationHelper.PREF_IMMINENT_RAIN_HOURS, newImminentRainHours)
+                if (newImminentRainHours != savedImminentRainHours) {
+                    editor.remove("last_imminent_rain_notif_time")
+                }
                 editor.putInt(WeatherNotificationHelper.PREF_SCHEDULE_HOUR, selectedSchedHour)
                 editor.putInt(WeatherNotificationHelper.PREF_SCHEDULE_MINUTE, selectedSchedMin)
                 editor.putBoolean(WeatherNotificationHelper.PREF_QUIET_HOURS_ENABLED, swQuietHours.isChecked)

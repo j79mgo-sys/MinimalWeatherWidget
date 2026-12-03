@@ -191,9 +191,14 @@
       <div class="settings-section-title">📌 NOTIFICACIONES EN TIEMPO REAL</div>
       <div class="settings-card">
         <label class="switch-row">
-          <span>☔ Aviso de lluvia inminente (próximas 1–2 h)</span>
+          <span>☔ Aviso de lluvia inminente</span>
           <input type="checkbox" id="cfgImminentRain">
         </label>
+        <div class="inline-pair-row">
+          <span>Antelación:</span>
+          <input type="number" step="1" min="1" max="24" id="cfgImminentRainHours" class="num-input-sm">
+          <span>h (1–24)</span>
+        </div>
       </div>
 
       <!-- SECCIÓN 4: TERREMOTOS -->
@@ -456,7 +461,7 @@
         <h4>5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
         <ul>
           <li><b>🌋 Terremotos</b>: Tarjeta plegable con sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + acceso al portal del IGN). Incluye avisos configurables y un <b>indicador discreto 🌋 en el widget</b> que solo aparece si hubo un sismo cercano en las últimas 24 h.</li>
-          <li><b>Lluvia inminente</b>: Avisa si va a llover en las próximas 1–2 horas reutilizando la caché sin gastar peticiones extra.</li>
+          <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación configuradas (1–24 h) reutilizando la caché sin gastar peticiones extra.</li>
           <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, ventana lunar, mareas...) y consulta en cualquier momento los avisos actuales de mañana.</li>
         </ul>
       </div>

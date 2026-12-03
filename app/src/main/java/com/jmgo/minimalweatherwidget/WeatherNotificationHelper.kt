@@ -45,6 +45,8 @@ object WeatherNotificationHelper {
     const val PREF_PERSISTENT_CURRENT_ENABLED = "notif_persistent_current_enabled"
     const val PREF_WIDGET_SHOW_WIND_GUST = "widget_show_wind_gust"
     const val PREF_IMMINENT_RAIN_ENABLED = "notif_imminent_rain_enabled"
+    const val PREF_IMMINENT_RAIN_HOURS = "notif_imminent_rain_hours"
+    const val DEFAULT_IMMINENT_RAIN_HOURS = 2
     const val PREF_SCHEDULE_HOUR = "notif_schedule_hour"
     const val PREF_SCHEDULE_MINUTE = "notif_schedule_minute"
     const val PREF_QUIET_HOURS_ENABLED = "notif_quiet_hours_enabled"
@@ -56,8 +58,13 @@ object WeatherNotificationHelper {
     private const val PERSISTENT_CHANNEL_NAME = "Tiempo actual (permanente)"
     private const val PERSISTENT_NOTIFICATION_ID = 2002
     private const val IMMINENT_RAIN_CHANNEL_ID = "weather_imminent_rain_channel"
-    private const val IMMINENT_RAIN_CHANNEL_NAME = "Lluvia inminente (1-2 h)"
+    private const val IMMINENT_RAIN_CHANNEL_NAME = "Lluvia inminente"
     private const val IMMINENT_RAIN_NOTIFICATION_ID = 2003
+
+    fun getImminentRainHours(context: Context): Int {
+        val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        return prefs.getInt(PREF_IMMINENT_RAIN_HOURS, DEFAULT_IMMINENT_RAIN_HOURS).coerceIn(1, 24)
+    }
 
     private fun drawTextFitted(
         canvas: Canvas,
@@ -329,10 +336,13 @@ object WeatherNotificationHelper {
             return
         }
 
-        // Evitar repetir la alerta más de una vez cada 3 horas
+        val hoursAhead = getImminentRainHours(context)
+
+        // Evitar repetir la alerta con demasiada frecuencia
         val nowMs = System.currentTimeMillis()
         val lastNotif = prefs.getLong("last_imminent_rain_notif_time", 0L)
-        if (nowMs - lastNotif < 3L * 60L * 60L * 1000L) return
+        val cooldownHours = if (hoursAhead <= 1) 2L else 3L
+        if (nowMs - lastNotif < cooldownHours * 60L * 60L * 1000L) return
 
         val rawJson = prefs.getString("cached_open_meteo_raw_json", null) ?: return
         try {
@@ -343,7 +353,7 @@ object WeatherNotificationHelper {
             val probs = hourly.optJSONArray("precipitation_probability")
 
             val now = java.time.LocalDateTime.now()
-            val windowEnd = now.plusHours(2).plusMinutes(15)
+            val windowEnd = now.plusHours(hoursAhead.toLong()).plusMinutes(15)
 
             var bestRainMm = 0.0
             var bestProb = -1
@@ -374,7 +384,7 @@ object WeatherNotificationHelper {
                     IMMINENT_RAIN_CHANNEL_NAME,
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Avisos cuando se espera lluvia en las próximas 1-2 horas"
+                    description = "Avisos cuando se espera lluvia dentro de las horas de antelación configuradas"
                 }
                 nm.createNotificationChannel(channel)
 
@@ -384,7 +394,8 @@ object WeatherNotificationHelper {
                     ?: "tu zona"
                 val mmStr = String.format(java.util.Locale.US, "%.1f", bestRainMm)
                 val probPart = if (bestProb >= 0) " ($bestProb%)" else ""
-                val body = "Se esperan $mmStr l/m²$probPart sobre las $bestTimeLabel"
+                val hoursLabel = if (hoursAhead == 1) "próxima 1 h" else "próximas $hoursAhead h"
+                val body = "Se esperan $mmStr l/m²$probPart sobre las $bestTimeLabel ($hoursLabel)"
 
                 val openIntent = Intent(context, MainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

@@ -1538,6 +1538,7 @@ function openSettingsModal() {
 
   // Sección 3: Tiempo real
   document.getElementById('cfgImminentRain').checked = getBoolCfg('notif_imminent_rain_enabled', false);
+  document.getElementById('cfgImminentRainHours').value = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', 2))));
 
   // Sección 4: Terremotos
   document.getElementById('cfgQuakeNotif').checked = getBoolCfg('notif_quake_enabled', true);
@@ -1596,7 +1597,14 @@ function saveSettingsModal() {
 
   // Sección 3: Tiempo real
   const imminentRain = document.getElementById('cfgImminentRain').checked;
+  const oldRainHours = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', 2))));
+  const rawRainH = parseInt(document.getElementById('cfgImminentRainHours').value, 10);
+  const newRainHours = Number.isNaN(rawRainH) ? 2 : Math.max(1, Math.min(24, rawRainH));
   localStorage.setItem('notif_imminent_rain_enabled', String(imminentRain));
+  localStorage.setItem('notif_imminent_rain_hours', String(newRainHours));
+  if (newRainHours !== oldRainHours) {
+    localStorage.removeItem('imminent_rain_last_ms');
+  }
 
   // Sección 4: Terremotos
   const quakeNotif = document.getElementById('cfgQuakeNotif').checked;
@@ -1744,35 +1752,46 @@ function testTomorrowAlertsNow() {
 function checkImminentRainWeb(data) {
   if (!getBoolCfg('notif_imminent_rain_enabled', false)) return;
   if (isInQuietHoursWeb()) return;
+  const hoursAhead = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', 2))));
+  const cooldownMs = (hoursAhead <= 1 ? 2 : 3) * 60 * 60 * 1000;
   const lastMs = parseInt(localStorage.getItem('imminent_rain_last_ms') || '0', 10);
-  if (Date.now() - lastMs < 3 * 60 * 60 * 1000) return;
+  if (Date.now() - lastMs < cooldownMs) return;
 
   const nowParts = getMadridNowParts();
   let maxRain = 0;
-  let firstRainHour = null;
-  for (let delta = 1; delta <= 2; delta++) {
-    let targetDate = nowParts.dateStr;
-    let targetH = nowParts.hour + delta;
-    if (targetH >= 24) {
-      targetH -= 24;
-      targetDate = addDaysYmd(targetDate, 1);
-    }
+  let bestProb = -1;
+  let bestTimeLabel = null;
+  for (let delta = 1; delta <= hoursAhead; delta++) {
+    const rawH = nowParts.hour + delta;
+    const dayOffset = Math.floor(rawH / 24);
+    const targetH = rawH % 24;
+    const targetDate = dayOffset > 0 ? addDaysYmd(nowParts.dateStr, dayOffset) : nowParts.dateStr;
     const prefix = `${targetDate}T${String(targetH).padStart(2, '0')}:`;
     const idx = data.hourly.time.findIndex(t => t.startsWith(prefix));
     if (idx >= 0) {
       const r = data.hourly.precipitation[idx] ?? 0;
-      if (r >= 0.4) {
-        if (firstRainHour === null) firstRainHour = `${String(targetH).padStart(2, '0')}:00`;
-        maxRain = Math.max(maxRain, r);
+      const prob = (data.hourly.precipitation_probability && data.hourly.precipitation_probability[idx] != null)
+        ? data.hourly.precipitation_probability[idx]
+        : -1;
+      if (r > maxRain) {
+        maxRain = r;
+        bestProb = prob;
+        bestTimeLabel = `${String(targetH).padStart(2, '0')}:00`;
       }
     }
   }
-  if (firstRainHour !== null) {
+  if (bestTimeLabel !== null && (maxRain >= 0.4 || (maxRain >= 0.2 && bestProb >= 50))) {
     localStorage.setItem('imminent_rain_last_ms', String(Date.now()));
-    const msg = `☔ Lluvia próxima en ${currentCity}: prevista hacia las ${firstRainHour} (${maxRain.toFixed(1)} l/m²)`;
+    const probPart = bestProb >= 0 ? ` (${bestProb}%)` : '';
+    const hoursLabel = hoursAhead === 1 ? 'próxima 1 h' : `próximas ${hoursAhead} h`;
+    const msg = `☔ Lluvia inminente en ${currentCity}: ${maxRain.toFixed(1)} l/m²${probPart} sobre las ${bestTimeLabel} (${hoursLabel})`;
     showToast(msg);
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification(`☔ Lluvia próxima en ${currentCity}`, { body: `Se prevé lluvia hacia las ${firstRainHour} (${maxRain.toFixed(1)} l/m²).` }); } catch (_e) {}
+      try {
+        new Notification(`☔ Lluvia inminente en ${currentCity}`, {
+          body: `Se esperan ${maxRain.toFixed(1)} l/m²${probPart} sobre las ${bestTimeLabel} (${hoursLabel})`
+        });
+      } catch (_e) {}
     }
   }
 }

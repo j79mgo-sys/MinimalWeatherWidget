@@ -40,7 +40,7 @@ class WeatherWidgetWorker(
             // Ejecuta la actualización del widget respetando la caché de 1 hora si no es forzada
             WeatherWidgetProvider.performUpdateSync(context)
 
-            // Evalúa lluvia inminente (1-2 h) reutilizando la caché recién actualizada (0 red extra)
+            // Evalúa lluvia inminente (horas configurables) reutilizando la caché recién actualizada (0 red extra)
             WeatherNotificationHelper.checkAndNotifyImminentRain(context)
 
             // Comprueba terremotos cercanos y actualiza el indicador discreto del widget

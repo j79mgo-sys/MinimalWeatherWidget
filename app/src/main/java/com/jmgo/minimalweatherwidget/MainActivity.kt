@@ -1170,7 +1170,7 @@ class MainActivity : ComponentActivity() {
             <h4 style="color:#2B6CB0;">5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
             <ul>
               <li><b>🌋 Terremotos</b>: Tarjeta plegable con sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + acceso al portal del IGN). Incluye avisos configurables (magnitud mínima y radio) y un <b>indicador discreto 🌋 en el widget</b> que solo aparece si hay un sismo cercano en las últimas 24 h.</li>
-              <li><b>Lluvia inminente</b>: Avisa si va a llover en las próximas 1–2 horas reutilizando la caché sin gastar batería extra.</li>
+              <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación configuradas (1–24 h) reutilizando la caché sin gastar batería extra.</li>
               <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, avisos AEMET, ventana lunar) y elige la <b>hora exacta</b> del resumen diario.</li>
               <li><b>Horario de silencio nocturno</b>: Evita notificaciones mientras duermes (por defecto de 23:00 a 08:00, configurable; los sismos fuertes ≥ 5.0 avisan siempre).</li>
             </ul>
