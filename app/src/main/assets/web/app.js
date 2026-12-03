@@ -1140,7 +1140,7 @@ function renderWidgetScrollable(data) {
     const dayPillColor = isWeekend ? palette.weekendText : palette.dayText;
 
     const colHtml = `
-      <div class="widget-col" style="${colBgStyle}" onclick="scrollToDayIndex(${d})" title="Ir al detalle de este día">
+      <div class="widget-col" style="${colBgStyle}" title="Ir arriba del todo">
         <div class="widget-col-top">
           <div class="widget-pills-col">
             <div class="widget-day-pill" style="background:${dayPillBg}; color:${dayPillColor};">${dayLetter}</div>

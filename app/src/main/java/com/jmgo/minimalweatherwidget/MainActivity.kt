@@ -73,7 +73,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var dayNavBar: LinearLayout
     private val dayNavChips = mutableListOf<TextView>()
     private var activeDayChipIndex: Int = -1
-    private var pendingScrollDayIndex: Int = -1
     private var pendingScrollToTop: Boolean = true
     private var pendingOpenEarthquakes: Boolean = false
     private var earthquakesCardView: View? = null
@@ -188,20 +187,17 @@ class MainActivity : ComponentActivity() {
             checkCurrentAlertsIntent(intent)
         }
 
-        // Si el usuario tocó un día concreto en el widget, saltaremos directamente a ese día
+        // Al abrir la app siempre empezamos arriba del todo (Avisos AEMET), salvo notificación de terremoto
         if (savedInstanceState == null) {
-            val targetDay = intent?.getIntExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX, -1) ?: -1
-            if (targetDay >= 0) {
-                pendingScrollDayIndex = targetDay
-                pendingScrollToTop = false
-                intent?.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
-            }
+            intent?.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
             if (intent?.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false) == true) {
                 pendingOpenEarthquakes = true
                 pendingScrollToTop = false
                 intent?.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
                 getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                     .edit().putBoolean("card_open_earthquakes", true).apply()
+            } else {
+                pendingScrollToTop = true
             }
         }
 
@@ -467,15 +463,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         checkCurrentAlertsIntent(intent)
-        val targetDay = intent.getIntExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX, -1)
-        if (targetDay >= 0) {
-            intent.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
-            pendingScrollDayIndex = targetDay
-            pendingScrollToTop = false
-            if (dayHeadersInfo.isNotEmpty()) {
-                scrollToDayIndex(targetDay)
-            }
-        } else if (intent.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false)) {
+        intent.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
+        if (intent.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false)) {
             intent.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
             getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                 .edit().putBoolean("card_open_earthquakes", true).apply()
@@ -491,8 +480,7 @@ class MainActivity : ComponentActivity() {
                 pendingScrollToTop = false
             }
         } else {
-            // Al abrir desde la cabecera del widget o el icono de la app, empezar arriba (Avisos AEMET)
-            pendingScrollDayIndex = -1
+            // Al abrir la app desde cualquier parte del widget o el icono, situarla arriba del todo
             pendingScrollToTop = true
             scrollView.post {
                 scrollView.scrollTo(0, 0)
@@ -1159,8 +1147,7 @@ class MainActivity : ComponentActivity() {
             <h4 style="color:#2B6CB0;">2. 📱 WIDGET 4×2 PERSONALIZABLE</h4>
             <ul>
               <li><b>7 Días con scroll vertical</b>: 4 columnas por fila (días 1–4 y, deslizando, días 5–7).</li>
-              <li><b>Toque en un día</b>: Abre la app desplazada directamente al detalle horario de ese día.</li>
-              <li><b>Toque en la hora (HH:mm)</b>: Refresca el widget al instante desde la pantalla de inicio.</li>
+              <li><b>Toque en el widget</b>: Tocar cualquier parte del widget abre la app situada arriba del todo (Avisos AEMET).</li>
               <li><b>Filas de cada día</b>: 1) Viento con dirección y rachas opcionales, 2) Temperatura máxima/mínima, 3) Lluvia acumulada, 4) Personalizable entre <b>Solo UV</b>, <b>Solo horas de deporte</b> o <b>Ambos</b> (<span style="color:#E53E3E;"><b>U</b></span> rojo + <span style="color:#2F855A;"><b>h</b></span> verde).</li>
               <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la transparencia del fondo (0%–100%) en ⚙️ Ajustes.</li>
             </ul>
@@ -1958,7 +1945,6 @@ class MainActivity : ComponentActivity() {
     private fun scrollToDayIndex(index: Int) {
         if (index !in dayHeadersInfo.indices) return
         val targetY = maxOf(0, dayHeadersInfo[index].topY - getStickyScrollOffset())
-        pendingScrollDayIndex = -1
         pendingScrollToTop = false
         scrollView.post {
             scrollView.smoothScrollTo(0, targetY)
@@ -3300,15 +3286,11 @@ class MainActivity : ComponentActivity() {
                 val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
                 val targetY = ((earthquakesCardView?.top ?: 0) - headerH - dp(8)).coerceAtLeast(0)
                 scrollView.smoothScrollTo(0, targetY)
-            } else if (pendingScrollDayIndex in dayHeadersInfo.indices) {
-                scrollToDayIndex(pendingScrollDayIndex)
             } else if (pendingScrollToTop) {
-                pendingScrollDayIndex = -1
                 pendingScrollToTop = false
                 scrollView.scrollTo(0, 0)
                 updateStickyHeader(0)
             } else {
-                pendingScrollDayIndex = -1
                 updateStickyHeader(scrollView.scrollY)
             }
         }

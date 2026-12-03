@@ -929,7 +929,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             appContext, 0, openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        // Template mutable con componente explícito para conservar EXTRA_TARGET_DAY_INDEX del fillInIntent
+        // Template para el ListView: tocar cualquier parte del widget abre la app arriba del todo
         val dayTemplateIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -943,19 +943,11 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         )
         views.setPendingIntentTemplate(R.id.lvWidgetDays, dayTemplatePendingIntent)
         views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent)
+        views.setOnClickPendingIntent(R.id.llWidgetHeader, openAppPendingIntent)
         views.setOnClickPendingIntent(R.id.llWidgetHeaderLeft, openAppPendingIntent)
-
-        // Toque discreto en la hora (arriba derecha) para forzar refresco inmediato del widget
-        val refreshIntent = Intent(appContext, LightWeatherWidgetProvider::class.java).apply {
-            action = ACTION_REFRESH
-        }
-        val refreshPendingIntent = PendingIntent.getBroadcast(
-            appContext, 0, refreshIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        views.setOnClickPendingIntent(R.id.tvWidgetHeaderTime, refreshPendingIntent)
+        views.setOnClickPendingIntent(R.id.tvWidgetHeaderTime, openAppPendingIntent)
         views.setEmptyView(R.id.lvWidgetDays, R.id.empty_view)
-        views.setOnClickPendingIntent(R.id.empty_view, refreshPendingIntent)
+        views.setOnClickPendingIntent(R.id.empty_view, openAppPendingIntent)
 
         // Leer únicamente los datos guardados por la pantalla principal
         val prefs = appContext.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
@@ -1021,15 +1013,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.tvWidgetHeaderQuake, quakeBadge.first)
             val quakeColor = if (quakeBadge.second >= 4.5) palette.red else palette.orange
             views.setTextColor(R.id.tvWidgetHeaderQuake, quakeColor)
-            val openQuakesIntent = Intent(appContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, true)
-            }
-            val openQuakesPi = PendingIntent.getActivity(
-                appContext, 102, openQuakesIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.tvWidgetHeaderQuake, openQuakesPi)
+            views.setOnClickPendingIntent(R.id.tvWidgetHeaderQuake, openAppPendingIntent)
         } else {
             views.setViewVisibility(R.id.tvWidgetHeaderQuake, View.GONE)
         }

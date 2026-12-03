@@ -42,13 +42,13 @@
     </div>
 
     <!-- 1. CLON EXACTO DEL WIDGET 4×2 (empezando por el widget) -->
-    <div class="widget-shell" id="widgetShell">
+    <div class="widget-shell" id="widgetShell" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" style="cursor:pointer;" title="Ir arriba del todo">
       <div class="widget-bg-layer" id="widgetBgLayer"></div>
       <div class="widget-inner">
         <div class="widget-header-row">
-          <div class="widget-header-left" id="wHeaderLeft" onclick="openCityModal()">Cargando...</div>
-          <div class="widget-quake-badge" id="wHeaderQuake" style="display:none;" onclick="openEarthquakesCard()" title="Terremoto cercano reciente (últimas 24 h)"></div>
-          <div class="widget-update-time" id="wTime" onclick="refreshData(true)" title="Toca para actualizar ahora">--:--</div>
+          <div class="widget-header-left" id="wHeaderLeft">Cargando...</div>
+          <div class="widget-quake-badge" id="wHeaderQuake" style="display:none;" title="Terremoto cercano reciente (últimas 24 h)"></div>
+          <div class="widget-update-time" id="wTime">--:--</div>
         </div>
         <div class="widget-scroll-container" id="widgetScrollBox">
           <div class="widget-cols-row" id="widgetRow1"></div>
@@ -448,8 +448,7 @@
         <h4>2. 📱 WIDGET 4×2 PERSONALIZABLE</h4>
         <ul>
           <li><b>7 Días completos</b>: 4 columnas por fila (días 1–4 y días 5–7).</li>
-          <li><b>Toque en un día</b>: Desplaza directamente al detalle horario de ese día.</li>
-          <li><b>Toque en la hora (HH:mm)</b>: Refresca los datos al instante.</li>
+          <li><b>Toque en el widget</b>: Tocar cualquier parte del widget sitúa la vista arriba del todo.</li>
           <li><b>Filas de cada día</b>: 1) Viento con dirección y rachas opcionales, 2) Temperatura máxima/mínima con termómetro, 3) Lluvia acumulada, 4) Personalizable entre <b>Solo UV</b>, <b>Solo horas de deporte</b> o <b>Ambos</b> (<span style="color:#E53E3E;"><b>U</b></span> rojo + <span style="color:#2F855A;"><b>h</b></span> verde).</li>
           <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la opacidad del fondo (0%–100%) en ⚙️ Ajustes.</li>
         </ul>

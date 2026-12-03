@@ -351,17 +351,17 @@ class Weather7DaysWidgetService : RemoteViewsService() {
                         views.setTextViewText(uvStartIds[col], "UV 11-5")
                     }
 
-                    // Fill-in Intent con el índice exacto del día para abrir la app directamente en ese día
-                    val fillInIntent = Intent().apply {
-                        putExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX, dayIdx)
-                    }
-                    views.setOnClickFillInIntent(cardIds[col], fillInIntent)
+                    // Tocar cualquier parte de la fila/día abre la app arriba del todo
+                    views.setOnClickFillInIntent(cardIds[col], Intent())
 
                 } else {
                     // Columna vacía de relleno para la 2.ª fila -> INVISIBLE
                     views.setViewVisibility(cardIds[col], View.INVISIBLE)
                 }
             }
+
+            // También capturamos toques en el espacio libre de la fila (4.ª columna vacía)
+            views.setOnClickFillInIntent(R.id.rowRootContainer, Intent())
 
             return views
         }
