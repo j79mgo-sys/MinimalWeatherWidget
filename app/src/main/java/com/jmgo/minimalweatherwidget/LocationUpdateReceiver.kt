@@ -101,8 +101,7 @@ class LocationUpdateReceiver : BroadcastReceiver() {
 
         fun hasBackgroundLocationPermission(context: Context): Boolean {
             val hasForeground = try {
-                context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             } catch (_: Exception) {
                 false
             }

@@ -994,6 +994,7 @@ function renderAllFromData(data, marineData) {
   updateStarIconState();
   rebuildFavChipsBar();
   renderWidgetScrollable(data);
+  renderSmartDailySummary(data);
   renderWarningsCard(data);
   renderProvinceReservoirsCard(currentCity);
   loadAirQualityForCurrentLocation(false);
@@ -1271,9 +1272,9 @@ function render24hGridWidgetWeb(data, palette) {
   for (let b = 0; b < 8; b++) {
     const bMs = startUtcMs + b * 3 * 3600 * 1000;
     const bDate = new Date(bMs);
-    const bDateStr = `${bDate.getUTCFullYear()}-${String(bDate.getUTCMonth() + 1).padStart(2, '0')}-${String(bDate.getUTCDate()).padStart(2, '0')}`;
-    const hourLabel = `${String(bDate.getUTCHours()).padStart(2, '0')}h`;
-    const isNextDay = bDateStr !== nowParts.dateStr;
+    const bHour = bDate.getUTCHours();
+    const hourLabel = `${bHour}h`;
+    const isNight = bHour >= 0 && bHour <= 5;
 
     let tempSum = 0, tempCnt = 0;
     let windSum = 0, windCnt = 0;
@@ -1318,7 +1319,7 @@ function render24hGridWidgetWeb(data, palette) {
       : 0;
     buckets.push({
       hourLabel,
-      isNextDay,
+      isNight,
       avgTemp: tempCnt > 0 ? Math.round(tempSum / tempCnt) : null,
       avgWind: windCnt > 0 ? Math.round(windSum / windCnt) : null,
       avgWindDeg: avgDeg,
@@ -1327,12 +1328,13 @@ function render24hGridWidgetWeb(data, palette) {
     });
   }
 
-  const nextDayBg = palette.isDark ? 'rgba(99, 179, 237, 0.14)' : 'rgba(43, 108, 176, 0.09)';
+  const nightBg = palette.isDark ? 'rgba(99, 179, 237, 0.14)' : 'rgba(43, 108, 176, 0.09)';
   const cellBgBorder = (idx) => {
     const b = buckets[idx];
-    const isDaySplit = idx > 0 && b.isNextDay && !buckets[idx - 1].isNextDay;
-    const bg = b.isNextDay ? `background:${nextDayBg};` : '';
-    const border = isDaySplit ? `border-left:2.5px solid ${palette.headerCity};` : '';
+    // Línea gruesa tanto al abrir el bloque nocturno como al cerrarlo al pasar a la mañana
+    const isNightBoundary = idx > 0 && (b.isNight !== buckets[idx - 1].isNight);
+    const bg = b.isNight ? `background:${nightBg};` : '';
+    const border = isNightBoundary ? `border-left:2.5px solid ${palette.headerCity};` : '';
     return bg + border;
   };
 
@@ -1390,6 +1392,127 @@ function render24hGridWidgetWeb(data, palette) {
     </div>`;
 
   container.innerHTML = rowTime + rowWind + rowTemp + rowRain + rowUv;
+}
+
+// =========================================================================
+// 1B. RESUMEN INTELIGENTE DEL DÍA («DE UN VISTAZO»)
+// =========================================================================
+function renderSmartDailySummary(data) {
+  const pill = document.getElementById('smartSummaryPill');
+  if (!pill || !data || !data.hourly || !data.hourly.time) return;
+
+  const hourly = data.hourly;
+  const nowParts = getMadridNowParts();
+  const todayStr = nowParts.dateStr;
+  const nowKey = `${todayStr}T${String(nowParts.hour).padStart(2, '0')}`;
+
+  const futureToday = [];
+  const next12 = [];
+  for (let i = 0; i < hourly.time.length; i++) {
+    const ts = hourly.time[i];
+    if (!ts || ts.substring(0, 13) < nowKey) continue;
+    if (next12.length < 12) next12.push(i);
+    if (ts.startsWith(todayStr)) futureToday.push(i);
+  }
+
+  const scope = futureToday.length >= 2 ? futureToday : next12;
+  if (scope.length === 0) {
+    pill.style.display = 'none';
+    return;
+  }
+
+  const isNightOnly = futureToday.length < 2;
+  const windThreshold = parseFloat(localStorage.getItem('notif_wind_threshold') || '35');
+
+  let minT = Infinity, maxT = -Infinity;
+  let firstRainHour = null, firstRainIsNow = false, sumRain = 0;
+  let maxWind = 0, maxGust = 0;
+  let maxUv = 0, uvStartH = null, uvEndH = null;
+
+  scope.forEach((idx, pos) => {
+    const ts = hourly.time[idx] || '';
+    const hNum = parseInt(ts.substring(11, 13), 10);
+    const tVal = hourly.temperature_2m ? hourly.temperature_2m[idx] : null;
+    if (tVal != null && !Number.isNaN(tVal)) {
+      const rT = Math.round(tVal);
+      if (rT < minT) minT = rT;
+      if (rT > maxT) maxT = rT;
+    }
+
+    const rVal = hourly.precipitation ? (hourly.precipitation[idx] ?? 0) : 0;
+    if (rVal >= 0.2) {
+      sumRain += rVal;
+      if (firstRainHour === null && !Number.isNaN(hNum)) {
+        firstRainHour = hNum;
+        firstRainIsNow = (pos === 0);
+      }
+    }
+
+    const wVal = hourly.wind_speed_10m ? Math.round(hourly.wind_speed_10m[idx] ?? 0) : 0;
+    const gVal = hourly.wind_gusts_10m ? Math.round(hourly.wind_gusts_10m[idx] ?? 0) : 0;
+    if (wVal > maxWind) maxWind = wVal;
+    if (gVal > maxGust) maxGust = gVal;
+
+    const uVal = hourly.uv_index ? Math.round(hourly.uv_index[idx] ?? 0) : 0;
+    if (uVal >= 3) {
+      if (uVal > maxUv) maxUv = uVal;
+      if (!Number.isNaN(hNum)) {
+        if (uvStartH === null) uvStartH = hNum;
+        uvEndH = hNum;
+      }
+    }
+  });
+
+  const parts = [];
+  let hasRainAlert = false;
+  let hasWarnAlert = false;
+
+  if (firstRainHour !== null && sumRain >= 0.2) {
+    hasRainAlert = true;
+    const rainFmt = sumRain >= 10 ? `${Math.round(sumRain)} l` : `${sumRain.toFixed(1)} l`;
+    parts.push(firstRainIsNow ? `☔ Lluvia ahora (${rainFmt})` : `☔ Paraguas desde las ${firstRainHour}h (${rainFmt})`);
+  }
+
+  if (maxWind >= windThreshold) {
+    hasWarnAlert = true;
+    parts.push(`💨 Viento fuerte (${maxWind} km/h)`);
+  } else if (maxGust >= windThreshold + 12) {
+    hasWarnAlert = true;
+    parts.push(`💨 Rachas de ${maxGust} km/h`);
+  }
+
+  if (maxT !== -Infinity && maxT >= 32) {
+    hasWarnAlert = true;
+    parts.push(`🥵 Calor intenso (${maxT}°)`);
+  } else if (minT !== Infinity && minT <= 8) {
+    parts.push(`🧥 Abrigo (mín ${minT}°)`);
+  }
+
+  if (maxUv >= 3 && uvStartH !== null) {
+    const uvRange = (uvEndH !== null && uvEndH !== uvStartH) ? `${uvStartH}–${uvEndH}h` : `${uvStartH}h`;
+    parts.push(`☀️ UV ${maxUv} (${uvRange})`);
+  }
+
+  const tempRange = (minT !== Infinity && maxT !== -Infinity)
+    ? (minT === maxT ? `${maxT}°` : `${minT}°–${maxT}°`)
+    : '';
+
+  let summaryText = '';
+  if (parts.length === 0) {
+    summaryText = isNightOnly
+      ? `🌙 Noche tranquila${tempRange ? ` (${tempRange})` : ''}, sin lluvia ni viento`
+      : `🟢 Día agradable${tempRange ? ` (${tempRange})` : ''}, sin lluvia ni viento`;
+  } else if (!hasRainAlert && !hasWarnAlert && tempRange) {
+    summaryText = `🌤️ ${tempRange} · ${parts.join(' · ')} · Sin lluvia`;
+  } else {
+    summaryText = parts.join(' · ');
+  }
+
+  pill.classList.remove('tone-rain', 'tone-warn');
+  if (hasRainAlert) pill.classList.add('tone-rain');
+  else if (hasWarnAlert) pill.classList.add('tone-warn');
+  pill.textContent = summaryText;
+  pill.style.display = 'block';
 }
 
 // =========================================================================
@@ -2360,7 +2483,7 @@ function triggerGpsLocation(userTriggered = false) {
       localStorage.setItem('cfg_auto_location', 'false');
       fallbackAfterGpsError();
     },
-    { timeout: 8000, enableHighAccuracy: true }
+    { timeout: 8000, enableHighAccuracy: false, maximumAge: 600000 }
   );
 }
 

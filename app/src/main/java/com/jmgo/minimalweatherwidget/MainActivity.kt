@@ -114,8 +114,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun hasForegroundLocationPermission(): Boolean {
-        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun hasBackgroundLocationPermission(): Boolean {
@@ -486,7 +485,6 @@ class MainActivity : ComponentActivity() {
 
         requestPermissionLauncher.launch(
             arrayOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION
             )
         )
@@ -2653,6 +2651,158 @@ class MainActivity : ComponentActivity() {
         return cardContainer
     }
 
+    private fun createDailySmartSummaryView(
+        list: List<TimelineItem>,
+        prefs: android.content.SharedPreferences
+    ): View? {
+        val hourlyItems = list.filter { !it.isAstroEvent }
+        if (hourlyItems.isEmpty()) return null
+
+        val todayStr = LocalDate.now().toString()
+        val todayHours = hourlyItems.filter { it.itemDate == todayStr }
+        val scopeItems = if (todayHours.size >= 2) todayHours else hourlyItems.take(12)
+        if (scopeItems.isEmpty()) return null
+
+        val isNightOnly = todayHours.size < 2
+        val windThreshold = prefs.getFloat("notif_wind_threshold", 35.0f).toInt()
+
+        var minT = Int.MAX_VALUE
+        var maxT = Int.MIN_VALUE
+        var firstRainHour: Int? = null
+        var firstRainIsNow = false
+        var sumRain = 0.0
+        var maxWind = 0
+        var maxGust = 0
+        var maxUv = 0
+        var uvStartH: Int? = null
+        var uvEndH: Int? = null
+
+        scopeItems.forEachIndexed { idx, item ->
+            val tVal = item.temp.replace("°", "").trim().toIntOrNull()
+            if (tVal != null) {
+                if (tVal < minT) minT = tVal
+                if (tVal > maxT) maxT = tVal
+            }
+
+            val hNum = item.hour.substringBefore(":").toIntOrNull()
+            val rainNum = item.rainLiters
+                .replace("l", "", ignoreCase = true)
+                .replace("mm", "", ignoreCase = true)
+                .replace(",", ".")
+                .trim()
+                .toDoubleOrNull() ?: 0.0
+            if (rainNum >= 0.2) {
+                sumRain += rainNum
+                if (firstRainHour == null && hNum != null) {
+                    firstRainHour = hNum
+                    firstRainIsNow = (idx == 0)
+                }
+            }
+
+            val wSpeed = Regex("(\\d+)").find(item.wind)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+            if (wSpeed > maxWind) maxWind = wSpeed
+            if (item.windGust > maxGust) maxGust = item.windGust
+
+            if (item.uv >= UV_MIN_TO_SHOW) {
+                if (item.uv > maxUv) maxUv = item.uv
+                if (hNum != null) {
+                    if (uvStartH == null) uvStartH = hNum
+                    uvEndH = hNum
+                }
+            }
+        }
+
+        val parts = mutableListOf<String>()
+        var hasRainAlert = false
+        var hasWarnAlert = false
+
+        if (firstRainHour != null && sumRain >= 0.2) {
+            hasRainAlert = true
+            val rainFmt = if (sumRain >= 10.0) "${sumRain.roundToInt()} l" else String.format(Locale.US, "%.1f l", sumRain)
+            if (firstRainIsNow) {
+                parts.add("☔ Lluvia ahora ($rainFmt)")
+            } else {
+                parts.add("☔ Paraguas desde las ${firstRainHour}h ($rainFmt)")
+            }
+        }
+
+        if (maxWind >= windThreshold) {
+            hasWarnAlert = true
+            parts.add("💨 Viento fuerte ($maxWind km/h)")
+        } else if (maxGust >= windThreshold + 12) {
+            hasWarnAlert = true
+            parts.add("💨 Rachas de $maxGust km/h")
+        }
+
+        if (maxT != Int.MIN_VALUE && maxT >= 32) {
+            hasWarnAlert = true
+            parts.add("🥵 Calor intenso (${maxT}°)")
+        } else if (minT != Int.MAX_VALUE && minT <= 8) {
+            parts.add("🧥 Abrigo (mín ${minT}°)")
+        }
+
+        if (maxUv >= UV_MIN_TO_SHOW && uvStartH != null) {
+            val uvRange = if (uvEndH != null && uvEndH != uvStartH) "${uvStartH}–${uvEndH}h" else "${uvStartH}h"
+            parts.add("☀️ UV $maxUv ($uvRange)")
+        }
+
+        val tempRange = if (minT != Int.MAX_VALUE && maxT != Int.MIN_VALUE) {
+            if (minT == maxT) "${maxT}°" else "${minT}°–${maxT}°"
+        } else {
+            ""
+        }
+
+        val summaryText = when {
+            parts.isEmpty() -> {
+                if (isNightOnly) {
+                    "🌙 Noche tranquila${if (tempRange.isNotEmpty()) " ($tempRange)" else ""}, sin lluvia ni viento"
+                } else {
+                    "🟢 Día agradable${if (tempRange.isNotEmpty()) " ($tempRange)" else ""}, sin lluvia ni viento"
+                }
+            }
+            !hasRainAlert && !hasWarnAlert && tempRange.isNotEmpty() -> {
+                "🌤️ $tempRange · ${parts.joinToString(" · ")} · Sin lluvia"
+            }
+            else -> parts.joinToString(" · ")
+        }
+
+        val bgColor = when {
+            hasRainAlert -> appPalette.accentBlueBg
+            hasWarnAlert -> appPalette.amberBg
+            else -> appPalette.greenBg
+        }
+        val borderColor = when {
+            hasRainAlert -> appPalette.accentBlueBorder
+            hasWarnAlert -> appPalette.amberBorder
+            else -> appPalette.greenBorder
+        }
+        val textColor = when {
+            hasRainAlert -> if (appPalette.isDark) Color.parseColor("#93C5FD") else Color.parseColor("#1E40AF")
+            hasWarnAlert -> appPalette.amberText
+            else -> appPalette.greenText
+        }
+
+        return TextView(this).apply {
+            text = summaryText
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textColor)
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = GradientDrawable().apply {
+                setColor(bgColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), borderColor)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(8)
+            }
+        }
+    }
+
     private fun renderTimeline(
         city: String,
         list: List<TimelineItem>,
@@ -2692,6 +2842,11 @@ class MainActivity : ComponentActivity() {
             updateWidgets = false
         )
         WeatherWidgetProvider.syncHeaderFromApp(this, city, currentScreenTemp, currentScreenUv, currentScreenRain)
+
+        // Pastilla compacta: Resumen inteligente del día («De un vistazo») encima de Avisos AEMET
+        createDailySmartSummaryView(list, prefs)?.let { summaryView ->
+            contentLayout.addView(summaryView)
+        }
 
         val innerWarnings = createAemetWarningsCard(aemetWarnings)
         val hasWarnings = aemetWarnings.isNotEmpty()

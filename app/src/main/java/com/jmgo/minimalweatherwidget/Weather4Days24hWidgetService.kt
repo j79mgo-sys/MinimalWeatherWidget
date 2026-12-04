@@ -37,7 +37,7 @@ class Weather4Days24hWidgetService : RemoteViewsService() {
             val avgWindDeg: Int,
             val avgRainMm: Double,
             val avgUv: Int?,
-            val isNextDay: Boolean = false
+            val isNight: Boolean = false
         )
 
         private fun degreesToArrowDrawableRes(deg: Int): Int {
@@ -96,12 +96,11 @@ class Weather4Days24hWidgetService : RemoteViewsService() {
             }
             if (map.isEmpty()) return null
 
-            val todayDate = nowStart.toLocalDate()
             val result = ArrayList<Period24hColumn>(NUM_BUCKETS)
             for (b in 0 until NUM_BUCKETS) {
                 val bucketStart = nowStart.plusHours((b * HOURS_PER_BUCKET).toLong())
-                val hourLabel = String.format(Locale.US, "%02dh", bucketStart.hour)
-                val isNextDay = bucketStart.toLocalDate().isAfter(todayDate)
+                val hourLabel = "${bucketStart.hour}h"
+                val isNight = bucketStart.hour in 0..5
                 var tempSum = 0.0
                 var tempCount = 0
                 var windSum = 0.0
@@ -162,7 +161,7 @@ class Weather4Days24hWidgetService : RemoteViewsService() {
                         avgWindDeg = avgDeg,
                         avgRainMm = if (rainCount > 0) (rainSum / rainCount) else 0.0,
                         avgUv = if (uvCount > 0) (uvSum / uvCount).roundToInt() else null,
-                        isNextDay = isNextDay
+                        isNight = isNight
                     )
                 )
             }
@@ -206,12 +205,11 @@ class Weather4Days24hWidgetService : RemoteViewsService() {
                 }
             }
 
-            val todayDate = nowStart.toLocalDate()
             val result = ArrayList<Period24hColumn>(NUM_BUCKETS)
             for (b in 0 until NUM_BUCKETS) {
                 val bucketStart = nowStart.plusHours((b * HOURS_PER_BUCKET).toLong())
-                val hourLabel = String.format(Locale.US, "%02dh", bucketStart.hour)
-                val isNextDay = bucketStart.toLocalDate().isAfter(todayDate)
+                val hourLabel = "${bucketStart.hour}h"
+                val isNight = bucketStart.hour in 0..5
 
                 var tempSum = 0.0
                 var tempCount = 0
@@ -288,7 +286,7 @@ class Weather4Days24hWidgetService : RemoteViewsService() {
                         avgWindDeg = avgDeg,
                         avgRainMm = if (rainCount > 0) (rainSum / rainCount) else 0.0,
                         avgUv = if (uvCount > 0) (uvSum / uvCount).roundToInt() else null,
-                        isNextDay = isNextDay
+                        isNight = isNight
                     )
                 )
             }
@@ -340,8 +338,8 @@ class Weather4Days24hWidgetService : RemoteViewsService() {
                 R.id.h24Div4, R.id.h24Div5, R.id.h24Div6, R.id.h24Div7
             )
             val dividerColor = if (palette.isDark) Color.parseColor("#334155") else Color.parseColor("#D8E0EA")
-            val daySplitColor = palette.headerCity
-            val nextDayBgColor = if (palette.isDark) Color.parseColor("#2463B3ED") else Color.parseColor("#182B6CB0")
+            val nightSplitColor = palette.headerCity
+            val nightBgColor = if (palette.isDark) Color.parseColor("#2463B3ED") else Color.parseColor("#182B6CB0")
 
             // Iconos fijos a la izquierda (uno por cada fila de datos)
             views.setInt(R.id.h24IconTime, "setColorFilter", palette.headerCity)
@@ -414,23 +412,23 @@ class Weather4Days24hWidgetService : RemoteViewsService() {
             for (i in 0 until NUM_BUCKETS) {
                 val col = buckets.getOrNull(i) ?: continue
                 val prevCol = if (i > 0) buckets.getOrNull(i - 1) else null
-                val isDaySplit = i > 0 && col.isNextDay && prevCol != null && !prevCol.isNextDay
+                // Línea gruesa tanto al empezar la noche como al cerrarla (al pasar a la mañana)
+                val isNightBoundary = i > 0 && prevCol != null && (col.isNight != prevCol.isNight)
 
-                // Separador vertical: línea gruesa destacada cuando cambia de día, fina en el resto
-                views.setInt(dividerIds[i], "setBackgroundColor", if (isDaySplit) daySplitColor else dividerColor)
+                views.setInt(dividerIds[i], "setBackgroundColor", if (isNightBoundary) nightSplitColor else dividerColor)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     views.setViewLayoutWidth(
                         dividerIds[i],
-                        if (isDaySplit) 2.5f else 1.0f,
+                        if (isNightBoundary) 2.5f else 1.0f,
                         TypedValue.COMPLEX_UNIT_DIP
                     )
                 }
 
-                // Fondo ligeramente distinto para los tramos del día siguiente
+                // Fondo más oscuro solo para las 2 columnas de la noche
                 views.setInt(
                     colIds[i],
                     "setBackgroundColor",
-                    if (col.isNextDay) nextDayBgColor else Color.TRANSPARENT
+                    if (col.isNight) nightBgColor else Color.TRANSPARENT
                 )
 
                 if (hasExactSize) {

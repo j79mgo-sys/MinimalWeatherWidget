@@ -1223,8 +1223,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         val hasPerm = try {
-            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         } catch (_: Exception) {
             false
         }
