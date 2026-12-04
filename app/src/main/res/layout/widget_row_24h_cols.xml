@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row24hRootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="116dp"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingStart="1dp"
+    android:paddingTop="1dp"
+    android:paddingEnd="1dp"
+    android:paddingBottom="1dp">
+
+    <!-- COLUMNA IZQUIERDA FIJA: UN ICONO POR CADA FILA DE DATOS -->
+    <LinearLayout
+        android:layout_width="25dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:id="@+id/h24IconTime" android:layout_width="17dp" android:layout_height="17dp" android:layout_gravity="center" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_clock_small" />
+        </FrameLayout>
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:id="@+id/h24IconWind" android:layout_width="17dp" android:layout_height="17dp" android:layout_gravity="center" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_small" />
+        </FrameLayout>
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:id="@+id/h24IconTemp" android:layout_width="15dp" android:layout_height="18dp" android:layout_gravity="center" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_thermometer" />
+        </FrameLayout>
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:id="@+id/h24IconRain" android:layout_width="17dp" android:layout_height="17dp" android:layout_gravity="center" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_umbrella_blue_large" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/h24IconUv"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="UV"
+            android:textColor="#DD6B20"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div0" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 0 -->
+    <LinearLayout android:id="@+id/h24Col0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="00h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow0" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind0" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="12" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="15°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div1" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 1 -->
+    <LinearLayout android:id="@+id/h24Col1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="03h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow1" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind1" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="14" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="14°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div2" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 2 -->
+    <LinearLayout android:id="@+id/h24Col2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="06h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow2" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind2" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="15" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="13°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div3" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 3 -->
+    <LinearLayout android:id="@+id/h24Col3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="09h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow3" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind3" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="18" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="16°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="3" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div4" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 4 -->
+    <LinearLayout android:id="@+id/h24Col4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time4" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="12h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow4" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind4" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="20" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp4" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="20°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain4" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv4" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="6" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div5" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 5 -->
+    <LinearLayout android:id="@+id/h24Col5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time5" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="15h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow5" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind5" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="16" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp5" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="22°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain5" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv5" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="4" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div6" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 6 -->
+    <LinearLayout android:id="@+id/h24Col6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time6" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="18h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow6" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind6" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="11" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp6" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="19°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain6" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv6" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/h24Div7" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:background="#D8E0EA" android:contentDescription="@null" />
+
+    <!-- TRAMO 7 -->
+    <LinearLayout android:id="@+id/h24Col7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/h24Time7" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="21h" android:textColor="#1565C0" android:textSize="14.5sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:gravity="center" android:orientation="horizontal">
+            <ImageView android:id="@+id/h24WindArrow7" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="1dp" android:contentDescription="@null" android:scaleType="fitCenter" android:src="@drawable/ic_wind_arrow_up" />
+            <TextView android:id="@+id/h24Wind7" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="9" android:textColor="#2E7D32" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/h24Temp7" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="16°" android:textColor="#2E7D32" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Rain7" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="-" android:textColor="#1D4ED8" android:textSize="14.5sp" android:textStyle="bold" />
+        <TextView android:id="@+id/h24Uv7" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="" android:textColor="#E53E3E" android:textSize="14.5sp" android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Minimal Weather Widget</string>
     <string name="widget_custom_description">Previsión 7 días personalizable</string>
+    <string name="widget_4days_24h_label">4 días + Próximas 24h</string>
 </resources>

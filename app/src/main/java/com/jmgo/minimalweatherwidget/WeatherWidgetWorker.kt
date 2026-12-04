@@ -1,9 +1,6 @@
 package com.jmgo.minimalweatherwidget
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import androidx.work.*
 import java.util.concurrent.TimeUnit
 
@@ -46,19 +43,7 @@ class WeatherWidgetWorker(
             // Comprueba terremotos cercanos y actualiza el indicador discreto del widget
             val quakeBadgeChanged = EarthquakeHelper.refreshAndCheckAlerts(context, forceRefresh = forceRefresh)
             if (quakeBadgeChanged && hasWidgets) {
-                try {
-                    val manager = AppWidgetManager.getInstance(context)
-                    val ids = manager.getAppWidgetIds(
-                        ComponentName(context, LightWeatherWidgetProvider::class.java)
-                    )
-                    if (ids.isNotEmpty()) {
-                        val updateIntent = Intent(context, LightWeatherWidgetProvider::class.java).apply {
-                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                        }
-                        context.sendBroadcast(updateIntent)
-                    }
-                } catch (_: Exception) {}
+                WeatherWidgetProvider.updateAllWidgetsFromCache(context)
             }
 
             // Mantiene sincronizado el seguimiento pasivo por desplazamiento (>= 3 km)

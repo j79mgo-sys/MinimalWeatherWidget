@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
         const val UV_MIN_TO_SHOW = 3
     }
 
+    private lateinit var appPalette: AppThemeHelper.AppPalette
     private lateinit var rootLayout: FrameLayout
     private lateinit var swipeRefreshLayout: SwipeRefreshLayout
     private lateinit var contentLayout: LinearLayout
@@ -70,6 +71,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var stickyTitle: TextView
     private lateinit var stickyHeaderDay: TextView
     private lateinit var stickyTimeView: TextView
+    private lateinit var favChipsScroll: HorizontalScrollView
+    private lateinit var favChipsBar: LinearLayout
     private lateinit var dayNavBar: LinearLayout
     private val dayNavChips = mutableListOf<TextView>()
     private var activeDayChipIndex: Int = -1
@@ -180,6 +183,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        appPalette = AppThemeHelper.getPalette(this)
+        AppThemeHelper.applySystemBars(this)
         wasBgLocationGranted = hasBackgroundLocationPermission()
 
         WeatherNotificationHelper.scheduleOrCancelWorker(this)
@@ -213,14 +218,15 @@ class MainActivity : ComponentActivity() {
         }
 
         rootLayout = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#F5F7FA"))
+            setBackgroundColor(appPalette.screenBg)
         }
 
         swipeRefreshLayout = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(
-                Color.parseColor("#2B6CB0"),
+                appPalette.accentBlue,
                 Color.parseColor("#3182CE")
             )
+            setProgressBackgroundColorSchemeColor(appPalette.cardBg)
             setOnRefreshListener {
                 if (!isLoading) {
                     checkCacheAndLoadData(forceRefresh = true)
@@ -262,14 +268,14 @@ class MainActivity : ComponentActivity() {
             return TextView(this).apply {
                 text = emojiIcon
                 textSize = 20f
-                setTextColor(Color.parseColor("#1A202C"))
+                setTextColor(appPalette.textPrimary)
                 gravity = Gravity.CENTER
                 minHeight = dp(38)
                 setPadding(0, dp(2), 0, dp(2))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#EBF8FF"))
+                    setColor(appPalette.accentBlueBg)
                     cornerRadius = dp(10).toFloat()
-                    setStroke(dp(1), Color.parseColor("#BEE3F8"))
+                    setStroke(dp(1), appPalette.accentBlueBorder)
                 }
                 isClickable = true
                 isFocusable = true
@@ -285,7 +291,7 @@ class MainActivity : ComponentActivity() {
 
         stickyContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#FFFFFF"))
+            setBackgroundColor(appPalette.stickyBg)
             setPadding(dp(16), dp(36), dp(16), dp(8))
             elevation = dp(4).toFloat()
         }
@@ -301,7 +307,7 @@ class MainActivity : ComponentActivity() {
             id = android.R.id.text1
             text = "Cargando..."
             textSize = 19f
-            setTextColor(Color.parseColor("#1A202C"))
+            setTextColor(appPalette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -311,7 +317,7 @@ class MainActivity : ComponentActivity() {
         btnStarSticky = TextView(this).apply {
             text = "☆"
             textSize = 24f
-            setTextColor(Color.parseColor("#A0AEC0"))
+            setTextColor(appPalette.textMuted)
             gravity = Gravity.CENTER
             minHeight = dp(38)
             minWidth = dp(38)
@@ -338,7 +344,7 @@ class MainActivity : ComponentActivity() {
         stickyTimeView = TextView(this).apply {
             text = ""
             textSize = 12f
-            setTextColor(Color.parseColor("#718096"))
+            setTextColor(appPalette.textMuted)
             isSingleLine = true
             layoutParams = LinearLayout.LayoutParams(
                 0,
@@ -350,14 +356,14 @@ class MainActivity : ComponentActivity() {
         btnRefreshSticky = TextView(this).apply {
             text = "🔄 Actualizar"
             textSize = 12f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(4), dp(10), dp(4))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#EBF8FF"))
+                setColor(appPalette.accentBlueBg)
                 cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), Color.parseColor("#BEE3F8"))
+                setStroke(dp(1), appPalette.accentBlueBorder)
             }
             isClickable = true
             isFocusable = true
@@ -383,7 +389,12 @@ class MainActivity : ComponentActivity() {
         }
 
         val btnChangeCity = createHeaderIconButton("📍") { showCitySelectorDialog() }
-        val btnMaps = createHeaderIconButton("🗺️") { showAemetMapsDialog() }
+        val btnMaps = createHeaderIconButton("🗺️") {
+            val p = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+            val lat = p.getFloat("lat", 36.4578f).toDouble()
+            val lon = p.getFloat("lon", -5.9272f).toDouble()
+            RadarMapsDialog.show(this@MainActivity, lat, lon, currentCityName.ifBlank { "Ubicación" })
+        }
         val btnEmbalses = createHeaderIconButton("🏞️") { showReservoirsCommunitiesDialog() }
         val btnSports = createHeaderIconButton("🏃") { showOutdoorSportsSettingsDialog() }
         val btnWeb = createHeaderIconButton("🌐") { openWebVersion() }
@@ -393,7 +404,8 @@ class MainActivity : ComponentActivity() {
                 activity = this@MainActivity,
                 onRequestPermission = { checkAndRequestNotificationPermission() },
                 onLunarWindowChanged = { checkCacheAndLoadData(forceRefresh = true) },
-                onQuakeSettingsChanged = { earthquakesReloadTrigger?.invoke(true) }
+                onQuakeSettingsChanged = { earthquakesReloadTrigger?.invoke(true) },
+                onAppThemeChanged = { recreate() }
             )
         }
 
@@ -404,6 +416,22 @@ class MainActivity : ComponentActivity() {
         row3.addView(btnWeb)
         row3.addView(btnHelp)
         row3.addView(btnSettings)
+
+        // Barra horizontal de acceso rápido a ciudades favoritas (visible cuando hay >= 1 favorito)
+        favChipsBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        favChipsScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, dp(6), 0, 0)
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            addView(favChipsBar)
+        }
 
         dayNavBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -419,7 +447,7 @@ class MainActivity : ComponentActivity() {
         stickyHeaderDay = TextView(this).apply {
             text = ""
             textSize = 15f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(2), 0, 0)
             visibility = TextView.GONE
@@ -428,8 +456,10 @@ class MainActivity : ComponentActivity() {
         stickyContainer.addView(row1)
         stickyContainer.addView(row2)
         stickyContainer.addView(row3)
+        stickyContainer.addView(favChipsScroll)
         stickyContainer.addView(dayNavBar)
         stickyContainer.addView(stickyHeaderDay)
+        rebuildFavChipsBar()
 
         val headerParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
@@ -608,11 +638,72 @@ class MainActivity : ComponentActivity() {
     private fun updateStarUI() {
         val isFav = isTownFavorite(currentCityName)
         val starText = if (isFav) "★" else "☆"
-        val starColor = if (isFav) Color.parseColor("#D69E2E") else Color.parseColor("#A0AEC0")
+        val starColor = if (isFav) Color.parseColor("#D69E2E") else appPalette.textMuted
 
         if (::btnStarSticky.isInitialized) {
             btnStarSticky.text = starText
             btnStarSticky.setTextColor(starColor)
+        }
+        rebuildFavChipsBar()
+    }
+
+    private fun rebuildFavChipsBar() {
+        if (!::favChipsScroll.isInitialized || !::favChipsBar.isInitialized) return
+        val favs = getFavoriteTowns()
+        if (favs.isEmpty()) {
+            favChipsScroll.visibility = View.GONE
+            return
+        }
+        favChipsScroll.visibility = View.VISIBLE
+        favChipsBar.removeAllViews()
+
+        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val isManual = prefs.getBoolean("manual_location", false)
+
+        fun addChip(label: String, isActive: Boolean, onClick: () -> Unit) {
+            val chip = TextView(this).apply {
+                text = label
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                isSingleLine = true
+                setTextColor(if (isActive) appPalette.chipActiveText else appPalette.textSecondary)
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+                background = GradientDrawable().apply {
+                    setColor(if (isActive) appPalette.chipActiveBg else appPalette.chipBg)
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), if (isActive) appPalette.chipActiveBg else appPalette.chipBorder)
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(6) }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+            }
+            favChipsBar.addView(chip)
+        }
+
+        addChip("📍 GPS", !isManual) {
+            prefs.edit().putBoolean("manual_location", false).apply()
+            LocationUpdateReceiver.syncLocationUpdates(this)
+            checkCacheAndLoadData(forceRefresh = true)
+        }
+
+        for (fav in favs) {
+            val active = isManual && currentCityName.equals(fav.name, ignoreCase = true)
+            addChip("★ ${fav.name}", active) {
+                prefs.edit()
+                    .putBoolean("manual_location", true)
+                    .putString("city", fav.name)
+                    .putString("code", fav.code)
+                    .putFloat("lat", fav.lat.toFloat())
+                    .putFloat("lon", fav.lon.toFloat())
+                    .apply()
+                LocationUpdateReceiver.stopLocationUpdates(this)
+                WeatherWidgetProvider.syncHeaderFromApp(this, fav.name, "--", 0, "--")
+                checkCacheAndLoadData(forceRefresh = true)
+            }
         }
     }
 
@@ -958,234 +1049,64 @@ class MainActivity : ComponentActivity() {
         dialog.show()
     }
 
-    private fun showAemetMapsDialog() {
-        if (isFinishing || isDestroyed) return
-        try {
-            val dialog = android.app.Dialog(this, android.R.style.Theme_DeviceDefault_Light_NoActionBar_Fullscreen)
-
-            val rootLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setBackgroundColor(Color.parseColor("#F7FAFC"))
-            }
-
-            // Barra superior del mapa
-            val headerBar = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(12), dp(16), dp(12))
-                setBackgroundColor(Color.parseColor("#2B6CB0"))
-            }
-
-            val tvTitle = TextView(this).apply {
-                text = "🗺️ Mapas de la AEMET"
-                textSize = 17f
-                setTextColor(Color.WHITE)
-                typeface = Typeface.DEFAULT_BOLD
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-
-            val webView = android.webkit.WebView(this).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.loadWithOverviewMode = true
-                settings.useWideViewPort = true
-                settings.builtInZoomControls = true
-                settings.displayZoomControls = false
-                settings.setGeolocationEnabled(true)
-                webChromeClient = object : android.webkit.WebChromeClient() {
-                    override fun onGeolocationPermissionsShowPrompt(
-                        origin: String,
-                        callback: android.webkit.GeolocationPermissions.Callback
-                    ) {
-                        callback.invoke(origin, true, false)
-                    }
-                }
-                webViewClient = android.webkit.WebViewClient()
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    0,
-                    1f
-                )
-            }
-
-            val btnClose = TextView(this).apply {
-                text = "✕ Cerrar"
-                textSize = 14f
-                setTextColor(Color.WHITE)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(12), dp(6), dp(12), dp(6))
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#2C5282"))
-                    cornerRadius = dp(8).toFloat()
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    try {
-                        webView.destroy()
-                    } catch (_: Exception) {}
-                    try {
-                        dialog.dismiss()
-                    } catch (_: Exception) {}
-                }
-            }
-
-            headerBar.addView(tvTitle)
-            headerBar.addView(btnClose)
-            rootLayout.addView(headerBar)
-
-            // Barra de Pestañas de Mapas con scroll horizontal
-            val tabsScroll = HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                setBackgroundColor(Color.parseColor("#EDF2F7"))
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-            }
-
-            val tabsLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            data class MapTab(val label: String, val url: String)
-            val mapTabs = listOf(
-                MapTab("⚠️ Avisos", "https://www.aemet.es/es/eltiempo/prediccion/avisos"),
-                MapTab("🌧️ Radar Lluvia", "https://www.aemet.es/es/eltiempo/observacion/radar"),
-                MapTab("🏖️ Playas", "https://www.aemet.es/es/eltiempo/prediccion/playas"),
-                MapTab("🛰️ Satélite Meteosat", "https://www.aemet.es/es/eltiempo/observacion/satelite"),
-                MapTab("🌡️ Temperaturas y Municipios", "https://www.aemet.es/es/eltiempo/prediccion/municipios"),
-                MapTab("🔥 Incendios", "https://www.aemet.es/es/eltiempo/prediccion/incendios"),
-                MapTab("⚡ Rayos y Tormentas", "https://www.aemet.es/es/eltiempo/observacion/rayos"),
-                MapTab("🌋 Terremotos (IGN)", EarthquakeHelper.IGN_EARTHQUAKES_URL)
-            )
-
-            var selectedTabBtn: TextView? = null
-
-            mapTabs.forEachIndexed { index, tab ->
-                val btnTab = TextView(this).apply {
-                    text = tab.label
-                    textSize = 13f
-                    typeface = Typeface.DEFAULT_BOLD
-                    gravity = Gravity.CENTER
-                    minHeight = dp(36)
-                    setPadding(dp(12), dp(6), dp(12), dp(6))
-
-                    val lp = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { setMargins(0, 0, dp(6), 0) }
-                    layoutParams = lp
-
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        selectedTabBtn?.apply {
-                            setTextColor(Color.parseColor("#2D3748"))
-                            background = GradientDrawable().apply {
-                                setColor(Color.parseColor("#E2E8F0"))
-                                cornerRadius = dp(8).toFloat()
-                            }
-                        }
-                        selectedTabBtn = this
-                        setTextColor(Color.WHITE)
-                        background = GradientDrawable().apply {
-                            setColor(Color.parseColor("#3182CE"))
-                            cornerRadius = dp(8).toFloat()
-                        }
-
-                        try {
-                            webView.loadUrl(tab.url)
-                        } catch (_: Exception) {}
-                    }
-                }
-
-                if (index == 0) {
-                    selectedTabBtn = btnTab
-                    btnTab.setTextColor(Color.WHITE)
-                    btnTab.background = GradientDrawable().apply {
-                        setColor(Color.parseColor("#3182CE"))
-                        cornerRadius = dp(8).toFloat()
-                    }
-                    try {
-                        webView.loadUrl(tab.url)
-                    } catch (_: Exception) {}
-                } else {
-                    btnTab.setTextColor(Color.parseColor("#2D3748"))
-                    btnTab.background = GradientDrawable().apply {
-                        setColor(Color.parseColor("#E2E8F0"))
-                        cornerRadius = dp(8).toFloat()
-                    }
-                }
-
-                tabsLayout.addView(btnTab)
-            }
-
-            tabsScroll.addView(tabsLayout)
-            rootLayout.addView(tabsScroll)
-            rootLayout.addView(webView)
-
-            dialog.setContentView(rootLayout)
-            dialog.show()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     private fun showHelpManualDialog() {
         val container = ScrollView(this).apply {
             setPadding(dp(16), dp(10), dp(16), dp(10))
+            setBackgroundColor(appPalette.cardBg)
         }
 
+        val hColor = if (appPalette.isDark) "#60A5FA" else "#2B6CB0"
         val htmlText = """
             <h3>📖 MANUAL Y GUÍA DE USO</h3>
-            <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días, avisos oficiales de AEMET, embalses, astronomía lunar, notificaciones inteligentes y un widget 4×2 altamente personalizable.</p>
+            <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días, radar en vivo, calidad del aire, avisos oficiales de AEMET, embalses, astronomía lunar, notificaciones inteligentes y dos widgets personalizables.</p>
 
             <hr/>
 
-            <h4 style="color:#2B6CB0;">1. 📍 UBICACIÓN, FAVORITOS Y ACTUALIZACIÓN</h4>
+            <h4 style="color:$hColor;">1. 📍 UBICACIÓN, FAVORITOS Y RADAR EN VIVO</h4>
             <ul>
-              <li><b>GPS (📍) y Búsqueda</b>: Detecta tu ubicación automáticamente o busca cualquier municipio de España o ciudad del mundo.</li>
-              <li><b>Favoritos (☆ / ★)</b>: Guarda tus municipios habituales para cambiar entre ellos al instante.</li>
+              <li><b>GPS (📍) y Cambio rápido</b>: Guarda tus municipios con ★ para cambiar entre GPS y tus ciudades favoritas con un solo toque desde la cabecera.</li>
+              <li><b>Radar en vivo (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con todos los mapas oficiales de AEMET e IGN.</li>
               <li><b>Desliza hacia abajo o pulsa 🔄</b>: Fuerza una descarga inmediata. En uso normal se respeta una caché eficiente de 1 hora.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">2. 📱 WIDGET 4×2 PERSONALIZABLE</h4>
+            <h4 style="color:$hColor;">2. ⏱️ DETALLE POR HORAS, MAR Y AIRE</h4>
             <ul>
-              <li><b>7 Días con scroll vertical</b>: 4 columnas por fila (días 1–4 y, deslizando, días 5–7).</li>
-              <li><b>Toque en el widget</b>: Tocar cualquier parte del widget abre la app situada arriba del todo (Avisos AEMET).</li>
-              <li><b>Filas de cada día</b>: 1) Viento con dirección y rachas opcionales, 2) Temperatura máxima/mínima, 3) Lluvia acumulada, 4) Personalizable entre <b>Solo UV</b>, <b>Solo horas de deporte</b> o <b>Ambos</b> (<span style="color:#E53E3E;"><b>U</b></span> rojo + <span style="color:#2F855A;"><b>h</b></span> verde).</li>
-              <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la transparencia del fondo (0%–100%) en ⚙️ Ajustes.</li>
+              <li><b>Detalle desplegable</b>: Toca cualquier hora para ver sensación térmica, rachas de viento, humedad, punto de rocío, nubosidad (bajas/medias/altas) y presión barométrica con tendencia.</li>
+              <li><b>Costa y mar</b>: En municipios costeros muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
+              <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">3. 📅 BARRA RÁPIDA DE 7 DÍAS</h4>
+            <h4 style="color:$hColor;">3. 📱 DOS WIDGETS PERSONALIZABLES</h4>
             <ul>
-              <li><b>Barra de 7 días</b>: Pulsa cualquier día en la barra superior para saltar al instante a su previsión por horas.</li>
+              <li><b>Widget 7 Días (4×2)</b>: Viento, Tª máx/mín, lluvia, 4.ª fila personalizable (UV / Deporte / Ambos) y cámara lunar 📷 filtrada por nubes.</li>
+              <li><b>Widget «4 días + 24h» (4×2)</b>: Primeros 4 días idénticos al widget original y, al deslizar hacia arriba, previsión de las próximas 24 horas por columnas (tramos de 3 h con medias de viento, Tª, lluvia y UV).</li>
+              <li><b>Tema y opacidad</b>: Configura el tema de la app y del widget (Claro, Oscuro o Automático) y la opacidad del fondo (0%–100%) en ⚙️ Ajustes.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">4. 🏃 DEPORTE AL AIRE LIBRE Y 📷 ASTRONOMÍA</h4>
+            <h4 style="color:$hColor;">4. 🏃 DEPORTE Y 📷 ASTRONOMÍA CON NUBES</h4>
             <ul>
               <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
-              <li><b>Cámara lunar (📷)</b>: Marca noches óptimas para fotografiar la Luna según tu ventana configurable (horas antes y después del amanecer y del atardecer en ⚙️ Ajustes). Pulsa un evento lunar para ver acimut, elevación y crepúsculos.</li>
+              <li><b>Cámara lunar inteligente (📷)</b>: Cruza la ventana solar/lunar con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa el evento para ver detalle de nubes por capas, acimut y crepúsculos.</li>
             </ul>
 
-            <h4 style="color:#2B6CB0;">5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
+            <h4 style="color:$hColor;">5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
             <ul>
-              <li><b>🌋 Terremotos</b>: Tarjeta plegable con sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + acceso al portal del IGN). Incluye avisos configurables (magnitud mínima y radio) y un <b>indicador discreto 🌋 en el widget</b> que solo aparece si hay un sismo cercano en las últimas 24 h.</li>
-              <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación configuradas (1–24 h) reutilizando la caché sin gastar batería extra.</li>
-              <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, avisos AEMET, ventana lunar) y elige la <b>hora exacta</b> del resumen diario.</li>
-              <li><b>Horario de silencio nocturno</b>: Evita notificaciones mientras duermes (por defecto de 23:00 a 08:00, configurable; los sismos fuertes ≥ 5.0 avisan siempre).</li>
+              <li><b>🌋 Terremotos</b>: Sismos recientes (Cercanos, España y Mundo vía EMSC/USGS + IGN) con avisos e indicador discreto 🌋 en ambos widgets.</li>
+              <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación que elijas (1–24 h).</li>
+              <li><b>Avisos para mañana y silencio nocturno</b>: 11 condiciones configurables, hora exacta del resumen y horario silencioso nocturno.</li>
             </ul>
         """.trimIndent()
 
         val content = TextView(this).apply {
             text = android.text.Html.fromHtml(htmlText, android.text.Html.FROM_HTML_MODE_LEGACY)
             textSize = 13.5f
-            setTextColor(Color.parseColor("#2D3748"))
+            setTextColor(appPalette.textPrimary)
             setLineSpacing(dp(2).toFloat(), 1.05f)
         }
 
         container.addView(content)
 
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, AppThemeHelper.dialogThemeRes(this))
             .setTitle("📖 Manual y Guía de Uso")
             .setView(container)
             .setPositiveButton("Entendido", null)
@@ -1314,7 +1235,15 @@ class MainActivity : ComponentActivity() {
                 sendBroadcast(lightIntent)
             }
 
-
+            // Actualizar también el widget «4 días + 24h»
+            val ids24h = manager.getAppWidgetIds(ComponentName(this, Weather4Days24hWidgetProvider::class.java))
+            if (ids24h.isNotEmpty()) {
+                val intent24h = Intent(this, Weather4Days24hWidgetProvider::class.java).apply {
+                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids24h)
+                }
+                sendBroadcast(intent24h)
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -1343,7 +1272,7 @@ class MainActivity : ComponentActivity() {
                 val savedHourlyDate = prefs.getString("cached_hourly_date", "")
                 val currentDateStr = LocalDate.now().toString()
                 val isSameDay = (savedHourlyDate == currentDateStr)
-                val currentHourlyVersion = 13
+                val currentHourlyVersion = 14
                 val isHourlyCacheValid = !forceRefresh && isSameDay && (savedHourlyVersion == currentHourlyVersion) && (now - lastHourlyFetch) in 0L until CACHE_MILLIS
 
                 val isManual = try { prefs.getBoolean("manual_location", false) } catch (_: Exception) { false }
@@ -1543,6 +1472,17 @@ class MainActivity : ComponentActivity() {
                 put("rainProb", item.rainProb)
                 put("uv", item.uv)
                 put("itemDate", item.itemDate)
+                put("apparentTemp", item.apparentTemp)
+                put("windGust", item.windGust)
+                put("humidity", item.humidity)
+                put("dewPoint", item.dewPoint)
+                put("cloudCover", item.cloudCover)
+                put("cloudLow", item.cloudLow)
+                put("cloudMid", item.cloudMid)
+                put("cloudHigh", item.cloudHigh)
+                put("pressureHpa", item.pressureHpa)
+                put("pressureTrend", item.pressureTrend)
+                put("marineSummary", item.marineSummary)
             }
             arr.put(obj)
         }
@@ -1580,7 +1520,18 @@ class MainActivity : ComponentActivity() {
                         rainLiters = obj.optString("rainLiters"),
                         uv = obj.optInt("uv", 0),
                         itemDate = obj.optString("itemDate", ""),
-                        rainProb = obj.optInt("rainProb", -1)
+                        rainProb = obj.optInt("rainProb", -1),
+                        apparentTemp = obj.optInt("apparentTemp", Int.MIN_VALUE),
+                        windGust = obj.optInt("windGust", -1),
+                        humidity = obj.optInt("humidity", -1),
+                        dewPoint = obj.optInt("dewPoint", Int.MIN_VALUE),
+                        cloudCover = obj.optInt("cloudCover", -1),
+                        cloudLow = obj.optInt("cloudLow", -1),
+                        cloudMid = obj.optInt("cloudMid", -1),
+                        cloudHigh = obj.optInt("cloudHigh", -1),
+                        pressureHpa = obj.optInt("pressureHpa", -1),
+                        pressureTrend = obj.optString("pressureTrend", ""),
+                        marineSummary = obj.optString("marineSummary", "")
                     )
                 )
             }
@@ -1637,141 +1588,6 @@ class MainActivity : ComponentActivity() {
         return list
     }
 
-    private fun createSevenDayCard(d: DailySummary, warningLevel: String? = null): View {
-        val isWeekend = d.date.dayOfWeek.value >= 6 || d.dayName == "S" || d.dayName == "D"
-
-        val (bgColor, strokeColor, strokeWidthDp) = when (warningLevel?.uppercase()) {
-            "ROJO" -> Triple(Color.parseColor("#FEE2E2"), Color.parseColor("#EF4444"), 2)
-            "NARANJA" -> Triple(Color.parseColor("#FFEDD5"), Color.parseColor("#F97316"), 2)
-            "AMARILLO" -> Triple(Color.parseColor("#FEF9C3"), Color.parseColor("#EAB308"), 2)
-            else -> Triple(
-                if (isWeekend) Color.parseColor("#EBF8FF") else Color.parseColor("#FFFFFF"),
-                if (isWeekend) Color.parseColor("#BEE3F8") else Color.parseColor("#E2E8F0"),
-                1
-            )
-        }
-
-        val cardBg = GradientDrawable().apply {
-            setColor(bgColor)
-            cornerRadius = dp(12).toFloat()
-            setStroke(dp(strokeWidthDp), strokeColor)
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            background = cardBg
-            setPadding(dp(8), dp(10), dp(8), dp(10))
-            val lp = LinearLayout.LayoutParams(dp(86), dp(112)).apply {
-                setMargins(0, 0, dp(8), 0)
-            }
-            layoutParams = lp
-            isClickable = true
-            isFocusable = true
-        }
-
-        val tvDayIcon = TextView(this).apply {
-            text = "${d.dayName} ${d.icon}"
-            textSize = 15f
-            setTextColor(Color.parseColor("#D69E2E"))
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-        }
-
-        val isWindHigh = d.windSpeedVal >= 30
-        val windColor = if (isWindHigh) Color.parseColor("#E53E3E") else Color.parseColor("#718096")
-        val tvWind = TextView(this).apply {
-            text = d.windText
-            textSize = 11f
-            setTextColor(windColor)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-        }
-
-        val maxVal = d.maxTemp.toIntOrNull() ?: 0
-        val minVal = d.minTemp.toIntOrNull() ?: 99
-        val tempColor = when {
-            maxVal >= 30 -> Color.parseColor("#E53E3E")
-            minVal <= 10 -> Color.parseColor("#3182CE")
-            else -> Color.parseColor("#1A202C")
-        }
-
-        val tvTemp = TextView(this).apply {
-            text = "${d.maxTemp} / ${d.minTemp}"
-            textSize = 13f
-            setTextColor(tempColor)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-        }
-
-        val rainUvRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(26))
-        }
-
-        val rainNumber = WeatherWidgetProvider.stripRainIcon(d.rainStr)
-        if (rainNumber.isNotEmpty()) {
-            val tvRain = TextView(this).apply {
-                text = rainNumber
-                textSize = 11f
-                setTextColor(Color.parseColor("#3182CE"))
-                typeface = Typeface.DEFAULT_BOLD
-                includeFontPadding = false
-                gravity = Gravity.CENTER_VERTICAL
-                compoundDrawablePadding = dp(1)
-                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_umbrella_blue, 0, 0, 0)
-            }
-            rainUvRow.addView(tvRain)
-        }
-
-        if (d.uvStart.isNotEmpty()) {
-            val uvLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                if (rainNumber.isNotEmpty()) setPadding(dp(3), 0, 0, 0)
-            }
-            val tvStart = TextView(this).apply {
-                text = d.uvStart
-                textSize = 9f
-                setTextColor(Color.parseColor("#E53E3E"))
-                typeface = Typeface.DEFAULT_BOLD
-                includeFontPadding = false
-            }
-            val tvEnd = TextView(this).apply {
-                text = d.uvEnd
-                textSize = 9f
-                setTextColor(Color.parseColor("#E53E3E"))
-                typeface = Typeface.DEFAULT_BOLD
-                includeFontPadding = false
-            }
-            uvLayout.addView(tvStart)
-            uvLayout.addView(tvEnd)
-
-            val tvSun = TextView(this).apply {
-                text = "☀️"
-                textSize = 9f
-                includeFontPadding = false
-            }
-            val uvSunRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            uvSunRow.addView(uvLayout)
-            uvSunRow.addView(tvSun)
-            rainUvRow.addView(uvSunRow)
-        }
-
-        container.addView(tvDayIcon)
-        container.addView(tvWind)
-        container.addView(tvTemp)
-        container.addView(rainUvRow)
-
-        return container
-    }
-
     private fun showLunarPhotoDetailSheet(date: LocalDate, city: String, lat: Double, lon: Double) {
         val moon = MainActivityHelper.calculateAccurateMoonData(date, lat, lon)
         val sun = MainActivityHelper.calculateSunTimesStatic(date, lat, lon)
@@ -1780,12 +1596,24 @@ class MainActivity : ComponentActivity() {
 
         val formatDay = date.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("es", "ES")))
 
+        fun findCloudForHour(targetHour: Int): TimelineItem? {
+            if (targetHour < 0) return null
+            val dStr = date.toString()
+            val hStr = String.format(Locale.US, "%02d", targetHour.coerceIn(0, 23))
+            return lastLoadedItems.firstOrNull { !it.isAstroEvent && it.itemDate == dStr && it.hour == hStr }
+        }
+
+        val riseCloudItem = if (moon.riseTotalMins >= 0) findCloudForHour(moon.riseHour) else null
+        val setCloudItem = if (moon.setTotalMins >= 0) findCloudForHour(moon.setHour) else null
+        val bestCloudItem = riseCloudItem ?: setCloudItem
+
         val riseDetailsStr = if (moon.riseTotalMins >= 0) {
             val zdtRise = startOfDay.plusMinutes(moon.riseTotalMins.toLong())
             val (alt, az) = MainActivityHelper.getMoonAltAz(zdtRise, lat, lon)
             val altSign = if (alt >= 0) "+${alt.roundToInt()}°" else "${alt.roundToInt()}°"
             val azDeg = if (az.isNaN()) moon.riseAzimuth else az.roundToInt()
-            "${moon.riseTimeStr}  •  ${azimuthToCardinal(azDeg)}  •  Elevación: $altSign"
+            val cloudBit = if (riseCloudItem != null && riseCloudItem.cloudCover >= 0) "  •  ☁️ ${riseCloudItem.cloudCover}%" else ""
+            "${moon.riseTimeStr}  •  ${azimuthToCardinal(azDeg)}  •  Elevación: $altSign$cloudBit"
         } else {
             "No hay salida de la luna este día"
         }
@@ -1795,7 +1623,8 @@ class MainActivity : ComponentActivity() {
             val (alt, az) = MainActivityHelper.getMoonAltAz(zdtSet, lat, lon)
             val altSign = if (alt >= 0) "+${alt.roundToInt()}°" else "${alt.roundToInt()}°"
             val azDeg = if (az.isNaN()) 270 else az.roundToInt()
-            "${moon.setTimeStr}  •  ${azimuthToCardinal(azDeg)}  •  Elevación: $altSign"
+            val cloudBit = if (setCloudItem != null && setCloudItem.cloudCover >= 0) "  •  ☁️ ${setCloudItem.cloudCover}%" else ""
+            "${moon.setTimeStr}  •  ${azimuthToCardinal(azDeg)}  •  Elevación: $altSign$cloudBit"
         } else {
             "No hay puesta de la luna este día"
         }
@@ -1817,7 +1646,7 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(24))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#FFFFFF"))
+                setColor(appPalette.cardBg)
                 cornerRadii = floatArrayOf(
                     dp(20).toFloat(), dp(20).toFloat(),
                     dp(20).toFloat(), dp(20).toFloat(),
@@ -1828,7 +1657,7 @@ class MainActivity : ComponentActivity() {
 
         val handle = View(this).apply {
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#CBD5E0"))
+                setColor(appPalette.handleColor)
                 cornerRadius = dp(3).toFloat()
             }
             val lp = LinearLayout.LayoutParams(dp(40), dp(5)).apply {
@@ -1842,13 +1671,13 @@ class MainActivity : ComponentActivity() {
         val tvHeaderTitle = TextView(this).apply {
             text = "📷 Detalle Fotografía Lunar — $city"
             textSize = 17f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
         }
         val tvHeaderSub = TextView(this).apply {
             text = formatDay.replaceFirstChar { it.uppercase() }
             textSize = 13f
-            setTextColor(Color.parseColor("#718096"))
+            setTextColor(appPalette.textMuted)
             setPadding(0, dp(2), 0, dp(12))
         }
         container.addView(tvHeaderTitle)
@@ -1858,9 +1687,9 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#F0FFF4"))
+                setColor(appPalette.greenBg)
                 cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), Color.parseColor("#A3E635"))
+                setStroke(dp(1), appPalette.greenBorder)
             }
             setPadding(dp(14), dp(10), dp(14), dp(10))
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -1876,12 +1705,57 @@ class MainActivity : ComponentActivity() {
         val tvPhaseText = TextView(this).apply {
             text = "${moon.phaseName} — ${moon.illumination}% Iluminada"
             textSize = 15f
-            setTextColor(Color.parseColor("#276749"))
+            setTextColor(appPalette.greenText)
             typeface = Typeface.DEFAULT_BOLD
         }
         phaseCard.addView(tvPhaseEmoji)
         phaseCard.addView(tvPhaseText)
         container.addView(phaseCard)
+
+        // Predicción de nubosidad en el momento del evento lunar
+        if (bestCloudItem != null && bestCloudItem.cloudCover >= 0) {
+            val cc = bestCloudItem.cloudCover
+            val verdict = when {
+                cc < 40 -> "✨ Cielo despejado — Condiciones óptimas para fotografiarla"
+                cc < 75 -> "⛅ Parcialmente nuboso — Ventana aprovechable entre claros"
+                else -> "☁️ Muy nuboso — Alta probabilidad de cielo cubierto"
+            }
+            val bgCol = when {
+                cc < 40 -> appPalette.accentBlueBg
+                cc < 75 -> appPalette.amberBg
+                else -> appPalette.redBg
+            }
+            val borderCol = when {
+                cc < 40 -> appPalette.accentBlueBorder
+                cc < 75 -> appPalette.amberBorder
+                else -> appPalette.redBorder
+            }
+            val txtCol = when {
+                cc < 40 -> appPalette.accentBlue
+                cc < 75 -> appPalette.amberText
+                else -> appPalette.redText
+            }
+            val layers = if (bestCloudItem.cloudLow >= 0 && bestCloudItem.cloudMid >= 0 && bestCloudItem.cloudHigh >= 0) {
+                "\nCapas: Bajas ${bestCloudItem.cloudLow}% · Medias ${bestCloudItem.cloudMid}% · Altas ${bestCloudItem.cloudHigh}%"
+            } else ""
+            val cloudCard = TextView(this).apply {
+                text = "☁️ Nubosidad prevista (${bestCloudItem.hour}:00): $cc%\n$verdict$layers"
+                textSize = 12.5f
+                setTextColor(txtCol)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = GradientDrawable().apply {
+                    setColor(bgCol)
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), borderCol)
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            container.addView(cloudCard)
+        }
 
         fun addDetailRow(icon: String, title: String, value: String) {
             val row = LinearLayout(this).apply {
@@ -1891,13 +1765,13 @@ class MainActivity : ComponentActivity() {
             val tvTitle = TextView(this).apply {
                 text = "$icon $title"
                 textSize = 13.5f
-                setTextColor(Color.parseColor("#1A202C"))
+                setTextColor(appPalette.textPrimary)
                 typeface = Typeface.DEFAULT_BOLD
             }
             val tvVal = TextView(this).apply {
                 text = value
                 textSize = 13f
-                setTextColor(Color.parseColor("#4A5568"))
+                setTextColor(appPalette.textSecondary)
                 setPadding(dp(22), dp(2), 0, 0)
             }
             row.addView(tvTitle)
@@ -1911,7 +1785,7 @@ class MainActivity : ComponentActivity() {
         val tvTwilightHeader = TextView(this).apply {
             text = "✨ Ventanas Óptimas de Luz Ambiente (Crepúsculos)"
             textSize = 14f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(10), 0, dp(4))
         }
@@ -1955,29 +1829,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun scrollToDayHeader(targetDayLabel: String) {
-        for (i in 0 until contentLayout.childCount) {
-            val child = contentLayout.getChildAt(i)
-            val tag = child.tag as? String
-            if (tag != null && tag.startsWith("DAY_HEADER_")) {
-                val dayName = tag.removePrefix("DAY_HEADER_")
-                if (dayName.contains(targetDayLabel, ignoreCase = true) || targetDayLabel.contains(dayName, ignoreCase = true)) {
-                    scrollView.post {
-                        scrollView.smoothScrollTo(0, maxOf(0, child.top - getStickyScrollOffset()))
-                    }
-                    break
-                }
-            }
-        }
-    }
-
     private fun createAemetWarningsCard(warnings: List<WeatherNotificationHelper.AemetDayWarning>): View {
-        val paddingPx = dp(14)
         val hasWarnings = warnings.isNotEmpty()
-
-        val cardBgColor = if (hasWarnings) "#FFF5F5" else "#F0FFF4"
-        val cardStrokeColor = if (hasWarnings) "#FEB2B2" else "#C6F6D5"
-
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -1986,14 +1839,14 @@ class MainActivity : ComponentActivity() {
             val tvSub = TextView(this).apply {
                 text = "🟢 Sin avisos meteorológicos adversos"
                 textSize = 14f
-                setTextColor(Color.parseColor("#276749"))
+                setTextColor(appPalette.greenText)
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(0, 0, 0, dp(4))
             }
             val tvDesc = TextView(this).apply {
                 text = "No hay avisos amarillos, naranjas o rojos activos para esta ubicación en la predicción oficial AEMET."
                 textSize = 13f
-                setTextColor(Color.parseColor("#4A5568"))
+                setTextColor(appPalette.textSecondary)
             }
             container.addView(tvSub)
             container.addView(tvDesc)
@@ -2017,7 +1870,7 @@ class MainActivity : ComponentActivity() {
                 val tvDesc = TextView(this).apply {
                     text = w.description
                     textSize = 13f
-                    setTextColor(Color.parseColor("#2D3748"))
+                    setTextColor(appPalette.textSecondary)
                 }
                 itemLayout.addView(tvTitle)
                 itemLayout.addView(tvDesc)
@@ -2027,13 +1880,6 @@ class MainActivity : ComponentActivity() {
 
         return container
     }
-
-    private data class OutdoorRating(
-        val label: String,
-        val color: String,
-        val bg: String,
-        val border: String
-    )
 
     private fun parseTempInt(tempStr: String): Int {
         val digits = tempStr.replace("°C", "").replace("°", "").trim()
@@ -2111,128 +1957,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun createOutdoorSportsCard(list: List<TimelineItem>): View {
-        val paddingPx = dp(14)
 
-        val validItems = list.filter { !it.isAstroEvent }
-        if (validItems.isEmpty()) {
-            return View(this)
-        }
-
-        val dayGroupsMap = mutableMapOf<String, MutableList<TimelineItem>>()
-        for (item in validItems) {
-            val groupKey = item.dayLabel.ifEmpty { "Previsión" }
-            dayGroupsMap.getOrPut(groupKey) { mutableListOf() }.add(item)
-        }
-
-        val fourDaysList = dayGroupsMap.entries.take(4)
-
-        val firstDayItems = fourDaysList.firstOrNull()?.value ?: emptyList()
-        val firstDayTimeItems = firstDayItems.filter { item ->
-            val h = item.hour.split(":").firstOrNull()?.toIntOrNull() ?: 12
-            h in 7..21
-        }.ifEmpty { firstDayItems }
-
-        val firstScores = firstDayTimeItems.map { calculateOutdoorItemScore(it) }
-        val overallScore = if (firstScores.isNotEmpty()) firstScores.average().toInt() else 75
-
-        val overallRating = when {
-            overallScore >= 80 -> OutdoorRating("Excelente 🟢", "#2E7D32", "#E8F5E9", "#A5D6A7")
-            overallScore >= 40 -> OutdoorRating("Moderado 🟡", "#F57F17", "#FFFDE7", "#FFF59D")
-            else -> OutdoorRating("Poco Favorable 🔴", "#C62828", "#FFEBEE", "#EF9A9A")
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        for ((dayName, items) in fourDaysList) {
-            val daytime = items.filter { item ->
-                val hourInt = item.hour.split(":").firstOrNull()?.toIntOrNull() ?: 12
-                hourInt in 7..21
-            }.ifEmpty { items }
-
-            val totalCount = daytime.size
-            var redHours = 0
-            var yellowHours = 0
-            var greenHours = 0
-
-            for (item in daytime) {
-                val itemScore = calculateOutdoorItemScore(item)
-                when {
-                    itemScore >= 80.0 -> greenHours++
-                    itemScore >= 40.0 -> yellowHours++
-                    else -> redHours++
-                }
-            }
-
-            val dayRating = when {
-                redHours >= 3 -> OutdoorRating("Poco Favorable 🔴", "#C62828", "#FFEBEE", "#EF9A9A")
-                yellowHours >= 3 -> OutdoorRating("Moderado 🟡", "#F57F17", "#FFFDE7", "#FFF59D")
-                greenHours == totalCount && totalCount > 0 -> OutdoorRating("Excelente 🟢", "#2E7D32", "#E8F5E9", "#A5D6A7")
-                redHours > 0 || yellowHours > 0 -> OutdoorRating("Moderado 🟡", "#F57F17", "#FFFDE7", "#FFF59D")
-                else -> OutdoorRating("Excelente 🟢", "#2E7D32", "#E8F5E9", "#A5D6A7")
-            }
-
-            val dayAvgScore = if (daytime.isNotEmpty()) daytime.map { calculateOutdoorItemScore(it) }.average().toInt() else 75
-
-            val dayRowLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(4), 0, dp(4))
-            }
-
-            val tvDayLabel = TextView(this).apply {
-                text = "• $dayName"
-                textSize = 14f
-                setTextColor(Color.parseColor("#2D3748"))
-                typeface = Typeface.DEFAULT_BOLD
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
-            }
-
-            val tvDayBadge = TextView(this).apply {
-                text = "$dayAvgScore% • ${dayRating.label}"
-                textSize = 13f
-                setTextColor(Color.parseColor(dayRating.color))
-                typeface = Typeface.DEFAULT_BOLD
-                background = GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = dp(10).toFloat()
-                    setStroke(dp(1), Color.parseColor(dayRating.border))
-                }
-                setPadding(dp(10), dp(5), dp(10), dp(5))
-            }
-
-            dayRowLayout.addView(tvDayLabel)
-            dayRowLayout.addView(tvDayBadge)
-            container.addView(dayRowLayout)
-        }
-
-        val tips = mutableListOf<String>()
-        val maxUv = firstDayTimeItems.maxOfOrNull { it.uv } ?: 0
-        val maxWind = firstDayTimeItems.maxOfOrNull { parseWindInt(it.wind) } ?: 0
-        val totalRain = firstDayTimeItems.sumOf { parseRainDouble(it.rainLiters) }
-        val minTemp = firstDayTimeItems.minOfOrNull { parseTempInt(it.temp) } ?: 20
-        val maxTemp = firstDayTimeItems.maxOfOrNull { parseTempInt(it.temp) } ?: 20
-
-        if (maxUv >= 6) tips.add("🧴 Protección solar (UV $maxUv)")
-        if (maxWind >= 25) tips.add("💨 Cortavientos ($maxWind km/h)")
-        if (totalRain > 0) tips.add("🌧️ Ropa impermeable")
-        if (minTemp < 12) tips.add("🧥 Ropa térmica / capas")
-        if (maxTemp > 28) tips.add("💧 Hidratación alta")
-
-        if (tips.isNotEmpty()) {
-            val tvTips = TextView(this).apply {
-                text = "💡 Consejos: ${tips.joinToString(" • ")}"
-                textSize = 12.5f
-                setTextColor(Color.parseColor("#4A5568"))
-                setPadding(0, dp(8), 0, dp(2))
-            }
-            container.addView(tvTips)
-        }
-
-        return container
-    }
 
     private fun openWebVersion() {
         try {
@@ -2805,19 +2530,19 @@ class MainActivity : ComponentActivity() {
                 val tvResTitle = TextView(this).apply {
                     text = "• ${res.name}: ${res.storedHm3} hm³ (${res.percentage}%)"
                     textSize = 13.5f
-                    setTextColor(Color.parseColor("#2D3748"))
+                    setTextColor(appPalette.textPrimary)
                     typeface = Typeface.DEFAULT_BOLD
                 }
 
                 val tvResStatus = TextView(this).apply {
                     text = "${res.status} (Capacidad: ${res.capacityHm3} hm³)"
                     textSize = 12.5f
-                    setTextColor(Color.parseColor("#4A5568"))
+                    setTextColor(appPalette.textSecondary)
                     setPadding(dp(10), 0, 0, dp(4))
                 }
 
                 val barBackground = GradientDrawable().apply {
-                    setColor(Color.parseColor("#CBD5E0"))
+                    setColor(if (appPalette.isDark) Color.parseColor("#334155") else Color.parseColor("#CBD5E0"))
                     cornerRadius = dp(4).toFloat()
                 }
                 val barContainer = FrameLayout(this).apply {
@@ -2835,7 +2560,7 @@ class MainActivity : ComponentActivity() {
                 val progressWidthPx = maxOf(dp(4), (dp(240) * (safePct / 100.0)).toInt())
                 val barProgress = View(this).apply {
                     background = GradientDrawable().apply {
-                        setColor(Color.parseColor("#3182CE"))
+                        setColor(appPalette.accentBlue)
                         cornerRadius = dp(4).toFloat()
                     }
                     layoutParams = FrameLayout.LayoutParams(
@@ -2865,8 +2590,8 @@ class MainActivity : ComponentActivity() {
         prefKey: String,
         headerTitle: String,
         contentView: View,
-        bgColorHex: String = "#FFFFFF",
-        strokeColorHex: String = "#E2E8F0",
+        bgColorInt: Int = appPalette.cardBg,
+        strokeColorInt: Int = appPalette.cardBorder,
         defaultOpen: Boolean = false
     ): View {
         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
@@ -2875,11 +2600,9 @@ class MainActivity : ComponentActivity() {
         val cardContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.parseColor(bgColorHex))
+                setColor(bgColorInt)
                 cornerRadius = dp(14).toFloat()
-                if (strokeColorHex.isNotEmpty()) {
-                    setStroke(dp(1), Color.parseColor(strokeColorHex))
-                }
+                setStroke(dp(1), strokeColorInt)
             }
             setPadding(dp(14), dp(12), dp(14), dp(12))
             val lp = LinearLayout.LayoutParams(
@@ -2900,7 +2623,7 @@ class MainActivity : ComponentActivity() {
         val tvTitle = TextView(this).apply {
             text = headerTitle
             textSize = 15.5f
-            setTextColor(Color.parseColor("#1A202C"))
+            setTextColor(appPalette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
         }
@@ -2908,7 +2631,7 @@ class MainActivity : ComponentActivity() {
         val tvArrow = TextView(this).apply {
             text = if (isOpen) "▼" else "▶"
             textSize = 14f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
         }
 
@@ -2974,8 +2697,8 @@ class MainActivity : ComponentActivity() {
         val hasWarnings = aemetWarnings.isNotEmpty()
         val warningsCard = makeCardCollapsible(
             "card_open_warnings", "⚠️ Avisos AEMET", innerWarnings,
-            if (hasWarnings) "#FFF5F5" else "#F0FFF4",
-            if (hasWarnings) "#FEB2B2" else "#C6F6D5"
+            if (hasWarnings) appPalette.redBg else appPalette.greenBg,
+            if (hasWarnings) appPalette.redBorder else appPalette.greenBorder
         )
         contentLayout.addView(warningsCard)
 
@@ -2985,10 +2708,20 @@ class MainActivity : ComponentActivity() {
             val innerReservoirs = createProvinceReservoirsCard(city)
             val reservoirsCard = makeCardCollapsible(
                 "card_open_reservoirs", "💧 Embalses ($provName)", innerReservoirs,
-                "#EBF8FF", "#BEE3F8"
+                appPalette.accentBlueBg, appPalette.accentBlueBorder
             )
             contentLayout.addView(reservoirsCard)
         }
+
+        // Tarjeta plegable de 🌫️ Aire, Calima y Polen (Open-Meteo Air Quality)
+        val airQualityCard = AirQualityHelper.createCollapsibleCard(
+            context = this,
+            palette = appPalette,
+            lat = lat,
+            lon = lon,
+            scope = CoroutineScope(Dispatchers.Main)
+        )
+        contentLayout.addView(airQualityCard)
 
         // Tarjeta plegable de 🌋 Terremotos (EMSC primario + USGS respaldo)
         val quakesCard = createEarthquakesCollapsibleCard(lat, lon)
@@ -3002,7 +2735,7 @@ class MainActivity : ComponentActivity() {
             val err = TextView(this).apply {
                 text = "No se pudieron cargar los datos. Comprueba tu conexión."
                 textSize = 16f
-                setTextColor(Color.parseColor("#4A5568"))
+                setTextColor(appPalette.textSecondary)
             }
             contentLayout.addView(err)
             return
@@ -3010,9 +2743,9 @@ class MainActivity : ComponentActivity() {
 
         // Título de Previsión por Horas
         val tvHourlyTitle = TextView(this).apply {
-            text = "⏱️ Previsión por Horas"
-            textSize = 15f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            text = "⏱️ Previsión por Horas (toca una hora para ver detalle)"
+            textSize = 14.5f
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(4), dp(10), dp(4), dp(2))
         }
@@ -3027,11 +2760,33 @@ class MainActivity : ComponentActivity() {
                     text = currentDayHeader
                     tag = "DAY_HEADER_$currentDayHeader"
                     textSize = 17f
-                    setTextColor(Color.parseColor("#2B6CB0"))
+                    setTextColor(appPalette.accentBlue)
                     typeface = Typeface.DEFAULT_BOLD
                     setPadding(dp(4), dp(22), dp(4), dp(8))
                 }
                 contentLayout.addView(dayHeader)
+
+                // Resumen marino costero (temperatura del agua del mar y oleaje) si existe para este día
+                val dayMarine = list.firstOrNull { it.dayLabel == currentDayHeader && it.marineSummary.isNotBlank() }?.marineSummary
+                if (!dayMarine.isNullOrBlank()) {
+                    val tvMarine = TextView(this).apply {
+                        text = dayMarine
+                        textSize = 12.5f
+                        setTextColor(appPalette.accentBlue)
+                        typeface = Typeface.DEFAULT_BOLD
+                        setPadding(dp(12), dp(7), dp(12), dp(7))
+                        background = GradientDrawable().apply {
+                            setColor(appPalette.accentBlueBg)
+                            cornerRadius = dp(10).toFloat()
+                            setStroke(dp(1), appPalette.accentBlueBorder)
+                        }
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(6) }
+                    }
+                    contentLayout.addView(tvMarine)
+                }
             }
 
             if (item.isAstroEvent) {
@@ -3039,14 +2794,22 @@ class MainActivity : ComponentActivity() {
                 val isTide = item.astroTitle.contains("Pleamar") || item.astroTitle.contains("Bajamar")
                 val isSpecialGreen = isMoon || isTide
 
-                val cardColor = if (item.isGoodPhoto) "#EBF8FF" else if (isSpecialGreen) "#F0FFF4" else "#EDF2F7"
-                val borderColor = if (item.isGoodPhoto) "#3182CE" else if (isSpecialGreen) "#38A169" else "#00000000"
+                val cardColor = when {
+                    item.isGoodPhoto -> appPalette.accentBlueBg
+                    isSpecialGreen -> appPalette.greenBg
+                    else -> appPalette.astroNeutralBg
+                }
+                val borderColor = when {
+                    item.isGoodPhoto -> appPalette.accentBlue
+                    isSpecialGreen -> appPalette.greenBorder
+                    else -> Color.TRANSPARENT
+                }
 
                 val astroBg = GradientDrawable().apply {
-                    setColor(Color.parseColor(cardColor))
+                    setColor(cardColor)
                     cornerRadius = dp(10).toFloat()
                     if (item.isGoodPhoto || isSpecialGreen) {
-                        setStroke(dp(2), Color.parseColor(borderColor))
+                        setStroke(dp(2), borderColor)
                     }
                 }
 
@@ -3066,7 +2829,7 @@ class MainActivity : ComponentActivity() {
                 val tvTime = TextView(this).apply {
                     text = item.timeStr
                     textSize = 14f
-                    setTextColor(Color.parseColor("#2D3748"))
+                    setTextColor(appPalette.textPrimary)
                     typeface = Typeface.DEFAULT_BOLD
                     isSingleLine = true
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f)
@@ -3074,8 +2837,14 @@ class MainActivity : ComponentActivity() {
 
                 val tvDesc = TextView(this).apply {
                     text = "${item.iconEmoji} ${item.astroTitle}"
-                    textSize = 14f
-                    setTextColor(if (item.isGoodPhoto) Color.parseColor("#2B6CB0") else if (isSpecialGreen) Color.parseColor("#276749") else Color.parseColor("#2D3748"))
+                    textSize = 13.5f
+                    setTextColor(
+                        when {
+                            item.isGoodPhoto -> appPalette.accentBlue
+                            isSpecialGreen -> appPalette.greenText
+                            else -> appPalette.textPrimary
+                        }
+                    )
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2.8f)
@@ -3084,7 +2853,7 @@ class MainActivity : ComponentActivity() {
                 val tvAzimuth = TextView(this).apply {
                     text = item.astroDetails
                     textSize = 12f
-                    setTextColor(Color.parseColor("#4A5568"))
+                    setTextColor(appPalette.textSecondary)
                     gravity = Gravity.END
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.9f)
                 }
@@ -3108,15 +2877,14 @@ class MainActivity : ComponentActivity() {
 
             } else {
                 val cardBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#FFFFFF"))
+                    setColor(appPalette.cardBg)
                     cornerRadius = dp(14).toFloat()
+                    if (appPalette.isDark) setStroke(dp(1), appPalette.cardBorder)
                 }
 
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
+                val rowCard = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
                     background = cardBg
-                    setPadding(dp(10), dp(10), dp(10), dp(10))
                     val params = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3125,10 +2893,18 @@ class MainActivity : ComponentActivity() {
                     layoutParams = params
                 }
 
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    isClickable = true
+                    isFocusable = true
+                }
+
                 val tvHour = TextView(this).apply {
                     text = "${item.hour}:00"
                     textSize = 15f
-                    setTextColor(Color.parseColor("#1A202C"))
+                    setTextColor(appPalette.textPrimary)
                     typeface = Typeface.DEFAULT_BOLD
                     isSingleLine = true
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.1f)
@@ -3144,8 +2920,8 @@ class MainActivity : ComponentActivity() {
                 val tempVal = item.temp.toIntOrNull() ?: 0
                 val tempColor = when {
                     tempVal >= 35 -> Color.parseColor("#E53E3E")
-                    tempVal <= 10 -> Color.parseColor("#3182CE")
-                    else -> Color.parseColor("#2D3748")
+                    tempVal <= 10 -> if (appPalette.isDark) Color.parseColor("#60A5FA") else Color.parseColor("#3182CE")
+                    else -> appPalette.textPrimary
                 }
 
                 val tvTemp = TextView(this).apply {
@@ -3157,7 +2933,7 @@ class MainActivity : ComponentActivity() {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.7f)
                 }
 
-                val windColor = if (item.wind.contains("|||")) Color.parseColor("#E53E3E") else Color.parseColor("#718096")
+                val windColor = if (item.wind.contains("|||")) Color.parseColor("#E53E3E") else appPalette.textMuted
                 val tvWind = TextView(this).apply {
                     text = item.wind
                     textSize = 13f
@@ -3166,7 +2942,6 @@ class MainActivity : ComponentActivity() {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f)
                 }
 
-                // UV al lado de la lluvia: solo se muestra si es 3 o más (si no, el hueco queda vacío)
                 val tvUv = TextView(this).apply {
                     text = if (item.uv >= UV_MIN_TO_SHOW) "UV${item.uv}" else ""
                     textSize = 13f
@@ -3179,7 +2954,7 @@ class MainActivity : ComponentActivity() {
                 val tvRain = TextView(this).apply {
                     text = item.rainLiters
                     textSize = 13f
-                    setTextColor(Color.parseColor("#3182CE"))
+                    setTextColor(if (appPalette.isDark) Color.parseColor("#60A5FA") else Color.parseColor("#3182CE"))
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.END
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f)
@@ -3220,8 +2995,70 @@ class MainActivity : ComponentActivity() {
                 row.addView(tvUv)
                 row.addView(tvRain)
                 row.addView(tvOutdoor)
+                rowCard.addView(row)
 
-                contentLayout.addView(row)
+                // Panel desplegable de detalle horario al tocar la fila
+                val detailPanel = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    visibility = View.GONE
+                    setPadding(dp(12), dp(8), dp(12), dp(10))
+                    background = GradientDrawable().apply {
+                        setColor(appPalette.hourlyDetailBg)
+                        cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat())
+                    }
+                }
+
+                fun addDetailLine(left: String, right: String) {
+                    val dRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        setPadding(0, dp(2), 0, dp(2))
+                    }
+                    dRow.addView(TextView(this).apply {
+                        text = left
+                        textSize = 12f
+                        setTextColor(appPalette.textSecondary)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    dRow.addView(TextView(this).apply {
+                        text = right
+                        textSize = 12f
+                        setTextColor(appPalette.textSecondary)
+                        gravity = Gravity.END
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    detailPanel.addView(dRow)
+                }
+
+                val feelsStr = if (item.apparentTemp != Int.MIN_VALUE) "🌡️ Sensación: ${item.apparentTemp}°" else "🌡️ Sensación: --"
+                val gustStr = if (item.windGust >= 0) "💨 Rachas: ${item.windGust} km/h" else "💨 Rachas: --"
+                addDetailLine(feelsStr, gustStr)
+
+                val humStr = if (item.humidity >= 0) "💧 Humedad: ${item.humidity}%" else "💧 Humedad: --"
+                val dewStr = if (item.dewPoint != Int.MIN_VALUE) "🌫️ P. rocío: ${item.dewPoint}°" else "🌫️ P. rocío: --"
+                addDetailLine(humStr, dewStr)
+
+                val pressStr = if (item.pressureHpa > 0) "🧭 Presión: ${item.pressureHpa} hPa ${item.pressureTrend}".trim() else "🧭 Presión: --"
+                val probStr = if (item.rainProb >= 0) "☔ Prob. lluvia: ${item.rainProb}%" else "☔ Prob. lluvia: --"
+                addDetailLine(pressStr, probStr)
+
+                if (item.cloudCover >= 0) {
+                    val layers = if (item.cloudLow >= 0 && item.cloudMid >= 0 && item.cloudHigh >= 0) {
+                        " (B:${item.cloudLow}% · M:${item.cloudMid}% · A:${item.cloudHigh}%)"
+                    } else ""
+                    detailPanel.addView(TextView(this).apply {
+                        text = "☁️ Nubosidad: ${item.cloudCover}%$layers"
+                        textSize = 12f
+                        setTextColor(appPalette.textSecondary)
+                        setPadding(0, dp(2), 0, 0)
+                    })
+                }
+
+                rowCard.addView(detailPanel)
+                row.setOnClickListener {
+                    detailPanel.visibility = if (detailPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                }
+
+                contentLayout.addView(rowCard)
             }
         }
 
@@ -3260,9 +3097,9 @@ class MainActivity : ComponentActivity() {
         var currentScope = EarthquakeHelper.getSavedScope(this)
 
         val cardBg = GradientDrawable().apply {
-            setColor(Color.parseColor("#FFFFFF"))
+            setColor(appPalette.cardBg)
             cornerRadius = dp(14).toFloat()
-            setStroke(dp(1), Color.parseColor("#E2E8F0"))
+            setStroke(dp(1), appPalette.cardBorder)
         }
 
         val cardContainer = LinearLayout(this).apply {
@@ -3286,7 +3123,7 @@ class MainActivity : ComponentActivity() {
         val tvTitle = TextView(this).apply {
             text = "🌋 Terremotos"
             textSize = 15.5f
-            setTextColor(Color.parseColor("#1A202C"))
+            setTextColor(appPalette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
         }
@@ -3294,7 +3131,7 @@ class MainActivity : ComponentActivity() {
         val tvArrow = TextView(this).apply {
             text = if (isOpen) "▼" else "▶"
             textSize = 14f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
         }
 
@@ -3328,7 +3165,7 @@ class MainActivity : ComponentActivity() {
         val tvFooter = TextView(this).apply {
             text = "🗺️ Ver mapa sísmico oficial (IGN)"
             textSize = 12f
-            setTextColor(Color.parseColor("#2B6CB0"))
+            setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(8), dp(8), dp(4))
@@ -3344,26 +3181,16 @@ class MainActivity : ComponentActivity() {
         fun styleScopeButtons() {
             scopeButtons.forEach { (sc, btn) ->
                 val active = sc == currentScope
-                btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#2D3748"))
+                btn.setTextColor(if (active) appPalette.chipActiveText else appPalette.textSecondary)
                 btn.background = GradientDrawable().apply {
-                    setColor(Color.parseColor(if (active) "#2B6CB0" else "#EDF2F7"))
+                    setColor(if (active) appPalette.chipActiveBg else appPalette.astroNeutralBg)
                     cornerRadius = dp(8).toFloat()
                 }
             }
         }
 
         fun broadcastWidgetQuakeRefresh() {
-            try {
-                val manager = AppWidgetManager.getInstance(this)
-                val ids = manager.getAppWidgetIds(ComponentName(this, LightWeatherWidgetProvider::class.java))
-                if (ids.isNotEmpty()) {
-                    val upd = Intent(this, LightWeatherWidgetProvider::class.java).apply {
-                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                    }
-                    sendBroadcast(upd)
-                }
-            } catch (_: Exception) {}
+            WeatherWidgetProvider.updateAllWidgetsFromCache(this)
         }
 
         fun loadScope(scope: EarthquakeHelper.Scope, forceRefresh: Boolean) {
@@ -3371,7 +3198,7 @@ class MainActivity : ComponentActivity() {
             listContainer.addView(TextView(this).apply {
                 text = "Consultando actividad sísmica..."
                 textSize = 12.5f
-                setTextColor(Color.parseColor("#718096"))
+                setTextColor(appPalette.textMuted)
                 setPadding(dp(2), dp(6), dp(2), dp(6))
             })
 
@@ -3408,12 +3235,12 @@ class MainActivity : ComponentActivity() {
                                 topRecent.distanceKm.roundToInt()
                             )
                             val isStrong = topRecent.magnitude >= 4.5
-                            cardBg.setColor(Color.parseColor(if (isStrong) "#FFF5F5" else "#FFFAF0"))
-                            cardBg.setStroke(dp(1), Color.parseColor(if (isStrong) "#FEB2B2" else "#FBD38D"))
+                            cardBg.setColor(if (isStrong) appPalette.redBg else appPalette.amberBg)
+                            cardBg.setStroke(dp(1), if (isStrong) appPalette.redBorder else appPalette.amberBorder)
                         } else {
                             tvTitle.text = "🌋 Terremotos"
-                            cardBg.setColor(Color.parseColor("#FFFFFF"))
-                            cardBg.setStroke(dp(1), Color.parseColor("#E2E8F0"))
+                            cardBg.setColor(appPalette.cardBg)
+                            cardBg.setStroke(dp(1), appPalette.cardBorder)
                         }
                     } else if (activeBadge != null) {
                         tvTitle.text = "🌋 Terremotos (${activeBadge.first})"
@@ -3435,7 +3262,7 @@ class MainActivity : ComponentActivity() {
                         listContainer.addView(TextView(this@MainActivity).apply {
                             text = emptyMsg
                             textSize = 12.5f
-                            setTextColor(Color.parseColor("#4A5568"))
+                            setTextColor(appPalette.textSecondary)
                             setPadding(dp(2), dp(6), dp(2), dp(6))
                         })
                     } else {
@@ -3447,7 +3274,7 @@ class MainActivity : ComponentActivity() {
                         listContainer.addView(TextView(this@MainActivity).apply {
                             text = subtitleText
                             textSize = 11f
-                            setTextColor(Color.parseColor("#718096"))
+                            setTextColor(appPalette.textMuted)
                             setPadding(dp(2), 0, dp(2), dp(6))
                         })
 
@@ -3458,9 +3285,9 @@ class MainActivity : ComponentActivity() {
                                 gravity = Gravity.CENTER_VERTICAL
                                 setPadding(dp(8), dp(7), dp(8), dp(7))
                                 background = GradientDrawable().apply {
-                                    setColor(Color.parseColor("#F7FAFC"))
+                                    setColor(appPalette.surfaceMuted)
                                     cornerRadius = dp(10).toFloat()
-                                    setStroke(dp(1), Color.parseColor("#EDF2F7"))
+                                    setStroke(dp(1), appPalette.cardBorder)
                                 }
                                 layoutParams = LinearLayout.LayoutParams(
                                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -3497,7 +3324,7 @@ class MainActivity : ComponentActivity() {
                                 text = ev.place
                                 textSize = 13f
                                 typeface = Typeface.DEFAULT_BOLD
-                                setTextColor(Color.parseColor("#1A202C"))
+                                setTextColor(appPalette.textPrimary)
                                 maxLines = 1
                                 ellipsize = android.text.TextUtils.TruncateAt.END
                             }
@@ -3508,7 +3335,7 @@ class MainActivity : ComponentActivity() {
                             val tvMeta = TextView(this@MainActivity).apply {
                                 text = "$relTime ($localTime) • $distPart • $depthPart"
                                 textSize = 11.5f
-                                setTextColor(Color.parseColor("#718096"))
+                                setTextColor(appPalette.textMuted)
                                 maxLines = 1
                                 ellipsize = android.text.TextUtils.TruncateAt.END
                             }
@@ -3696,9 +3523,9 @@ class MainActivity : ComponentActivity() {
         activeDayChipIndex = clamped
         dayNavChips.forEachIndexed { idx, chip ->
             val selected = idx == clamped
-            chip.setTextColor(if (selected) Color.WHITE else Color.parseColor("#2B6CB0"))
+            chip.setTextColor(if (selected) appPalette.chipActiveText else appPalette.accentBlue)
             chip.background = GradientDrawable().apply {
-                setColor(Color.parseColor(if (selected) "#2B6CB0" else "#EDF2F7"))
+                setColor(if (selected) appPalette.chipActiveBg else appPalette.astroNeutralBg)
                 cornerRadius = dp(8).toFloat()
             }
         }
@@ -3740,115 +3567,116 @@ class MainActivity : ComponentActivity() {
         return null
     }
 
-    private fun fetchOpenMeteoSunTimes(lat: Double, lon: Double): Map<LocalDate, MainActivityHelper.SunStaticInfo> {
-        val map = mutableMapOf<LocalDate, MainActivityHelper.SunStaticInfo>()
-        try {
-            val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&daily=sunrise,sunset&timezone=Europe%2FMadrid&forecast_days=4"
-            val resp = httpGet(url, Charset.forName("UTF-8")) ?: return map
-            val daily = JSONObject(resp).optJSONObject("daily") ?: return map
-            val times = daily.getJSONArray("time")
-            val rises = daily.getJSONArray("sunrise")
-            val sets = daily.getJSONArray("sunset")
-            for (i in 0 until times.length()) {
-                val date = LocalDate.parse(times.getString(i).substring(0, 10))
-                val rStr = rises.optString(i, "")
-                val sStr = sets.optString(i, "")
-                if (rStr.length >= 16 && sStr.length >= 16) {
-                    val srH = rStr.substring(11, 13).toIntOrNull() ?: 7
-                    val srM = rStr.substring(14, 16).toIntOrNull() ?: 30
-                    val ssH = sStr.substring(11, 13).toIntOrNull() ?: 18
-                    val ssM = sStr.substring(14, 16).toIntOrNull() ?: 30
-                    map[date] = MainActivityHelper.SunStaticInfo(srH, srM, srH * 60 + srM, ssH, ssM, ssH * 60 + ssM)
-                }
-            }
-        } catch (_: Exception) {}
-        return map
-    }
+    private data class MarineFetchResult(
+        val tides: Map<LocalDate, List<AstroEvent>>,
+        val dailySummary: Map<LocalDate, String>
+    )
 
-    // UV por hora de Open-Meteo (AEMET no lo incluye). Clave: "2026-11-05T11"
-    private fun fetchOpenMeteoHourlyUv(lat: Double, lon: Double): Map<String, Int> {
-        val map = mutableMapOf<String, Int>()
+    private fun fetchOpenMeteoMarine(lat: Double, lon: Double): MarineFetchResult {
+        val tidesMap = mutableMapOf<LocalDate, MutableList<AstroEvent>>()
+        val summaryMap = mutableMapOf<LocalDate, String>()
+        val coast = getNearestCoastPoint(lat, lon) ?: return MarineFetchResult(tidesMap, summaryMap)
         try {
-            val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=uv_index&timezone=Europe%2FMadrid&forecast_days=4"
-            val resp = httpGet(url, Charset.forName("UTF-8")) ?: return map
-            val hourly = JSONObject(resp).optJSONObject("hourly") ?: return map
+            val url = "https://marine-api.open-meteo.com/v1/marine?latitude=${coast.marineLat}&longitude=${coast.marineLon}" +
+                "&hourly=sea_level_height_msl,wave_height,wave_period,sea_surface_temperature&timezone=Europe%2FMadrid&forecast_days=4"
+            val resp = httpGet(url, Charset.forName("UTF-8")) ?: return MarineFetchResult(tidesMap, summaryMap)
+            val hourly = JSONObject(resp).optJSONObject("hourly") ?: return MarineFetchResult(tidesMap, summaryMap)
             val times = hourly.getJSONArray("time")
-            val uvs = hourly.optJSONArray("uv_index") ?: return map
-            for (i in 0 until times.length()) {
-                val v = uvs.optDouble(i, 0.0)
-                if (v.isNaN()) continue
-                map[times.getString(i).substring(0, 13)] = v.roundToInt()
-            }
-        } catch (_: Exception) {}
-        return map
-    }
-
-    private fun fetchOpenMeteoTides(lat: Double, lon: Double): Map<LocalDate, List<AstroEvent>> {
-        val map = mutableMapOf<LocalDate, MutableList<AstroEvent>>()
-        val coast = getNearestCoastPoint(lat, lon) ?: return map
-        try {
-            val url = "https://marine-api.open-meteo.com/v1/marine?latitude=${coast.marineLat}&longitude=${coast.marineLon}&hourly=sea_level_height_msl&timezone=Europe%2FMadrid&forecast_days=4"
-            val resp = httpGet(url, Charset.forName("UTF-8")) ?: return map
-            val hourly = JSONObject(resp).optJSONObject("hourly") ?: return map
-            val times = hourly.getJSONArray("time")
-            val levels = hourly.optJSONArray("sea_level_height_msl") ?: return map
+            val levels = hourly.optJSONArray("sea_level_height_msl")
+            val waveHeights = hourly.optJSONArray("wave_height")
+            val wavePeriods = hourly.optJSONArray("wave_period")
+            val waterTemps = hourly.optJSONArray("sea_surface_temperature")
 
             val n = times.length()
-            val heights = DoubleArray(n) { idx -> levels.optDouble(idx, Double.NaN) }
 
-            for (i in 1 until n - 1) {
-                val y1 = heights[i - 1]
-                val y2 = heights[i]
-                val y3 = heights[i + 1]
-                if (y1.isNaN() || y2.isNaN() || y3.isNaN()) continue
+            // Resumen diario de agua del mar y oleaje
+            val waterByDay = mutableMapOf<LocalDate, MutableList<Double>>()
+            val waveByDay = mutableMapOf<LocalDate, MutableList<Double>>()
+            val periodByDay = mutableMapOf<LocalDate, MutableList<Double>>()
+            for (i in 0 until n) {
+                val d = try { LocalDate.parse(times.getString(i).substring(0, 10)) } catch (_: Exception) { continue }
+                val wt = waterTemps?.optDouble(i, Double.NaN) ?: Double.NaN
+                val wh = waveHeights?.optDouble(i, Double.NaN) ?: Double.NaN
+                val wp = wavePeriods?.optDouble(i, Double.NaN) ?: Double.NaN
+                if (!wt.isNaN()) waterByDay.getOrPut(d) { mutableListOf() }.add(wt)
+                if (!wh.isNaN()) waveByDay.getOrPut(d) { mutableListOf() }.add(wh)
+                if (!wp.isNaN()) periodByDay.getOrPut(d) { mutableListOf() }.add(wp)
+            }
+            val allMarineDays = (waterByDay.keys + waveByDay.keys).toSet()
+            for (d in allMarineDays) {
+                val parts = mutableListOf<String>()
+                val wList = waterByDay[d]
+                if (!wList.isNullOrEmpty()) {
+                    parts.add(String.format(Locale.US, "Agua %.1f°C", wList.average()))
+                }
+                val hList = waveByDay[d]
+                if (!hList.isNullOrEmpty()) {
+                    val maxWave = hList.maxOrNull() ?: 0.0
+                    val pList = periodByDay[d]
+                    val periodBit = if (!pList.isNullOrEmpty()) " (${pList.average().roundToInt()} s)" else ""
+                    parts.add(String.format(Locale.US, "Oleaje %.1f m%s", maxWave, periodBit))
+                }
+                if (parts.isNotEmpty()) {
+                    summaryMap[d] = "🌊 Mar (${coast.name}): ${parts.joinToString(" • ")}"
+                }
+            }
 
-                val isHigh = (y2 > y1 && y2 >= y3) || (y2 >= y1 && y2 > y3)
-                val isLow = (y2 < y1 && y2 <= y3) || (y2 <= y1 && y2 < y3)
+            if (levels != null) {
+                val heights = DoubleArray(n) { idx -> levels.optDouble(idx, Double.NaN) }
+                for (i in 1 until n - 1) {
+                    val y1 = heights[i - 1]
+                    val y2 = heights[i]
+                    val y3 = heights[i + 1]
+                    if (y1.isNaN() || y2.isNaN() || y3.isNaN()) continue
 
-                if (isHigh || isLow) {
-                    val denom = (y1 - 2.0 * y2 + y3)
-                    val deltaHours = if (abs(denom) > 1e-5) (0.5 * (y1 - y3) / denom).coerceIn(-0.5, 0.5) else 0.0
-                    val peakVal = y2 - 0.25 * (y1 - y3) * deltaHours
+                    val isHigh = (y2 > y1 && y2 >= y3) || (y2 >= y1 && y2 > y3)
+                    val isLow = (y2 < y1 && y2 <= y3) || (y2 <= y1 && y2 < y3)
 
-                    val tStr = times.getString(i)
-                    val date = LocalDate.parse(tStr.substring(0, 10))
-                    val baseHour = tStr.substring(11, 13).toIntOrNull() ?: 0
-                    val baseMin = tStr.substring(14, 16).toIntOrNull() ?: 0
+                    if (isHigh || isLow) {
+                        val denom = (y1 - 2.0 * y2 + y3)
+                        val deltaHours = if (abs(denom) > 1e-5) (0.5 * (y1 - y3) / denom).coerceIn(-0.5, 0.5) else 0.0
+                        val peakVal = y2 - 0.25 * (y1 - y3) * deltaHours
 
-                    var exactMins = (baseHour * 60 + baseMin + (deltaHours * 60.0).roundToInt())
-                    var eventDate = date
-                    if (exactMins < 0) {
-                        exactMins += 1440
-                        eventDate = date.minusDays(1)
-                    } else if (exactMins >= 1440) {
-                        exactMins -= 1440
-                        eventDate = date.plusDays(1)
-                    }
+                        val tStr = times.getString(i)
+                        val date = LocalDate.parse(tStr.substring(0, 10))
+                        val baseHour = tStr.substring(11, 13).toIntOrNull() ?: 0
+                        val baseMin = tStr.substring(14, 16).toIntOrNull() ?: 0
 
-                    val fH = (exactMins / 60).coerceIn(0, 23)
-                    val fM = (exactMins % 60).coerceIn(0, 59)
-                    val title = if (isHigh) "Pleamar" else "Bajamar"
-                    val sign = if (peakVal >= 0) "+" else ""
-                    val heightFormatted = String.format(Locale.US, "%s%.2f m", sign, peakVal)
+                        var exactMins = (baseHour * 60 + baseMin + (deltaHours * 60.0).roundToInt())
+                        var eventDate = date
+                        if (exactMins < 0) {
+                            exactMins += 1440
+                            eventDate = date.minusDays(1)
+                        } else if (exactMins >= 1440) {
+                            exactMins -= 1440
+                            eventDate = date.plusDays(1)
+                        }
 
-                    val dayList = map.getOrPut(eventDate) { mutableListOf() }
-                    if (dayList.none { abs(it.exactMinute - exactMins) < 120 && it.title == title }) {
-                        dayList.add(
-                            AstroEvent(
-                                hourInt = fH,
-                                exactMinute = exactMins,
-                                timeStr = String.format("%02d:%02d", fH, fM),
-                                title = title,
-                                details = "Nivel: $heightFormatted",
-                                iconEmoji = if (isHigh) "🌊" else "🏖️",
-                                isGoodPhoto = false
+                        val fH = (exactMins / 60).coerceIn(0, 23)
+                        val fM = (exactMins % 60).coerceIn(0, 59)
+                        val title = if (isHigh) "Pleamar" else "Bajamar"
+                        val sign = if (peakVal >= 0) "+" else ""
+                        val heightFormatted = String.format(Locale.US, "%s%.2f m", sign, peakVal)
+
+                        val dayList = tidesMap.getOrPut(eventDate) { mutableListOf() }
+                        if (dayList.none { abs(it.exactMinute - exactMins) < 120 && it.title == title }) {
+                            dayList.add(
+                                AstroEvent(
+                                    hourInt = fH,
+                                    exactMinute = exactMins,
+                                    timeStr = String.format("%02d:%02d", fH, fM),
+                                    title = title,
+                                    details = "Nivel: $heightFormatted",
+                                    iconEmoji = if (isHigh) "🌊" else "🏖️",
+                                    isGoodPhoto = false
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
         } catch (_: Exception) {}
-        return map
+        return MarineFetchResult(tidesMap, summaryMap)
     }
 
     private fun fetchOpenMeteoHourlyWithSunMoonAndTides(
@@ -3859,7 +3687,9 @@ class MainActivity : ComponentActivity() {
         return try {
             val resp = preloadedJson ?: run {
                 val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                        "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,uv_index" +
+                        "&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code," +
+                        "wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,relative_humidity_2m,dew_point_2m," +
+                        "cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,surface_pressure" +
                         "&daily=sunrise,sunset&timezone=auto&forecast_days=7"
                 httpGet(url, Charset.forName("UTF-8"))
             } ?: return emptyList()
@@ -3888,12 +3718,21 @@ class MainActivity : ComponentActivity() {
 
             val times = hourly.getJSONArray("time")
             val temps = hourly.getJSONArray("temperature_2m")
+            val apparents = hourly.optJSONArray("apparent_temperature")
             val rains = hourly.getJSONArray("precipitation")
             val rainProbs = hourly.optJSONArray("precipitation_probability")
             val codes = hourly.getJSONArray("weather_code")
             val speeds = hourly.getJSONArray("wind_speed_10m")
+            val gusts = hourly.optJSONArray("wind_gusts_10m")
             val dirs = hourly.optJSONArray("wind_direction_10m")
             val uvs = hourly.optJSONArray("uv_index")
+            val humidities = hourly.optJSONArray("relative_humidity_2m")
+            val dewPoints = hourly.optJSONArray("dew_point_2m")
+            val clouds = hourly.optJSONArray("cloud_cover")
+            val cloudsLow = hourly.optJSONArray("cloud_cover_low")
+            val cloudsMid = hourly.optJSONArray("cloud_cover_mid")
+            val cloudsHigh = hourly.optJSONArray("cloud_cover_high")
+            val pressures = hourly.optJSONArray("surface_pressure")
 
             val result = mutableListOf<TimelineItem>()
             val nowDate = LocalDate.now()
@@ -3901,9 +3740,10 @@ class MainActivity : ComponentActivity() {
             val nowHour = LocalTime.now().hour
             val diasSemana = listOf("Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
             val nearCoast = getNearestCoastPoint(lat, lon) != null
-            val tidesMap = if (nearCoast) fetchOpenMeteoTides(lat, lon) else emptyMap()
+            val marineRes = if (nearCoast) fetchOpenMeteoMarine(lat, lon) else MarineFetchResult(emptyMap(), emptyMap())
 
             val mapByDate = mutableMapOf<LocalDate, MutableList<TimelineItem>>()
+            val cloudByDateHour = mutableMapOf<String, Int>()
 
             for (i in 0 until times.length()) {
                 val tStr = times.getString(i)
@@ -3912,8 +3752,14 @@ class MainActivity : ComponentActivity() {
                 val minStr = tStr.substring(14, 16)
                 val hInt = hourStr.toIntOrNull() ?: 0
                 val mInt = minStr.toIntOrNull() ?: 0
-                val date = LocalDate.parse(dateStr, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
 
+                val cValRaw = clouds?.optDouble(i, Double.NaN) ?: Double.NaN
+                val cVal = if (cValRaw.isNaN()) -1 else cValRaw.roundToInt()
+                if (cVal >= 0 && tStr.length >= 13) {
+                    cloudByDateHour[tStr.substring(0, 13)] = cVal
+                }
+
+                val date = LocalDate.parse(dateStr, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
                 if (date < nowDate || !date.isBefore(maxDateExclusive)) continue
                 if (date == nowDate && hInt < nowHour) continue
 
@@ -3924,24 +3770,51 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val temp = temps.optDouble(i, 0.0).roundToInt().toString()
+                val appRaw = apparents?.optDouble(i, Double.NaN) ?: Double.NaN
+                val appVal = if (appRaw.isNaN()) Int.MIN_VALUE else appRaw.roundToInt()
                 val rainMm = rains.optDouble(i, 0.0)
                 val rainLiters = formatLiters(rainMm.toString())
                 val rainProbRaw = if (rainProbs != null && i < rainProbs.length()) rainProbs.optDouble(i, -1.0) else -1.0
                 val rainProbVal = if (rainProbRaw >= 0.0 && !rainProbRaw.isNaN()) rainProbRaw.roundToInt() else -1
                 val icon = wmoCodeToEmoji(codes.optInt(i, 0))
                 val spd = speeds.optDouble(i, 0.0).roundToInt()
+                val gustRaw = gusts?.optDouble(i, Double.NaN) ?: Double.NaN
+                val gustVal = if (gustRaw.isNaN()) -1 else gustRaw.roundToInt()
                 val deg = dirs?.optInt(i, 0) ?: 0
                 val windStr = "${degreesToArrow(deg)} ${windSpeedToBars(spd)} $spd"
                 val uvRaw = uvs?.optDouble(i, 0.0) ?: 0.0
                 val uvVal = if (uvRaw.isNaN()) 0 else uvRaw.roundToInt()
+                val humRaw = humidities?.optDouble(i, Double.NaN) ?: Double.NaN
+                val humVal = if (humRaw.isNaN()) -1 else humRaw.roundToInt()
+                val dewRaw = dewPoints?.optDouble(i, Double.NaN) ?: Double.NaN
+                val dewVal = if (dewRaw.isNaN()) Int.MIN_VALUE else dewRaw.roundToInt()
+                val cLowRaw = cloudsLow?.optDouble(i, Double.NaN) ?: Double.NaN
+                val cMidRaw = cloudsMid?.optDouble(i, Double.NaN) ?: Double.NaN
+                val cHighRaw = cloudsHigh?.optDouble(i, Double.NaN) ?: Double.NaN
+                val cLowVal = if (cLowRaw.isNaN()) -1 else cLowRaw.roundToInt()
+                val cMidVal = if (cMidRaw.isNaN()) -1 else cMidRaw.roundToInt()
+                val cHighVal = if (cHighRaw.isNaN()) -1 else cHighRaw.roundToInt()
+                val pRaw = pressures?.optDouble(i, Double.NaN) ?: Double.NaN
+                val pVal = if (pRaw.isNaN()) -1 else pRaw.roundToInt()
+                val pPrev = if (i >= 3) (pressures?.optDouble(i - 3, Double.NaN) ?: Double.NaN) else Double.NaN
+                val pTrend = when {
+                    pRaw.isNaN() || pPrev.isNaN() -> ""
+                    (pRaw - pPrev) >= 1.2 -> "↗️"
+                    (pRaw - pPrev) <= -1.2 -> "↘️"
+                    else -> "→"
+                }
 
                 val listForDay = mapByDate.getOrPut(date) { mutableListOf() }
+                val dayMarineStr = if (listForDay.isEmpty()) marineRes.dailySummary[date].orEmpty() else ""
                 listForDay.add(
                     TimelineItem(
                         dayLabel = dayLabel, hour = hourStr, sortMinute = hInt * 60 + mInt, timeStr = "",
                         isAstroEvent = false, astroTitle = "", astroDetails = "", iconEmoji = "", isGoodPhoto = false,
                         icon = icon, temp = temp, wind = windStr, rainLiters = rainLiters,
-                        uv = uvVal, itemDate = date.toString(), rainProb = rainProbVal
+                        uv = uvVal, itemDate = date.toString(), rainProb = rainProbVal,
+                        apparentTemp = appVal, windGust = gustVal, humidity = humVal, dewPoint = dewVal,
+                        cloudCover = cVal, cloudLow = cLowVal, cloudMid = cMidVal, cloudHigh = cHighVal,
+                        pressureHpa = pVal, pressureTrend = pTrend, marineSummary = dayMarineStr
                     )
                 )
             }
@@ -3951,7 +3824,8 @@ class MainActivity : ComponentActivity() {
                 val astroEvents = buildAstroAndTideEventsForDay(
                     date, lat, lon, nearCoast,
                     sunMap[date],
-                    tidesMap[date]
+                    marineRes.tides[date],
+                    cloudByDateHour
                 )
                 for (astro in astroEvents) {
                     if (date == nowDate && astro.hourInt < nowHour) continue
@@ -4006,7 +3880,8 @@ class MainActivity : ComponentActivity() {
         lon: Double,
         nearCoast: Boolean,
         openMeteoSun: MainActivityHelper.SunStaticInfo?,
-        openMeteoTides: List<AstroEvent>?
+        openMeteoTides: List<AstroEvent>?,
+        cloudByDateHour: Map<String, Int> = emptyMap()
     ): List<AstroEvent> {
         val list = mutableListOf<AstroEvent>()
         val sun = openMeteoSun ?: MainActivityHelper.calculateSunTimesStatic(date, lat, lon)
@@ -4039,31 +3914,49 @@ class MainActivity : ComponentActivity() {
         val lunarWindow = MainActivityHelper.getLunarPhotoWindow(this)
 
         if (moonInfo.riseTotalMins >= 0) {
-            val isMoonRiseGood = lunarWindow.isMoonriseGood(moonInfo.riseTotalMins, sun.sunsetTotalMins)
+            val astroMatch = lunarWindow.isMoonriseGood(moonInfo.riseTotalMins, sun.sunsetTotalMins)
+            val riseKey = String.format(Locale.US, "%sT%02d", date.toString(), moonInfo.riseHour.coerceIn(0, 23))
+            val riseCloud = cloudByDateHour[riseKey] ?: -1
+            val (titleStr, isGood) = when {
+                !astroMatch -> "Salida de la Luna" to false
+                riseCloud < 0 || riseCloud < 40 -> "Salida Luna (📷 ¡Óptima!)" to true
+                riseCloud < 75 -> "Salida Luna (📷⛅ Nubes $riseCloud%)" to true
+                else -> "Salida Luna (📷☁️ Nublado $riseCloud%)" to false
+            }
+            val cloudSuffix = if (riseCloud >= 0) " • ☁️ $riseCloud%" else ""
             list.add(
                 AstroEvent(
                     hourInt = moonInfo.riseHour.coerceIn(0, 23),
                     exactMinute = moonInfo.riseTotalMins,
                     timeStr = moonInfo.riseTimeStr,
-                    title = if (isMoonRiseGood) "Salida Luna (📷 ¡Óptima!)" else "Salida de la Luna",
-                    details = "Azimut: ${moonInfo.riseAzimuth}° • ${moonInfo.phaseName} (${moonInfo.illumination}%)",
+                    title = titleStr,
+                    details = "Azimut: ${moonInfo.riseAzimuth}° • ${moonInfo.phaseName} (${moonInfo.illumination}%)$cloudSuffix",
                     iconEmoji = moonInfo.phaseEmoji,
-                    isGoodPhoto = isMoonRiseGood
+                    isGoodPhoto = isGood
                 )
             )
         }
 
         if (moonInfo.setTotalMins >= 0) {
-            val isMoonSetGood = lunarWindow.isMoonsetGood(moonInfo.setTotalMins, sun.sunriseTotalMins)
+            val astroMatch = lunarWindow.isMoonsetGood(moonInfo.setTotalMins, sun.sunriseTotalMins)
+            val setKey = String.format(Locale.US, "%sT%02d", date.toString(), moonInfo.setHour.coerceIn(0, 23))
+            val setCloud = cloudByDateHour[setKey] ?: -1
+            val (titleStr, isGood) = when {
+                !astroMatch -> "Puesta de la Luna" to false
+                setCloud < 0 || setCloud < 40 -> "Puesta Luna (📷 ¡Óptima!)" to true
+                setCloud < 75 -> "Puesta Luna (📷⛅ Nubes $setCloud%)" to true
+                else -> "Puesta Luna (📷☁️ Nublado $setCloud%)" to false
+            }
+            val cloudSuffix = if (setCloud >= 0) " • ☁️ $setCloud%" else ""
             list.add(
                 AstroEvent(
                     hourInt = moonInfo.setHour.coerceIn(0, 23),
                     exactMinute = moonInfo.setTotalMins,
                     timeStr = moonInfo.setTimeStr,
-                    title = if (isMoonSetGood) "Puesta Luna (📷 ¡Óptima!)" else "Puesta de la Luna",
-                    details = "Fase: ${moonInfo.phaseName} (${moonInfo.illumination}%)",
+                    title = titleStr,
+                    details = "Fase: ${moonInfo.phaseName} (${moonInfo.illumination}%)$cloudSuffix",
                     iconEmoji = moonInfo.phaseEmoji,
-                    isGoodPhoto = isMoonSetGood
+                    isGoodPhoto = isGood
                 )
             )
         }
@@ -4106,35 +3999,6 @@ class MainActivity : ComponentActivity() {
         return list.sortedBy { it.exactMinute }
     }
 
-    private fun parseHourlyPeriodArray(arr: JSONArray?): Map<String, String> {
-        val map = mutableMapOf<String, String>()
-        if (arr == null) return map
-        for (i in 0 until arr.length()) {
-            val obj = arr.getJSONObject(i)
-            val p = obj.optString("periodo", "")
-            val v = obj.optString("value", "")
-            if (p.isNotEmpty() && v.isNotEmpty()) map[p] = v
-        }
-        return map
-    }
-
-    private fun parseHourlyWindArray(arr: JSONArray?): Map<String, Pair<String, Int>> {
-        val map = mutableMapOf<String, Pair<String, Int>>()
-        if (arr == null) return map
-        for (i in 0 until arr.length()) {
-            val obj = arr.getJSONObject(i)
-            val p = obj.optString("periodo", "")
-            val dirArr = obj.optJSONArray("direccion")
-            val velArr = obj.optJSONArray("velocidad")
-            if (p.isNotEmpty() && dirArr != null && velArr != null && dirArr.length() > 0 && velArr.length() > 0) {
-                val dir = dirArr.optString(0, "C")
-                val vel = velArr.optString(0, "0").toIntOrNull() ?: 0
-                map[p] = Pair(dir, vel)
-            }
-        }
-        return map
-    }
-
     private fun httpGet(urlStr: String, charset: Charset): String? {
         return try {
             val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
@@ -4148,18 +4012,6 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             null
         }
-    }
-
-    private fun windDirToArrow(dir: String): String = when (dir.uppercase()) {
-        "N" -> "↓"
-        "S" -> "↑"
-        "E" -> "←"
-        "O", "W" -> "→"
-        "NE" -> "↙"
-        "NO", "NW" -> "↘"
-        "SE" -> "↖"
-        "SO", "SW" -> "↗"
-        else -> "•"
     }
 
     private fun degreesToArrow(deg: Int): String = when (((deg + 22) % 360) / 45) {
@@ -4178,18 +4030,6 @@ class MainActivity : ComponentActivity() {
         speedKmh < 15 -> "|"
         speedKmh < 30 -> "||"
         else -> "|||"
-    }
-
-    private fun aemetSkyToEmoji(code: String): String {
-        val clean = code.replace("n", "").trim()
-        return when {
-            clean == "11" -> "☀️"
-            clean in listOf("12", "13", "14", "17", "23", "24", "43", "44", "45") -> "⛅"
-            clean in listOf("15", "16", "71", "72", "73", "74", "75") || clean.startsWith("8") -> "☁️"
-            clean.startsWith("2") || clean.startsWith("4") || clean.startsWith("5") || clean.startsWith("6") -> "🌧️"
-            clean.startsWith("3") || clean.startsWith("7") -> "❄️"
-            else -> "⛅"
-        }
     }
 
     private fun wmoCodeToEmoji(code: Int): String = when (code) {
@@ -4220,7 +4060,18 @@ class MainActivity : ComponentActivity() {
         val rainLiters: String,
         val uv: Int = 0,
         val itemDate: String = "",
-        val rainProb: Int = -1
+        val rainProb: Int = -1,
+        val apparentTemp: Int = Int.MIN_VALUE,
+        val windGust: Int = -1,
+        val humidity: Int = -1,
+        val dewPoint: Int = Int.MIN_VALUE,
+        val cloudCover: Int = -1,
+        val cloudLow: Int = -1,
+        val cloudMid: Int = -1,
+        val cloudHigh: Int = -1,
+        val pressureHpa: Int = -1,
+        val pressureTrend: String = "",
+        val marineSummary: String = ""
     )
 }
 

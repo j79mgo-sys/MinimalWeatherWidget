@@ -69,6 +69,9 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         val rainProbMax: Int = -1
     )
 
+    open val isHourly24hWidget: Boolean
+        get() = false
+
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         try {
@@ -80,7 +83,9 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         try {
-            LocationUpdateReceiver.stopLocationUpdates(context)
+            if (!LocationUpdateReceiver.hasActiveWidgets(context)) {
+                LocationUpdateReceiver.stopLocationUpdates(context)
+            }
         } catch (_: Exception) {}
     }
 
@@ -94,7 +99,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     .commit()
 
                 val manager = AppWidgetManager.getInstance(context)
-                val ids = manager.getAppWidgetIds(ComponentName(context, LightWeatherWidgetProvider::class.java))
+                val ids = manager.getAppWidgetIds(ComponentName(context, this::class.java))
                 onUpdate(context, manager, ids)
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
@@ -121,7 +126,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                performUpdateSync(context, appWidgetManager, appWidgetIds)
+                performUpdateSync(context, appWidgetManager, null)
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
@@ -138,18 +143,14 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
         try {
-            applyToWidgets(
-                context = context.applicationContext,
+            applyToSingleProviderIds(
+                appContext = context.applicationContext,
                 appWidgetManager = appWidgetManager,
                 ids = intArrayOf(appWidgetId),
                 layoutRes = R.layout.widget_weather_light,
-                cityName = "",
                 currentTemp = "--",
                 currentUv = 0,
-                currentRain = "0%",
-                anyGoodMoonPhoto = false,
-                daysData = emptyList(),
-                multiDayWarnings = emptyList(),
+                isHourly24h = isHourly24hWidget,
                 overrideOptions = newOptions
             )
         } catch (e: Exception) {
@@ -166,7 +167,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         // Índice del día (0..6) pulsado en el widget para hacer scroll directo en MainActivity
         const val EXTRA_TARGET_DAY_INDEX = "extra_target_day_index"
 
-        private const val CACHE_VERSION = 27
+        private const val CACHE_VERSION = 28
         // 59 minutos para que el worker periódico de 60 minutos encuentre la caché caducada
         private const val CACHE_MILLIS = 59 * 60 * 1000L
         // Evita descargas concurrentes simultáneas de datos del widget
@@ -186,14 +187,39 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         )
 
         /**
-         * Pide al widget que descargue datos nuevos y se redibuje.
+         * Pide a los widgets que descarguen datos nuevos y se redibujen.
          * Se puede llamar desde la app (cambio de ubicación, al abrirla, etc.).
          */
         fun requestRefresh(context: Context) {
-            val lightIntent = Intent(context, LightWeatherWidgetProvider::class.java).apply {
+            val appContext = context.applicationContext
+            val manager = AppWidgetManager.getInstance(appContext)
+            val lightIds = manager.getAppWidgetIds(ComponentName(appContext, LightWeatherWidgetProvider::class.java))
+            val targetClass = if (lightIds.isNotEmpty()) {
+                LightWeatherWidgetProvider::class.java
+            } else {
+                Weather4Days24hWidgetProvider::class.java
+            }
+            val refreshIntent = Intent(appContext, targetClass).apply {
                 action = ACTION_REFRESH
             }
-            context.sendBroadcast(lightIntent)
+            appContext.sendBroadcast(refreshIntent)
+        }
+
+        /**
+         * Repinta al instante desde caché todos los widgets instalados (7 días y 4 días + 24h).
+         */
+        @JvmStatic
+        fun updateAllWidgetsFromCache(context: Context) {
+            try {
+                val appContext = context.applicationContext
+                val manager = AppWidgetManager.getInstance(appContext)
+                val lightIds = manager.getAppWidgetIds(
+                    ComponentName(appContext, LightWeatherWidgetProvider::class.java)
+                )
+                applyToWidgets(appContext, manager, lightIds, "", "--", 0, "0%", emptyList())
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
 
         private fun getHeaderCityV2(prefs: android.content.SharedPreferences): String {
@@ -314,8 +340,10 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             val currentDateStr = java.time.LocalDate.now().toString()
             val lastFetch = if (savedVersion < CACHE_VERSION) 0L else prefs.getLong("last_fetch_time", 0L)
             val now = System.currentTimeMillis()
+            val hasRawHourlyJson = !prefs.getString("cached_open_meteo_raw_json", null).isNullOrBlank()
             return savedCity.equals(cityName, ignoreCase = true) &&
                 savedDate == currentDateStr &&
+                hasRawHourlyJson &&
                 lastFetch > 0L &&
                 (now - lastFetch) in 0L until CACHE_MILLIS
         }
@@ -356,6 +384,9 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             editor.putString("cached_widget_update_time", updateTimeStr)
             editor.putBoolean("cached_moon_photo", anyGoodMoonPhoto)
             editor.putBoolean("is_cache_fallback", false)
+            if (!openMeteoData.rawJson.isNullOrBlank()) {
+                editor.putString("cached_open_meteo_raw_json", openMeteoData.rawJson)
+            }
 
             if (invalidateHourlyOnMove && (!isSameLocation || movedFar)) {
                 editor.remove("cached_hourly_json")
@@ -407,7 +438,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 val lastFetch = if (savedVersion < CACHE_VERSION) 0L else prefs.getLong("last_fetch_time", 0L)
 
                 val currentTime = System.currentTimeMillis()
-                val isCacheValid = isSameDay && (currentTime - lastFetch) in 0L until CACHE_MILLIS
+                val hasRawHourlyJson = !prefs.getString("cached_open_meteo_raw_json", null).isNullOrBlank()
+                val isCacheValid = isSameDay && hasRawHourlyJson && (currentTime - lastFetch) in 0L until CACHE_MILLIS
 
                 val daysData = mutableListOf<DayForecast>()
                 var currentTemp = getHeaderTempV2(prefs, prefs.getString("cached_temp", "--") ?: "--")
@@ -896,7 +928,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         currentTemp: String,
         currentUv: Int,
         widgetWidthDp: Float,
-        widgetHeightDp: Float
+        widgetHeightDp: Float,
+        isHourly24h: Boolean = false
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, layoutRes)
         val palette = WidgetStyleHelper.getPalette(appContext)
@@ -906,16 +939,27 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         views.setInt(R.id.widgetBgImage, "setImageAlpha", bgAlpha)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setRemoteAdapter(
-                R.id.lvWidgetDays,
+            val collectionItems = if (isHourly24h) {
+                Weather4Days24hWidgetService.buildRemoteCollectionItems(
+                    appContext,
+                    widgetWidthDp,
+                    widgetHeightDp
+                )
+            } else {
                 Weather7DaysWidgetService.buildRemoteCollectionItems(
                     appContext,
                     widgetWidthDp,
                     widgetHeightDp
                 )
-            )
+            }
+            views.setRemoteAdapter(R.id.lvWidgetDays, collectionItems)
         } else {
-            val serviceIntent = Intent(appContext, Weather7DaysWidgetService::class.java).apply {
+            val serviceClass = if (isHourly24h) {
+                Weather4Days24hWidgetService::class.java
+            } else {
+                Weather7DaysWidgetService::class.java
+            }
+            val serviceIntent = Intent(appContext, serviceClass).apply {
                 data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
             }
             @Suppress("DEPRECATION")
@@ -939,7 +983,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
         val dayTemplatePendingIntent = PendingIntent.getActivity(
-            appContext, 101, dayTemplateIntent, dayTemplateFlags
+            appContext, if (isHourly24h) 102 else 101, dayTemplateIntent, dayTemplateFlags
         )
         views.setPendingIntentTemplate(R.id.lvWidgetDays, dayTemplatePendingIntent)
         views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent)
@@ -1021,24 +1065,17 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         return views
     }
 
-    private fun applyToWidgets(
-        context: Context,
+    private fun applyToSingleProviderIds(
+        appContext: Context,
         appWidgetManager: AppWidgetManager,
         ids: IntArray,
         layoutRes: Int,
-        cityName: String,
         currentTemp: String,
         currentUv: Int,
-        currentRain: String = "0%",
-        anyGoodMoonPhoto: Boolean,
-        daysData: List<DayForecast>,
-        multiDayWarnings: List<WeatherNotificationHelper.AemetDayWarning> = emptyList(),
+        isHourly24h: Boolean,
         overrideOptions: Bundle? = null
     ) {
         if (ids.isEmpty()) return
-
-        val appContext = context.applicationContext
-
         ids.forEach { appWidgetId ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val options = overrideOptions ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
@@ -1056,7 +1093,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                             currentTemp = currentTemp,
                             currentUv = currentUv,
                             widgetWidthDp = size.width,
-                            widgetHeightDp = size.height
+                            widgetHeightDp = size.height,
+                            isHourly24h = isHourly24h
                         )
                     }
                     appWidgetManager.updateAppWidget(appWidgetId, RemoteViews(viewMapping))
@@ -1071,7 +1109,8 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                         currentTemp = currentTemp,
                         currentUv = currentUv,
                         widgetWidthDp = widthDp,
-                        widgetHeightDp = heightDp
+                        widgetHeightDp = heightDp,
+                        isHourly24h = isHourly24h
                     )
                     appWidgetManager.updateAppWidget(appWidgetId, views)
                 }
@@ -1082,13 +1121,56 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     currentTemp = currentTemp,
                     currentUv = currentUv,
                     widgetWidthDp = 0f,
-                    widgetHeightDp = 0f
+                    widgetHeightDp = 0f,
+                    isHourly24h = isHourly24h
                 )
                 appWidgetManager.updateAppWidget(appWidgetId, views)
                 @Suppress("DEPRECATION")
                 appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.lvWidgetDays)
             }
         }
+    }
+
+    private fun applyToWidgets(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        ids: IntArray,
+        layoutRes: Int,
+        cityName: String,
+        currentTemp: String,
+        currentUv: Int,
+        currentRain: String = "0%",
+        anyGoodMoonPhoto: Boolean,
+        daysData: List<DayForecast>,
+        multiDayWarnings: List<WeatherNotificationHelper.AemetDayWarning> = emptyList(),
+        overrideOptions: Bundle? = null
+    ) {
+        val appContext = context.applicationContext
+        // 1. Widget original de 7 días (4 días + 3 días)
+        applyToSingleProviderIds(
+            appContext = appContext,
+            appWidgetManager = appWidgetManager,
+            ids = ids,
+            layoutRes = layoutRes,
+            currentTemp = currentTemp,
+            currentUv = currentUv,
+            isHourly24h = false,
+            overrideOptions = overrideOptions
+        )
+        // 2. Segundo widget (4 primeros días idénticos + 24h por columnas al deslizar)
+        val ids24h = appWidgetManager.getAppWidgetIds(
+            ComponentName(appContext, Weather4Days24hWidgetProvider::class.java)
+        )
+        applyToSingleProviderIds(
+            appContext = appContext,
+            appWidgetManager = appWidgetManager,
+            ids = ids24h,
+            layoutRes = layoutRes,
+            currentTemp = currentTemp,
+            currentUv = currentUv,
+            isHourly24h = true,
+            overrideOptions = null
+        )
     }
 
 
@@ -1308,7 +1390,7 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         return try {
             val url = String.format(
                 Locale.US,
-                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,uv_index,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index&timezone=auto&forecast_days=%d",
+                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,uv_index,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,relative_humidity_2m,dew_point_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,surface_pressure&timezone=auto&forecast_days=%d",
                 lat, lon, days + 2
             )
             val resp = httpGet(url, Charset.forName("UTF-8")) ?: return OpenMeteoResult(null, emptyList(), 0, "0%")
@@ -1529,8 +1611,24 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                 val sunriseMins = sunData.sunriseTotalMins
                 val lunarWindow = MainActivityHelper.getLunarPhotoWindow(context)
 
-                val riseGood = lunarWindow.isMoonriseGood(moonData.riseTotalMins, sunsetMins)
-                val setGood = lunarWindow.isMoonsetGood(moonData.setTotalMins, sunriseMins)
+                val hourlyCloudCover = hourlyObj?.optJSONArray("cloud_cover")
+                fun getCloudAtHour(hour: Int): Int {
+                    if (hourlyTime == null || hourlyCloudCover == null || hour < 0) return 0
+                    val key = String.format(Locale.US, "%sT%02d:", fechaStr, hour.coerceIn(0, 23))
+                    for (k in 0 until minOf(hourlyTime.length(), hourlyCloudCover.length())) {
+                        if (hourlyTime.optString(k, "").startsWith(key)) {
+                            val c = hourlyCloudCover.optDouble(k, 0.0)
+                            return if (c.isNaN()) 0 else c.roundToInt()
+                        }
+                    }
+                    return 0
+                }
+
+                // Filtrar foto lunar por nubosidad (< 65% nubes en la hora del evento)
+                val riseGood = lunarWindow.isMoonriseGood(moonData.riseTotalMins, sunsetMins) &&
+                    getCloudAtHour(moonData.riseHour) < 65
+                val setGood = lunarWindow.isMoonsetGood(moonData.setTotalMins, sunriseMins) &&
+                    getCloudAtHour(moonData.setHour) < 65
                 val rawGoodMoon = riseGood || setGood
 
                 val isGoodMoon = if (idx == 0 && rawGoodMoon) {

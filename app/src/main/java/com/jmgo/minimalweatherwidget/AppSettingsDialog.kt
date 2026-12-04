@@ -4,8 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
 import android.app.TimePickerDialog
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -41,15 +39,19 @@ object AppSettingsDialog {
         activity: Activity,
         onRequestPermission: (() -> Unit)? = null,
         onLunarWindowChanged: (() -> Unit)? = null,
-        onQuakeSettingsChanged: (() -> Unit)? = null
+        onQuakeSettingsChanged: (() -> Unit)? = null,
+        onAppThemeChanged: (() -> Unit)? = null
     ) {
         val prefs = activity.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val palette = AppThemeHelper.getPalette(activity)
         val density = activity.resources.displayMetrics.density
         val pad = (16 * density).toInt()
         val padSm = (8 * density).toInt()
         val padXs = (4 * density).toInt()
 
-        val scrollView = ScrollView(activity)
+        val scrollView = ScrollView(activity).apply {
+            setBackgroundColor(palette.screenBg)
+        }
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, padSm, pad, pad)
@@ -61,7 +63,7 @@ object AppSettingsDialog {
                 text = title
                 textSize = 13.5f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.parseColor("#2B6CB0"))
+                setTextColor(palette.accentBlue)
                 setPadding(0, (topMarginDp * density).toInt(), 0, (6 * density).toInt())
             }
             container.addView(tv)
@@ -72,8 +74,9 @@ object AppSettingsDialog {
                 orientation = LinearLayout.VERTICAL
                 setPadding(pad * 3 / 4, padSm, pad * 3 / 4, padSm)
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#EDF2F7"))
+                    setColor(palette.cardBg)
                     cornerRadius = 10 * density
+                    setStroke((1 * density).toInt(), palette.cardBorder)
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -85,9 +88,54 @@ object AppSettingsDialog {
         }
 
         // ==========================================================
+        // SECCIÓN 0: APARIENCIA DE LA APP
+        // ==========================================================
+        addSectionHeader("🎨 APARIENCIA DE LA APP", topMarginDp = 2)
+        val appThemeBox = createCardBox(bottomMarginDp = 12)
+        val lblAppTheme = TextView(activity).apply {
+            text = "Tema de la aplicación:"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.textPrimary)
+            setPadding(0, 0, 0, padXs)
+        }
+        appThemeBox.addView(lblAppTheme)
+
+        val savedAppTheme = AppThemeHelper.getThemeMode(activity)
+        val rgAppTheme = RadioGroup(activity).apply {
+            orientation = RadioGroup.HORIZONTAL
+        }
+        val rbAppLight = RadioButton(activity).apply {
+            id = View.generateViewId()
+            text = "Claro"
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            isChecked = savedAppTheme == AppThemeHelper.THEME_LIGHT
+        }
+        val rbAppDark = RadioButton(activity).apply {
+            id = View.generateViewId()
+            text = "Oscuro"
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            isChecked = savedAppTheme == AppThemeHelper.THEME_DARK
+        }
+        val rbAppSystem = RadioButton(activity).apply {
+            id = View.generateViewId()
+            text = "Auto"
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            isChecked = savedAppTheme == AppThemeHelper.THEME_SYSTEM
+        }
+        rgAppTheme.addView(rbAppLight)
+        rgAppTheme.addView(rbAppDark)
+        rgAppTheme.addView(rbAppSystem)
+        appThemeBox.addView(rgAppTheme)
+        container.addView(appThemeBox)
+
+        // ==========================================================
         // SECCIÓN 1: WIDGET
         // ==========================================================
-        addSectionHeader("📱 WIDGET", topMarginDp = 2)
+        addSectionHeader("📱 WIDGET", topMarginDp = 4)
 
         val widgetBox = createCardBox(bottomMarginDp = 12)
 
@@ -95,6 +143,7 @@ object AppSettingsDialog {
         val widgetWindGustSwitch = Switch(activity).apply {
             text = "💨 Viento máximo en el widget"
             textSize = 14f
+            setTextColor(palette.textPrimary)
             isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_WIDGET_SHOW_WIND_GUST, true)
             setPadding(0, padXs, 0, padSm)
         }
@@ -105,7 +154,7 @@ object AppSettingsDialog {
             text = "Tema del widget:"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#2D3748"))
+            setTextColor(palette.textPrimary)
             setPadding(0, padXs, 0, padXs)
         }
         widgetBox.addView(lblTheme)
@@ -118,18 +167,21 @@ object AppSettingsDialog {
             id = View.generateViewId()
             text = "Claro"
             textSize = 13f
+            setTextColor(palette.textPrimary)
             isChecked = savedTheme == WidgetStyleHelper.THEME_LIGHT
         }
         val rbDark = RadioButton(activity).apply {
             id = View.generateViewId()
             text = "Oscuro"
             textSize = 13f
+            setTextColor(palette.textPrimary)
             isChecked = savedTheme == WidgetStyleHelper.THEME_DARK
         }
         val rbSystem = RadioButton(activity).apply {
             id = View.generateViewId()
             text = "Auto"
             textSize = 13f
+            setTextColor(palette.textPrimary)
             isChecked = savedTheme == WidgetStyleHelper.THEME_SYSTEM
         }
         rgTheme.addView(rbLight, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -143,7 +195,7 @@ object AppSettingsDialog {
             text = "Opacidad del fondo: $savedAlphaPct%"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#2D3748"))
+            setTextColor(palette.textPrimary)
             setPadding(0, padSm, 0, padXs)
         }
         val seekAlpha = SeekBar(activity).apply {
@@ -165,7 +217,7 @@ object AppSettingsDialog {
             text = "4.ª fila del widget:"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#2D3748"))
+            setTextColor(palette.textPrimary)
             setPadding(0, padSm, 0, padXs)
         }
         widgetBox.addView(lblRow4)
@@ -178,18 +230,21 @@ object AppSettingsDialog {
             id = View.generateViewId()
             text = "Ambos (U rojo + horas deporte verde)"
             textSize = 13f
+            setTextColor(palette.textPrimary)
             isChecked = savedRow4 == WidgetStyleHelper.ROW4_BOTH
         }
         val rbRow4Uv = RadioButton(activity).apply {
             id = View.generateViewId()
             text = "Solo UV"
             textSize = 13f
+            setTextColor(palette.textPrimary)
             isChecked = savedRow4 == WidgetStyleHelper.ROW4_UV
         }
         val rbRow4Outdoor = RadioButton(activity).apply {
             id = View.generateViewId()
             text = "Solo horas deporte al aire libre (h)"
             textSize = 13f
+            setTextColor(palette.textPrimary)
             isChecked = savedRow4 == WidgetStyleHelper.ROW4_OUTDOOR
         }
         rgRow4.addView(rbRow4Both)
@@ -208,7 +263,7 @@ object AppSettingsDialog {
         val lblLunarDesc = TextView(activity).apply {
             text = "Horas antes y después de la salida del Sol y del atardecer para mostrar el icono 📷:"
             textSize = 12f
-            setTextColor(Color.parseColor("#4A5568"))
+            setTextColor(palette.textMuted)
             setPadding(0, 0, 0, padXs)
         }
         lunarBox.addView(lblLunarDesc)
@@ -226,7 +281,7 @@ object AppSettingsDialog {
                 text = title
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.parseColor("#2D3748"))
+                setTextColor(palette.textPrimary)
                 setPadding(0, padXs, 0, dp(2))
             }
             lunarBox.addView(tvSub)
@@ -240,27 +295,31 @@ object AppSettingsDialog {
                 setText(fmtHours(beforeVal))
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                 textSize = 13f
+                setTextColor(palette.textPrimary)
                 gravity = Gravity.CENTER
-                minWidth = dp(48)
+                minWidth = dp(42)
             }
             val tvBefore = TextView(activity).apply {
-                text = "h antes"
+                text = "h ant."
                 textSize = 12.5f
-                setTextColor(Color.parseColor("#4A5568"))
-                setPadding(dp(4), 0, dp(12), 0)
+                maxLines = 1
+                setTextColor(palette.textMuted)
+                setPadding(dp(3), 0, dp(8), 0)
             }
             val etAfter = EditText(activity).apply {
                 setText(fmtHours(afterVal))
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                 textSize = 13f
+                setTextColor(palette.textPrimary)
                 gravity = Gravity.CENTER
-                minWidth = dp(48)
+                minWidth = dp(42)
             }
             val tvAfter = TextView(activity).apply {
-                text = "h después"
+                text = "h desp."
                 textSize = 12.5f
-                setTextColor(Color.parseColor("#4A5568"))
-                setPadding(dp(4), 0, 0, 0)
+                maxLines = 1
+                setTextColor(palette.textMuted)
+                setPadding(dp(3), 0, 0, 0)
             }
             row.addView(etBefore)
             row.addView(tvBefore)
@@ -287,6 +346,7 @@ object AppSettingsDialog {
         val persistentSwitch = Switch(activity).apply {
             text = "📌 Notificación permanente (Tª actual y UV ≥ 3)"
             textSize = 14f
+            setTextColor(palette.textPrimary)
             isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED, false)
             setPadding(0, padXs, 0, padSm)
         }
@@ -294,6 +354,7 @@ object AppSettingsDialog {
         val imminentRainSwitch = Switch(activity).apply {
             text = "☔ Aviso de lluvia inminente"
             textSize = 14f
+            setTextColor(palette.textPrimary)
             isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED, false)
             setPadding(0, padXs, 0, padXs)
         }
@@ -306,13 +367,14 @@ object AppSettingsDialog {
             text = "Antelación:"
             textSize = 12.5f
             maxLines = 1
-            setTextColor(Color.parseColor("#2D3748"))
+            setTextColor(palette.textPrimary)
             setPadding(0, 0, dp(6), 0)
         }
         val etImminentRainHours = EditText(activity).apply {
             setText(savedImminentRainHours.toString())
             inputType = InputType.TYPE_CLASS_NUMBER
             textSize = 13f
+            setTextColor(palette.textPrimary)
             gravity = Gravity.CENTER
             minWidth = dp(44)
         }
@@ -320,7 +382,7 @@ object AppSettingsDialog {
             text = "h (1–24)"
             textSize = 12.5f
             maxLines = 1
-            setTextColor(Color.parseColor("#4A5568"))
+            setTextColor(palette.textMuted)
             setPadding(dp(6), 0, 0, 0)
         }
         imminentRainHoursRow.addView(tvImminentRainPrefix)
@@ -346,12 +408,14 @@ object AppSettingsDialog {
         val quakeNotifSwitch = Switch(activity).apply {
             text = "🌋 Avisos de terremotos cercanos"
             textSize = 14f
+            setTextColor(palette.textPrimary)
             isChecked = savedQuakeNotif
             setPadding(0, padXs, 0, padSm)
         }
         val quakeBadgeSwitch = Switch(activity).apply {
             text = "📱 Indicador discreto en el widget (🌋)"
             textSize = 14f
+            setTextColor(palette.textPrimary)
             isChecked = savedQuakeBadge
             setPadding(0, padXs, 0, padSm)
         }
@@ -364,36 +428,41 @@ object AppSettingsDialog {
             setPadding(0, padXs, 0, padXs)
         }
         val tvMinMag = TextView(activity).apply {
-            text = "Mag. mín.:"
+            text = "Mag.:"
             textSize = 12.5f
-            setTextColor(Color.parseColor("#2D3748"))
-            setPadding(0, 0, dp(4), 0)
+            maxLines = 1
+            setTextColor(palette.textPrimary)
+            setPadding(0, 0, dp(3), 0)
         }
         val etQuakeMinMag = EditText(activity).apply {
             setText(String.format(Locale.US, "%.1f", savedQuakeMinMag))
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             textSize = 13f
+            setTextColor(palette.textPrimary)
             gravity = Gravity.CENTER
-            minWidth = dp(48)
+            minWidth = dp(44)
         }
         val tvRadius = TextView(activity).apply {
             text = "Radio:"
             textSize = 12.5f
-            setTextColor(Color.parseColor("#2D3748"))
-            setPadding(dp(12), 0, dp(4), 0)
+            maxLines = 1
+            setTextColor(palette.textPrimary)
+            setPadding(dp(8), 0, dp(3), 0)
         }
         val etQuakeRadius = EditText(activity).apply {
             setText(savedQuakeRadius.toString())
             inputType = InputType.TYPE_CLASS_NUMBER
             textSize = 13f
+            setTextColor(palette.textPrimary)
             gravity = Gravity.CENTER
-            minWidth = dp(56)
+            minWidth = dp(50)
         }
         val tvRadiusUnit = TextView(activity).apply {
             text = "km"
             textSize = 12.5f
-            setTextColor(Color.parseColor("#4A5568"))
-            setPadding(dp(4), 0, 0, 0)
+            maxLines = 1
+            setTextColor(palette.textMuted)
+            setPadding(dp(3), 0, 0, 0)
         }
         quakeThresholdsRow.addView(tvMinMag)
         quakeThresholdsRow.addView(etQuakeMinMag)
@@ -405,7 +474,7 @@ object AppSettingsDialog {
         val lblQuakeHint = TextView(activity).apply {
             text = "Mag. mín. y Radio filtran la ficha 🌋 Terremotos, las notificaciones y el icono 🌋 del widget (últimas 24 h). Respeta el horario silencioso salvo sismos fuertes (≥ 5.0)."
             textSize = 11.5f
-            setTextColor(Color.parseColor("#4A5568"))
+            setTextColor(palette.textMuted)
             setPadding(0, dp(2), 0, 0)
         }
         quakeBox.addView(lblQuakeHint)
@@ -466,6 +535,7 @@ object AppSettingsDialog {
         val swQuietHours = Switch(activity).apply {
             text = "🌙 Horario silencioso nocturno"
             textSize = 13.5f
+            setTextColor(palette.textPrimary)
             isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_QUIET_HOURS_ENABLED, true)
             setPadding(0, padSm, 0, padXs)
         }
@@ -512,6 +582,7 @@ object AppSettingsDialog {
         val masterSwitch = Switch(activity).apply {
             text = "Activar avisos para el tiempo de mañana"
             textSize = 15.5f
+            setTextColor(palette.textPrimary)
             isChecked = prefs.getBoolean("notif_enabled", true)
             setPadding(0, 0, 0, padSm)
         }
@@ -545,7 +616,7 @@ object AppSettingsDialog {
         val subtitle = TextView(activity).apply {
             text = "Configura las 11 condiciones independientes. Se notificarán únicamente aquellas que estén activadas y se cumplan para mañana:"
             textSize = 13f
-            setTextColor(Color.parseColor("#718096"))
+            setTextColor(palette.textMuted)
             setPadding(0, 0, 0, padSm)
         }
         container.addView(subtitle)
@@ -570,6 +641,7 @@ object AppSettingsDialog {
             val sw = Switch(activity).apply {
                 text = title
                 textSize = 14f
+                setTextColor(palette.textPrimary)
                 isChecked = prefs.getBoolean(prefKeyEnabled, defaultEnabled)
             }
             allSwitches.add(sw)
@@ -583,8 +655,10 @@ object AppSettingsDialog {
                 visibility = if (sw.isChecked) View.VISIBLE else View.GONE
             }
             inputRow.addView(TextView(activity).apply {
-                text = "Valor umbral: "
+                text = "Umbral: "
                 textSize = 13f
+                maxLines = 1
+                setTextColor(palette.textSecondary)
             })
             val etValue = EditText(activity).apply {
                 inputType = if (isDecimal) (InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
@@ -592,12 +666,15 @@ object AppSettingsDialog {
                 val savedVal = prefs.getFloat(prefKeyThreshold, defaultThreshold)
                 setText(if (isDecimal) savedVal.toString() else savedVal.toInt().toString())
                 textSize = 14f
+                setTextColor(palette.textPrimary)
                 setSelectAllOnFocus(true)
             }
-            inputRow.addView(etValue, LinearLayout.LayoutParams(180, LinearLayout.LayoutParams.WRAP_CONTENT))
+            inputRow.addView(etValue, LinearLayout.LayoutParams(dp(64), LinearLayout.LayoutParams.WRAP_CONTENT))
             inputRow.addView(TextView(activity).apply {
                 text = " $unitLabel"
                 textSize = 13f
+                maxLines = 1
+                setTextColor(palette.textMuted)
             })
             row.addView(inputRow)
 
@@ -616,6 +693,7 @@ object AppSettingsDialog {
             val sw = Switch(activity).apply {
                 text = title
                 textSize = 14f
+                setTextColor(palette.textPrimary)
                 isChecked = prefs.getBoolean(prefKeyEnabled, defaultEnabled)
             }
             allSwitches.add(sw)
@@ -709,7 +787,7 @@ object AppSettingsDialog {
         // ==========================================================
         // GUARDAR
         // ==========================================================
-        AlertDialog.Builder(activity)
+        AlertDialog.Builder(activity, AppThemeHelper.dialogThemeRes(activity))
             .setTitle("⚙️ Ajustes")
             .setView(scrollView)
             .setPositiveButton("Guardar") { dialog, _ ->
@@ -717,6 +795,15 @@ object AppSettingsDialog {
                 val mainEnabled = masterSwitch.isChecked
                 val persistentEnabled = persistentSwitch.isChecked
                 val imminentRainEnabled = imminentRainSwitch.isChecked
+
+                // Sección Apariencia de la app
+                val chosenAppTheme = when (rgAppTheme.checkedRadioButtonId) {
+                    rbAppLight.id -> AppThemeHelper.THEME_LIGHT
+                    rbAppDark.id -> AppThemeHelper.THEME_DARK
+                    else -> AppThemeHelper.THEME_SYSTEM
+                }
+                val appThemeChanged = chosenAppTheme != savedAppTheme
+                editor.putString(AppThemeHelper.PREF_APP_THEME_MODE, chosenAppTheme)
 
                 // Sección Widget
                 val chosenTheme = when (rgTheme.checkedRadioButtonId) {
@@ -828,24 +915,14 @@ object AppSettingsDialog {
                 WeatherNotificationHelper.updatePersistentCurrentNotification(activity)
                 WeatherWidgetWorker.schedulePeriodicWork(activity)
 
-                // Repintar el widget al instante desde caché
-                try {
-                    val manager = AppWidgetManager.getInstance(activity)
-                    val ids = manager.getAppWidgetIds(
-                        ComponentName(activity, LightWeatherWidgetProvider::class.java)
-                    )
-                    if (ids.isNotEmpty()) {
-                        val updateIntent = Intent(activity, LightWeatherWidgetProvider::class.java).apply {
-                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                        }
-                        activity.sendBroadcast(updateIntent)
-                    }
-                } catch (_: Exception) {}
+                // Repintar todos los widgets al instante desde caché
+                WeatherWidgetProvider.updateAllWidgetsFromCache(activity)
 
                 Toast.makeText(activity, "Ajustes guardados", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
-                if (lunarChanged) {
+                if (appThemeChanged) {
+                    onAppThemeChanged?.invoke()
+                } else if (lunarChanged) {
                     onLunarWindowChanged?.invoke()
                 } else if (quakeChanged) {
                     onQuakeSettingsChanged?.invoke()

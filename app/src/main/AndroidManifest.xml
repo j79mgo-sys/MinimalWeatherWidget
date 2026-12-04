@@ -33,7 +33,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Proveedor del Widget de Previsión (Único Widget Blanco/Claro) -->
+        <!-- Proveedor del Widget de Previsión (7 días) -->
         <receiver
             android:name=".LightWeatherWidgetProvider"
             android:exported="true">
@@ -51,6 +51,25 @@
                 android:resource="@xml/weather_widget_light_info" />
         </receiver>
 
+        <!-- Segundo Widget: 4 primeros días + Próximas 24h por columnas -->
+        <receiver
+            android:name=".Weather4Days24hWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_4days_24h_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.jmgo.minimalweatherwidget.ACTION_REFRESH" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget_4days_24h_info" />
+        </receiver>
+
         <!-- Receptor interno para actualizaciones de ubicación en segundo plano (>= 3 km) -->
         <receiver
             android:name=".LocationUpdateReceiver"
@@ -59,6 +78,12 @@
         <!-- Servicio RemoteViews para el ListView de 7 Días del Widget -->
         <service
             android:name=".Weather7DaysWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+        <!-- Servicio RemoteViews para el Widget de 4 Días + Próximas 24h -->
+        <service
+            android:name=".Weather4Days24hWidgetService"
             android:permission="android.permission.BIND_REMOTEVIEWS"
             android:exported="false" />
 

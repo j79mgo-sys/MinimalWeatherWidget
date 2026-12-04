@@ -999,3 +999,422 @@ body {
 .toast-banner.show {
   opacity: 1;
 }
+
+/* ===========================
+   NUEVOS COMPONENTES (FAVS, TRAMOS, AIRE, DETALLE HORARIO, RADAR, MAR)
+   =========================== */
+.fav-chips-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0 2px 0;
+  scrollbar-width: none;
+}
+.fav-chips-bar::-webkit-scrollbar { display: none; }
+
+.fav-chip {
+  flex-shrink: 0;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #2D3748;
+  border-radius: 14px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fav-chip.active {
+  background: #2B6CB0;
+  border-color: #2B6CB0;
+  color: #FFFFFF;
+}
+
+.widget-mode-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 2px;
+}
+.widget-mode-pill {
+  border: 1px solid #CBD5E0;
+  background: #FFFFFF;
+  color: #2B6CB0;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.widget-mode-pill.active {
+  background: #2B6CB0;
+  border-color: #2B6CB0;
+  color: #FFFFFF;
+}
+
+.widget-24h-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  padding: 5px 1px 2px 1px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+.widget-24h-row {
+  display: grid;
+  grid-template-columns: 28px repeat(8, minmax(0, 1fr));
+  align-items: stretch;
+  min-height: 27px;
+}
+.widget-24h-icon-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.widget-24h-icon-cell .widget-svg-icon {
+  width: 17px;
+  height: 17px;
+  margin-right: 0;
+}
+.widget-24h-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.15;
+  border-left: 1px solid rgba(148, 163, 184, 0.35);
+}
+.widget-24h-wind-cell {
+  gap: 1px;
+  font-size: 0.8rem;
+}
+.widget-24h-wind-cell .widget-svg-icon {
+  width: 13px;
+  height: 13px;
+  margin-right: 0;
+}
+
+.collapsible-card.card-air-quality {
+  background: #FAF5FF;
+  border-color: #D6BCFA;
+}
+.air-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.air-metric-box {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.air-metric-k {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #718096;
+}
+.air-metric-v {
+  font-size: 0.92rem;
+  font-weight: 800;
+  margin: 2px 0;
+}
+.air-metric-s {
+  font-size: 0.72rem;
+  color: #4A5568;
+}
+.pollen-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 5px 9px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+}
+
+.marine-day-strip {
+  background: #EBF8FF;
+  border: 1px solid #BEE3F8;
+  color: #2B6CB0;
+  border-radius: 10px;
+  padding: 7px 11px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.timeline-card {
+  background: #FFFFFF;
+  border-radius: 14px;
+  margin-bottom: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+}
+.timeline-card .timeline-row {
+  margin-bottom: 0;
+  box-shadow: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+.timeline-detail {
+  display: none;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  padding: 8px 12px 10px 12px;
+  font-size: 0.78rem;
+  color: #2D3748;
+}
+.timeline-card.open .timeline-detail {
+  display: block;
+}
+.tl-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+.tl-detail-full {
+  grid-column: 1 / -1;
+}
+
+.lunar-cloud-card {
+  border-radius: 10px;
+  padding: 8px 11px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid #BEE3F8;
+  background: #EBF8FF;
+  color: #2B6CB0;
+}
+.lunar-cloud-card.cloudy-mid {
+  background: #FFFAF0;
+  border-color: #FBD38D;
+  color: #9C4221;
+}
+.lunar-cloud-card.cloudy-high {
+  background: #FFF5F5;
+  border-color: #FEB2B2;
+  color: #C53030;
+}
+
+.radar-map-box {
+  width: 100%;
+  height: 290px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #CBD5E0;
+  background: #E2E8F0;
+}
+.radar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.radar-time-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #2B6CB0;
+  min-width: 78px;
+  text-align: right;
+  white-space: nowrap;
+}
+.maps-links-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+/* ===========================
+   MODO OSCURO REAL DE LA APP
+   =========================== */
+body.dark-theme {
+  --bg-color: #0F172A;
+  --card-bg: #1E293B;
+  --text-main: #F1F5F9;
+  --text-sub: #CBD5E1;
+  --primary: #60A5FA;
+  --border-color: #334155;
+  background-color: #0F172A;
+  color: #F1F5F9;
+}
+body.dark-theme .sticky-header {
+  background: #111827;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+body.dark-theme .city-title,
+body.dark-theme .collapsible-title,
+body.dark-theme .tl-hour,
+body.dark-theme .quake-place,
+body.dark-theme .lunar-detail-title,
+body.dark-theme .reservoir-title,
+body.dark-theme .settings-sub-label,
+body.dark-theme .switch-row,
+body.dark-theme .alert-cond-row,
+body.dark-theme .radio-opt,
+body.dark-theme .inline-pair-row,
+body.dark-theme .form-group label,
+body.dark-theme .help-body {
+  color: #F1F5F9;
+}
+body.dark-theme .header-update-time,
+body.dark-theme .quake-meta,
+body.dark-theme .lunar-detail-val,
+body.dark-theme .reservoir-status,
+body.dark-theme .settings-hint,
+body.dark-theme .air-metric-k,
+body.dark-theme .air-metric-s {
+  color: #94A3B8;
+}
+body.dark-theme .btn-icon,
+body.dark-theme .btn-refresh-pill,
+body.dark-theme .quake-reload-btn {
+  background: #172554;
+  border-color: #1D4ED8;
+  color: #60A5FA;
+}
+body.dark-theme .btn-icon:hover { background: #1E3A8A; }
+body.dark-theme .fav-chip,
+body.dark-theme .widget-mode-pill {
+  background: #1E293B;
+  border-color: #334155;
+  color: #CBD5E1;
+}
+body.dark-theme .fav-chip.active,
+body.dark-theme .widget-mode-pill.active,
+body.dark-theme .day-nav-chip.active,
+body.dark-theme .quake-scope-btn.active {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+body.dark-theme .day-nav-chip,
+body.dark-theme .quake-scope-btn {
+  background: #1E293B;
+  color: #60A5FA;
+}
+body.dark-theme .collapsible-card,
+body.dark-theme .timeline-card,
+body.dark-theme .modal-content,
+body.dark-theme .air-metric-box,
+body.dark-theme .pollen-row {
+  background: #1E293B;
+  border-color: #334155;
+  color: #F1F5F9;
+}
+body.dark-theme .timeline-card .timeline-row {
+  background: #1E293B;
+}
+body.dark-theme .timeline-detail {
+  background: #0F172A;
+  border-top-color: #334155;
+  color: #CBD5E1;
+}
+body.dark-theme .collapsible-card.card-warnings-ok {
+  background: #052E16;
+  border-color: #15803D;
+}
+body.dark-theme .collapsible-card.card-warnings-alert,
+body.dark-theme .collapsible-card.card-quakes-alert {
+  background: #450A0A;
+  border-color: #B91C1C;
+}
+body.dark-theme .collapsible-card.card-reservoirs {
+  background: #172554;
+  border-color: #1D4ED8;
+}
+body.dark-theme .collapsible-card.card-air-quality {
+  background: #1B2336;
+  border-color: #4C3D7A;
+}
+body.dark-theme .collapsible-card.card-quakes-warn {
+  background: #451A03;
+  border-color: #B45309;
+}
+body.dark-theme .quake-row,
+body.dark-theme .settings-card {
+  background: #0F172A;
+  border-color: #334155;
+}
+body.dark-theme .quake-row:hover {
+  background: #1E293B;
+}
+body.dark-theme .astro-row {
+  background: #1E293B;
+}
+body.dark-theme .astro-row.special-green {
+  background: #052E16;
+  border-color: #15803D;
+}
+body.dark-theme .astro-row.good-photo {
+  background: #172554;
+  border-color: #2563EB;
+}
+body.dark-theme .astro-time { color: #F1F5F9; }
+body.dark-theme .astro-details { color: #CBD5E1; }
+body.dark-theme .section-hourly-title,
+body.dark-theme .day-divider,
+body.dark-theme .modal-title,
+body.dark-theme .settings-section-title,
+body.dark-theme .sub-section-title,
+body.dark-theme .help-body h4,
+body.dark-theme .collapsible-arrow,
+body.dark-theme .quake-footer-link,
+body.dark-theme .radar-time-label {
+  color: #60A5FA;
+}
+body.dark-theme .marine-day-strip {
+  background: #172554;
+  border-color: #1D4ED8;
+  color: #93C5FD;
+}
+body.dark-theme .radio-pill,
+body.dark-theme .num-input-sm,
+body.dark-theme .num-input-xs,
+body.dark-theme .time-input,
+body.dark-theme .form-group input,
+body.dark-theme .btn-secondary {
+  background: #1E293B;
+  border-color: #475569;
+  color: #F1F5F9;
+}
+body.dark-theme .modal-header,
+body.dark-theme .modal-divider-section,
+body.dark-theme .help-body hr {
+  border-color: #334155;
+}
+body.dark-theme .close-btn { color: #CBD5E1; }
+body.dark-theme .lunar-phase-card {
+  background: #052E16;
+  border-color: #15803D;
+}
+body.dark-theme .lunar-cloud-card {
+  background: #172554;
+  border-color: #1D4ED8;
+  color: #93C5FD;
+}
+body.dark-theme .lunar-cloud-card.cloudy-mid {
+  background: #451A03;
+  border-color: #B45309;
+  color: #FCD34D;
+}
+body.dark-theme .lunar-cloud-card.cloudy-high {
+  background: #450A0A;
+  border-color: #B91C1C;
+  color: #FCA5A5;
+}
+body.dark-theme .reservoir-bar-track {
+  background: #334155;
+}
+body.dark-theme .radar-map-box {
+  border-color: #334155;
+  background: #0F172A;
+}
+

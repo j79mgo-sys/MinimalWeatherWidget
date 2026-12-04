@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Minimal Weather Widget - Versión Web &amp; PWA</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <meta name="theme-color" content="#2B6CB0">
@@ -30,18 +31,27 @@
       <!-- Fila 3: Barra de botones (mismo orden que la app Android, ⚙️ a la derecha) -->
       <div class="header-actions-grid">
         <button class="btn-icon" title="Ubicación y Favoritos" onclick="openCityModal()">📍</button>
-        <button class="btn-icon" title="Mapas y Radar AEMET" onclick="openModal('modalMaps')">🗺️</button>
+        <button class="btn-icon" title="Radar en vivo y Mapas AEMET" onclick="openMapsModal()">🗺️</button>
         <button class="btn-icon" title="Embalses de España" onclick="openReservoirsExplorer()">🏞️</button>
         <button class="btn-icon" title="Matriz Deportes al Aire Libre" onclick="openSportsModal()">🏃</button>
         <button class="btn-icon" title="Manual y Guía de Uso" onclick="openModal('modalHelp')">📖</button>
         <button class="btn-icon" title="Ajustes" onclick="openSettingsModal()">⚙️</button>
       </div>
 
+      <!-- Fila 3B: Acceso rápido entre GPS y ciudades favoritas -->
+      <div class="fav-chips-bar" id="favChipsBar" style="display:none;"></div>
+
       <!-- Fila 4: Barra rápida de navegación de 7 días -->
       <div class="day-nav-bar" id="dayNavBar" style="display:none;"></div>
     </div>
 
-    <!-- 1. CLON EXACTO DEL WIDGET 4×2 (empezando por el widget) -->
+    <!-- SELECTOR DE WIDGET: 7 DÍAS / 4 DÍAS + PRÓXIMAS 24H -->
+    <div class="widget-mode-switcher">
+      <button class="widget-mode-pill active" id="btnWidgetMode7d" onclick="setWidgetViewMode('7d')">📅 7 días</button>
+      <button class="widget-mode-pill" id="btnWidgetMode24h" onclick="setWidgetViewMode('24h')">⏱️ 4 días + 24h</button>
+    </div>
+
+    <!-- 1. CLON EXACTO DE LOS WIDGETS (7 días 4×2 y 4 días + Próximas 24h) -->
     <div class="widget-shell" id="widgetShell" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" style="cursor:pointer;" title="Ir arriba del todo">
       <div class="widget-bg-layer" id="widgetBgLayer"></div>
       <div class="widget-inner">
@@ -53,6 +63,7 @@
         <div class="widget-scroll-container" id="widgetScrollBox">
           <div class="widget-cols-row" id="widgetRow1"></div>
           <div class="widget-cols-row" id="widgetRow2"></div>
+          <div class="widget-24h-grid" id="widget24hGrid" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -75,6 +86,17 @@
         <span class="collapsible-arrow" id="embalsesArrow">▶</span>
       </div>
       <div class="collapsible-body" id="embalsesBody" style="display:none;"></div>
+    </div>
+
+    <!-- 3A. TARJETA PLEGABLE: AIRE, CALIMA Y POLEN (Open-Meteo Air Quality) -->
+    <div class="collapsible-card card-air-quality" id="cardAirQuality">
+      <div class="collapsible-header" onclick="toggleAirQualityCard()">
+        <span class="collapsible-title" id="airQualityCardTitle">🌫️ Aire, Calima y Polen</span>
+        <span class="collapsible-arrow" id="airQualityArrow">▶</span>
+      </div>
+      <div class="collapsible-body" id="airQualityBody" style="display:none;">
+        <div style="font-size:0.82rem; color:#718096;">Consultando calidad del aire, polvo sahariano y polen...</div>
+      </div>
     </div>
 
     <!-- 3B. TARJETA PLEGABLE: TERREMOTOS (EMSC + USGS + IGN) -->
@@ -100,7 +122,7 @@
     </div>
 
     <!-- 4. PREVISIÓN POR HORAS COMPLETA (7 Días + Sol + Luna + Mareas) -->
-    <div class="section-hourly-title">⏱️ Previsión por Horas</div>
+    <div class="section-hourly-title">⏱️ Previsión por Horas (toca una hora para ver detalle)</div>
     <div id="hourlyTimeline"></div>
 
   </div>
@@ -137,6 +159,17 @@
       <div class="modal-header">
         <span class="modal-title">⚙️ Ajustes</span>
         <button class="close-btn" onclick="closeModal('modalSettings')">×</button>
+      </div>
+
+      <!-- SECCIÓN 0: APARIENCIA DE LA APP -->
+      <div class="settings-section-title">🎨 APARIENCIA DE LA APP</div>
+      <div class="settings-card">
+        <div class="settings-sub-label" style="margin-top:0;">Tema de la aplicación:</div>
+        <div class="radio-row-3">
+          <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="light"> Claro</label>
+          <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="dark"> Oscuro</label>
+          <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="system"> Auto</label>
+        </div>
       </div>
 
       <!-- SECCIÓN 1: WIDGET -->
@@ -401,22 +434,29 @@
     </div>
   </div>
 
-  <!-- MODAL: MAPAS Y RADAR AEMET (🗺️) -->
+  <!-- MODAL: RADAR EN VIVO Y MAPAS AEMET (🗺️) -->
   <div class="modal" id="modalMaps">
-    <div class="modal-content">
+    <div class="modal-content modal-tall">
       <div class="modal-header">
-        <span class="modal-title">🗺️ Mapas de la AEMET</span>
-        <button class="close-btn" onclick="closeModal('modalMaps')">×</button>
+        <span class="modal-title" id="mapsModalTitle">🗺️ Radar en vivo y Mapas</span>
+        <button class="close-btn" onclick="closeMapsModal()">×</button>
       </div>
-      <div class="list-stack">
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/avisos', '_blank')">⚠️ Avisos Oficiales</button>
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/radar', '_blank')">🌧️ Radar Lluvia</button>
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/playas', '_blank')">🏖️ Playas</button>
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/satelite', '_blank')">🛰️ Satélite Meteosat</button>
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/municipios', '_blank')">🌡️ Temperaturas y Municipios</button>
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/incendios', '_blank')">🔥 Incendios</button>
-        <button class="btn-submit" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/rayos', '_blank')">⚡ Rayos y Tormentas</button>
-        <button class="btn-submit" onclick="window.open('https://www.ign.es/web/ign/portal/ultimos-terremotos', '_blank')">🌋 Terremotos (IGN)</button>
+      <div id="radarMapBox" class="radar-map-box"></div>
+      <div class="radar-controls">
+        <button class="btn-refresh-pill" id="btnRadarPlay" onclick="toggleRadarAnimation()">⏸ Pausa</button>
+        <input type="range" id="radarSlider" min="0" max="0" value="0" style="flex:1;" oninput="onRadarSliderInput(this.value)">
+        <span id="radarTimeLabel" class="radar-time-label">--:--</span>
+      </div>
+      <div class="settings-section-title" style="margin-top:4px;">🗺️ Mapas Oficiales (AEMET e IGN)</div>
+      <div class="maps-links-grid">
+        <button class="btn-secondary" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/avisos', '_blank')">⚠️ Avisos</button>
+        <button class="btn-secondary" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/radar', '_blank')">🌧️ Radar AEMET</button>
+        <button class="btn-secondary" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/playas', '_blank')">🏖️ Playas</button>
+        <button class="btn-secondary" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/satelite', '_blank')">🛰️ Satélite</button>
+        <button class="btn-secondary" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/municipios', '_blank')">🌡️ Municipios</button>
+        <button class="btn-secondary" onclick="window.open('https://www.aemet.es/es/eltiempo/prediccion/incendios', '_blank')">🔥 Incendios</button>
+        <button class="btn-secondary" onclick="window.open('https://www.aemet.es/es/eltiempo/observacion/rayos', '_blank')">⚡ Rayos</button>
+        <button class="btn-secondary" onclick="window.open('https://www.ign.es/web/ign/portal/ultimos-terremotos', '_blank')">🌋 IGN Sismos</button>
       </div>
     </div>
   </div>
@@ -429,40 +469,40 @@
         <button class="close-btn" onclick="closeModal('modalHelp')">×</button>
       </div>
       <div class="help-body">
-        <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días con Open-Meteo, embalses, mareas marinas, astronomía lunar de precisión, alertas configurables y un widget 4×2 personalizable.</p>
+        <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días con Open-Meteo, radar en vivo, calidad del aire, embalses, mar y mareas, astronomía lunar con filtro de nubes, alertas configurables y dos widgets personalizables.</p>
         <hr/>
-        <h4>1. 📍 UBICACIÓN, FAVORITOS Y ACTUALIZACIÓN</h4>
+        <h4>1. 📍 UBICACIÓN, FAVORITOS Y RADAR EN VIVO</h4>
         <ul>
-          <li><b>GPS (📍) y Búsqueda</b>: Detecta tu ubicación automáticamente o busca cualquier municipio de España o ciudad del mundo.</li>
-          <li><b>Favoritos (☆ / ★)</b>: Guarda tus municipios habituales para cambiar entre ellos al instante.</li>
+          <li><b>GPS (📍) y Cambio rápido</b>: Guarda tus municipios con ★ para cambiar al instante entre GPS y tus ciudades favoritas desde la cabecera.</li>
+          <li><b>Radar en vivo (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con todos los mapas de AEMET e IGN.</li>
           <li><b>Botón 🔄 Actualizar</b>: Fuerza una descarga inmediata. En uso normal se respeta una caché eficiente de 1 hora.</li>
         </ul>
 
-        <h4>2. 📱 WIDGET 4×2 PERSONALIZABLE</h4>
+        <h4>2. ⏱️ DETALLE POR HORAS, MAR Y AIRE</h4>
         <ul>
-          <li><b>7 Días completos</b>: 4 columnas por fila (días 1–4 y días 5–7).</li>
-          <li><b>Toque en el widget</b>: Tocar cualquier parte del widget sitúa la vista arriba del todo.</li>
-          <li><b>Filas de cada día</b>: 1) Viento con dirección y rachas opcionales, 2) Temperatura máxima/mínima con termómetro, 3) Lluvia acumulada, 4) Personalizable entre <b>Solo UV</b>, <b>Solo horas de deporte</b> o <b>Ambos</b> (<span style="color:#E53E3E;"><b>U</b></span> rojo + <span style="color:#2F855A;"><b>h</b></span> verde).</li>
-          <li><b>Tema y opacidad</b>: Elige Claro, Oscuro o Automático del sistema y ajusta la opacidad del fondo (0%–100%) en ⚙️ Ajustes.</li>
+          <li><b>Detalle desplegable</b>: Toca cualquier hora para ver sensación térmica, rachas de viento, humedad, punto de rocío, nubosidad (bajas/medias/altas) y presión barométrica con tendencia.</li>
+          <li><b>Costa y mar</b>: En municipios costeros muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
+          <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
         </ul>
 
-        <h4>3. 📅 BARRA RÁPIDA DE 7 DÍAS</h4>
+        <h4>3. 📱 DOS WIDGETS PERSONALIZABLES</h4>
         <ul>
-          <li><b>Barra de 7 días</b>: Pulsa cualquier día en la barra superior para saltar al instante a su previsión por horas.</li>
+          <li><b>Widget 7 Días (4×2)</b>: Viento, temperatura máx/mín, lluvia, 4.ª fila personalizable (UV / Deporte / Ambos) y cámara lunar 📷 filtrada por nubes.</li>
+          <li><b>Widget «4 días + 24h»</b>: Primeros 4 días idénticos al widget original y, debajo (al deslizar en Android), previsión de las próximas 24 horas en columnas de 3 h con medias de viento, temperatura, lluvia y UV.</li>
+          <li><b>Tema y opacidad</b>: Elige tema Claro, Oscuro o Automático para la app y para el widget en ⚙️ Ajustes.</li>
         </ul>
 
-        <h4>4. 🏃 DEPORTE AL AIRE LIBRE Y 📷 ASTRONOMÍA</h4>
+        <h4>4. 🏃 DEPORTE Y 📷 ASTRONOMÍA CON NUBES</h4>
         <ul>
           <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
-          <li><b>Cámara lunar (📷)</b>: Marca días y horas óptimos para fotografiar la Luna según tu ventana configurable (horas antes y después del amanecer y del atardecer en ⚙️ Ajustes). Pulsa un evento lunar para ver acimut, elevación y crepúsculos.</li>
-          <li><b>Mareas (🌊 / 🏖️)</b>: En zonas costeras calcula pleamares y bajamares exactas con la API marina de Open-Meteo e interpolación parabólica.</li>
+          <li><b>Cámara lunar inteligente (📷)</b>: Cruza la ventana solar/lunar con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa el evento para ver detalle de nubes por capas, acimut y crepúsculos.</li>
         </ul>
 
         <h4>5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
         <ul>
-          <li><b>🌋 Terremotos</b>: Tarjeta plegable con sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + acceso al portal del IGN). Incluye avisos configurables y un <b>indicador discreto 🌋 en el widget</b> que solo aparece si hubo un sismo cercano en las últimas 24 h.</li>
-          <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación configuradas (1–24 h) reutilizando la caché sin gastar peticiones extra.</li>
-          <li><b>Avisos para mañana</b>: Configura tus umbrales (lluvia, viento, temperaturas, ventana lunar, mareas...) y consulta en cualquier momento los avisos actuales de mañana.</li>
+          <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con avisos e indicador discreto 🌋 en ambos widgets.</li>
+          <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación configuradas (1–24 h).</li>
+          <li><b>Avisos para mañana</b>: 11 condiciones configurables, hora del resumen y horario silencioso nocturno.</li>
         </ul>
       </div>
       <button class="btn-submit" onclick="closeModal('modalHelp')">Entendido</button>
@@ -488,7 +528,7 @@
         <span class="modal-title" id="quakeDetailTitle">🌋 Detalle del Terremoto</span>
         <button class="close-btn" onclick="closeModal('modalQuakeDetail')">×</button>
       </div>
-      <div id="quakeDetailBody" style="font-size:0.88rem; line-height:1.55; color:#2D3748;"></div>
+      <div id="quakeDetailBody" style="font-size:0.88rem; line-height:1.55;"></div>
       <div class="modal-footer-btns">
         <button class="btn-submit" id="btnQuakeOpenMap">📍 Ver en Mapa</button>
         <button class="btn-secondary" onclick="window.open('https://www.ign.es/web/ign/portal/ultimos-terremotos', '_blank')">🌋 Portal IGN</button>
@@ -499,6 +539,7 @@
 
   <div id="toastBanner" class="toast-banner"></div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="./app.js"></script>
 </body>
 </html>
