@@ -68,64 +68,103 @@
       </div>
     </div>
 
-    <!-- 1B. RESUMEN INTELIGENTE DEL DÍA («DE UN VISTAZO») -->
-    <div class="smart-summary-pill" id="smartSummaryPill" style="display:none;"></div>
-
-    <!-- 2. TARJETA PLEGABLE: AVISOS METEOROLÓGICOS -->
-    <div class="collapsible-card" id="cardWarnings">
-      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_warnings', 'warningsBody', 'warningsArrow')">
-        <span class="collapsible-title">⚠️ Avisos AEMET</span>
-        <span class="collapsible-arrow" id="warningsArrow">▶</span>
-      </div>
-      <div class="collapsible-body" id="warningsBody" style="display:none;">
-        <div style="font-size:0.84rem; color:#4A5568;">Evaluando condiciones meteorológicas...</div>
-      </div>
-    </div>
-
-    <!-- 3. TARJETA PLEGABLE: EMBALSES (PROVINCIA ACTUAL) -->
-    <div class="collapsible-card card-reservoirs" id="cardEmbalses">
-      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_reservoirs', 'embalsesBody', 'embalsesArrow')">
-        <span class="collapsible-title" id="embalsesCardTitle">💧 Embalses (Cádiz)</span>
-        <span class="collapsible-arrow" id="embalsesArrow">▶</span>
-      </div>
-      <div class="collapsible-body" id="embalsesBody" style="display:none;"></div>
-    </div>
-
-    <!-- 3A. TARJETA PLEGABLE: AIRE, CALIMA Y POLEN (Open-Meteo Air Quality) -->
-    <div class="collapsible-card card-air-quality" id="cardAirQuality">
-      <div class="collapsible-header" onclick="toggleAirQualityCard()">
-        <span class="collapsible-title" id="airQualityCardTitle">🌫️ Aire, Calima y Polen</span>
-        <span class="collapsible-arrow" id="airQualityArrow">▶</span>
-      </div>
-      <div class="collapsible-body" id="airQualityBody" style="display:none;">
-        <div style="font-size:0.82rem; color:#718096;">Consultando calidad del aire, polvo sahariano y polen...</div>
-      </div>
-    </div>
-
-    <!-- 3B. TARJETA PLEGABLE: TERREMOTOS (EMSC + USGS + IGN) -->
-    <div class="collapsible-card" id="cardEarthquakes">
-      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_earthquakes', 'earthquakesBody', 'earthquakesArrow')">
-        <span class="collapsible-title" id="earthquakesCardTitle">🌋 Terremotos</span>
-        <span class="collapsible-arrow" id="earthquakesArrow">▶</span>
-      </div>
-      <div class="collapsible-body" id="earthquakesBody" style="display:none;">
-        <div class="quake-scope-row">
-          <button class="quake-scope-btn active" id="quakeScopeNearby" onclick="selectQuakeScope('nearby')">📍 Cercanos</button>
-          <button class="quake-scope-btn" id="quakeScopeSpain" onclick="selectQuakeScope('spain')">🇪🇸 España</button>
-          <button class="quake-scope-btn" id="quakeScopeWorld" onclick="selectQuakeScope('world')">🌍 Mundo</button>
-          <button class="quake-reload-btn" onclick="loadEarthquakesForCurrentLocation(true)" title="Actualizar terremotos">🔄</button>
+    <!-- 1B. FICHA GENERAL PLEGABLE: PANEL DE FICHAS (verde/amarillo/rojo según avisos) -->
+    <div class="collapsible-card card-master-panel card-status-ok" id="cardMasterPanel">
+      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_master_panel', 'masterPanelBody', 'masterPanelArrow')">
+        <span class="collapsible-title">🗂️ Panel de Fichas</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="master-panel-badge" id="masterPanelBadge" style="display:none;"></span>
+          <span class="collapsible-arrow" id="masterPanelArrow">▶</span>
         </div>
-        <div id="earthquakesList">
-          <div style="font-size:0.82rem; color:#718096;">Consultando actividad sísmica...</div>
+      </div>
+      <div class="collapsible-body master-panel-body" id="masterPanelBody" style="display:none;">
+
+        <!-- 1. TARJETA PLEGABLE: RESUMEN DEL DÍA -->
+        <div class="collapsible-card card-status-ok" id="cardDailySummary">
+          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_daily_summary', 'dailySummaryBody', 'dailySummaryArrow')">
+            <span class="collapsible-title">📋 Resumen del día</span>
+            <span class="collapsible-arrow" id="dailySummaryArrow">▶</span>
+          </div>
+          <div class="collapsible-body" id="dailySummaryBody" style="display:none;">
+            <div class="daily-summary-text" id="smartSummaryPill">Evaluando estado del día...</div>
+          </div>
         </div>
-        <a class="quake-footer-link" href="https://www.ign.es/web/ign/portal/ultimos-terremotos" target="_blank" rel="noopener">
-          🗺️ Ver mapa sísmico oficial (IGN)
-        </a>
+
+        <!-- 2. TARJETA PLEGABLE: AVISOS METEOROLÓGICOS -->
+        <div class="collapsible-card" id="cardWarnings">
+          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_warnings', 'warningsBody', 'warningsArrow')">
+            <span class="collapsible-title">⚠️ Avisos AEMET</span>
+            <span class="collapsible-arrow" id="warningsArrow">▶</span>
+          </div>
+          <div class="collapsible-body" id="warningsBody" style="display:none;">
+            <div style="font-size:0.84rem; color:#4A5568;">Evaluando condiciones meteorológicas...</div>
+          </div>
+        </div>
+
+        <!-- 3. TARJETA PLEGABLE: EMBALSES (PROVINCIA ACTUAL) -->
+        <div class="collapsible-card card-reservoirs" id="cardEmbalses">
+          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_reservoirs', 'embalsesBody', 'embalsesArrow')">
+            <span class="collapsible-title" id="embalsesCardTitle">💧 Embalses (Cádiz)</span>
+            <span class="collapsible-arrow" id="embalsesArrow">▶</span>
+          </div>
+          <div class="collapsible-body" id="embalsesBody" style="display:none;"></div>
+        </div>
+
+        <!-- 4. TARJETA PLEGABLE: AIRE, CALIMA Y POLEN (Open-Meteo Air Quality) -->
+        <div class="collapsible-card card-air-quality" id="cardAirQuality">
+          <div class="collapsible-header" onclick="toggleAirQualityCard()">
+            <span class="collapsible-title" id="airQualityCardTitle">🌫️ Aire, Calima y Polen</span>
+            <span class="collapsible-arrow" id="airQualityArrow">▶</span>
+          </div>
+          <div class="collapsible-body" id="airQualityBody" style="display:none;">
+            <div style="font-size:0.82rem; color:#718096;">Consultando calidad del aire, polvo sahariano y polen...</div>
+          </div>
+        </div>
+
+        <!-- 5. TARJETA PLEGABLE: TERREMOTOS (EMSC + USGS + IGN) -->
+        <div class="collapsible-card" id="cardEarthquakes">
+          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_earthquakes', 'earthquakesBody', 'earthquakesArrow')">
+            <span class="collapsible-title" id="earthquakesCardTitle">🌋 Terremotos</span>
+            <span class="collapsible-arrow" id="earthquakesArrow">▶</span>
+          </div>
+          <div class="collapsible-body" id="earthquakesBody" style="display:none;">
+            <div class="quake-scope-row">
+              <button class="quake-scope-btn active" id="quakeScopeNearby" onclick="selectQuakeScope('nearby')">📍 Cercanos</button>
+              <button class="quake-scope-btn" id="quakeScopeSpain" onclick="selectQuakeScope('spain')">🇪🇸 España</button>
+              <button class="quake-scope-btn" id="quakeScopeWorld" onclick="selectQuakeScope('world')">🌍 Mundo</button>
+              <button class="quake-reload-btn" onclick="loadEarthquakesForCurrentLocation(true)" title="Actualizar terremotos">🔄</button>
+            </div>
+            <div id="earthquakesList">
+              <div style="font-size:0.82rem; color:#718096;">Consultando actividad sísmica...</div>
+            </div>
+            <a class="quake-footer-link" href="https://www.ign.es/web/ign/portal/ultimos-terremotos" target="_blank" rel="noopener">
+              🗺️ Ver mapa sísmico oficial (IGN)
+            </a>
+          </div>
+        </div>
+
+        <!-- 6. TARJETA PLEGABLE: LUNA (Arco de Elevación + Luna y Ventana Foto Luna) -->
+        <div class="collapsible-card card-moon" id="cardMoon">
+          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_moon', 'moonBody', 'moonArrow')">
+            <span class="collapsible-title" id="moonCardTitle">🌙 Luna</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="moon-header-preview" id="moonHeaderPreview"></span>
+              <span class="collapsible-arrow" id="moonArrow">▶</span>
+            </div>
+          </div>
+          <div class="collapsible-body" id="moonBody" style="display:none;">
+            <div id="moonCardContent"></div>
+          </div>
+        </div>
+
       </div>
     </div>
 
     <!-- 4. PREVISIÓN POR HORAS COMPLETA (7 Días + Sol + Luna + Mareas) -->
-    <div class="section-hourly-title">⏱️ Previsión por Horas (toca una hora para ver detalle)</div>
+    <div class="section-hourly-title">
+      <div>⏱️ Previsión por Horas</div>
+      <div class="section-hourly-subtitle">(toca una hora para ver detalle)</div>
+    </div>
     <div id="hourlyTimeline"></div>
 
   </div>

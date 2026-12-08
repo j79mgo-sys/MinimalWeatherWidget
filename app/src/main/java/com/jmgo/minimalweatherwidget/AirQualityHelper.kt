@@ -181,51 +181,70 @@ object AirQualityHelper {
     }
 
     /**
-     * Construye la ficha plegable "🌫️ Aire, Calima y Polen" siguiendo el mismo estilo
-     * que Embalses y Terremotos, adaptada a modo claro y oscuro.
+     * Nivel semáforo para la ficha:
+     *  0 = Verde (aire correcto), 1 = Amarillo (aviso moderado), 2 = Rojo (aviso importante).
+     */
+    fun getSeverityLevel(data: AirQualityData?): Int {
+        if (data == null) return 0
+        val hasHighPollen = data.pollens.any { it.value >= 80.0 }
+        val hasModPollen = data.pollens.any { it.value >= 20.0 }
+        return when {
+            data.europeanAqi > 60 || data.dust >= 100.0 || hasHighPollen -> 2
+            data.europeanAqi > 40 || data.dust >= 20.0 || hasModPollen -> 1
+            else -> 0
+        }
+    }
+
+    /**
+     * Construye la ficha plegable "🌫️ Aire, Calima y Polen" con dimensiones y código
+     * de colores semáforo idénticos al resto de fichas (verde/amarillo/rojo).
      */
     fun createCollapsibleCard(
         context: Context,
         palette: AppThemeHelper.AppPalette,
         lat: Double,
         lon: Double,
-        scope: CoroutineScope
+        scope: CoroutineScope,
+        onSeverityChanged: ((Int) -> Unit)? = null
     ): View {
         val density = context.resources.displayMetrics.density
-        fun dp(v: Int) = (v * density).toInt()
+        fun dp(v: Int) = (v * density).roundToInt()
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val prefKey = "card_open_air_quality"
         var isOpen = prefs.getBoolean(prefKey, false)
         var loadedOnce = false
 
+        val cardBg = GradientDrawable().apply {
+            setColor(palette.greenBg)
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), palette.greenBorder)
+        }
+
         val cardContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply {
-                setColor(if (palette.isDark) Color.parseColor("#1B2336") else Color.parseColor("#FAF5FF"))
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), if (palette.isDark) Color.parseColor("#4C3D7A") else Color.parseColor("#D6BCFA"))
-            }
-            val lp = LinearLayout.LayoutParams(
+            background = cardBg
+            layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.setMargins(0, 0, 0, dp(12))
-            layoutParams = lp
+            ).apply {
+                setMargins(0, dp(5), 0, dp(5))
+            }
         }
 
         val headerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(24)
             isClickable = true
             isFocusable = true
         }
 
         val titleView = TextView(context).apply {
             text = "🌫️ Aire, Calima y Polen"
-            textSize = 15f
-            setTextColor(if (palette.isDark) Color.parseColor("#E9D8FD") else Color.parseColor("#44337A"))
+            textSize = 15.5f
+            setTextColor(palette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -233,8 +252,8 @@ object AirQualityHelper {
         val arrowView = TextView(context).apply {
             text = if (isOpen) "▼" else "▶"
             textSize = 14f
-            setTextColor(palette.textMuted)
-            setPadding(dp(8), 0, dp(2), 0)
+            setTextColor(palette.accentBlue)
+            typeface = Typeface.DEFAULT_BOLD
         }
 
         headerRow.addView(titleView)
@@ -247,6 +266,35 @@ object AirQualityHelper {
             setPadding(0, dp(8), 0, 0)
         }
         cardContainer.addView(bodyLayout)
+
+        fun applySeverityStyling(data: AirQualityData?) {
+            val sev = getSeverityLevel(data)
+            when (sev) {
+                2 -> {
+                    cardBg.setColor(palette.redBg)
+                    cardBg.setStroke(dp(1), palette.redBorder)
+                }
+                1 -> {
+                    cardBg.setColor(palette.amberBg)
+                    cardBg.setStroke(dp(1), palette.amberBorder)
+                }
+                else -> {
+                    cardBg.setColor(palette.greenBg)
+                    cardBg.setStroke(dp(1), palette.greenBorder)
+                }
+            }
+            titleView.text = when {
+                data == null -> "🌫️ Aire, Calima y Polen"
+                data.dust >= 50.0 -> "🌫️ Aire, Calima y Polen • ${data.dustLabel}"
+                data.europeanAqi > 60 -> "🌫️ Aire, Calima y Polen • ICA ${data.aqiLabel}"
+                data.pollens.any { it.value >= 80.0 } -> "🌫️ Aire, Calima y Polen • Polen alto"
+                sev == 1 && data.dust >= 20.0 -> "🌫️ Aire, Calima y Polen • ${data.dustLabel}"
+                sev == 1 && data.europeanAqi > 40 -> "🌫️ Aire, Calima y Polen • ICA ${data.aqiLabel}"
+                sev == 1 && data.pollens.any { it.value >= 20.0 } -> "🌫️ Aire, Calima y Polen • Polen moderado"
+                else -> "🌫️ Aire, Calima y Polen"
+            }
+            onSeverityChanged?.invoke(sev)
+        }
 
         fun renderData(data: AirQualityData?) {
             bodyLayout.removeAllViews()
@@ -403,6 +451,7 @@ object AirQualityHelper {
                 scope.launch(Dispatchers.IO) {
                     val fresh = fetchAirQuality(context, lat, lon, forceRefresh = true)
                     withContext(Dispatchers.Main) {
+                        applySeverityStyling(fresh)
                         renderData(fresh)
                     }
                 }
@@ -421,9 +470,7 @@ object AirQualityHelper {
             scope.launch(Dispatchers.IO) {
                 val res = fetchAirQuality(context, lat, lon, forceRefresh = false)
                 withContext(Dispatchers.Main) {
-                    if (res != null && res.hasHighCalimaOrPoorAir) {
-                        titleView.text = "🌫️ Aire, Calima y Polen • ${if (res.dust >= 50.0) res.dustLabel else "ICA ${res.aqiLabel}"}"
-                    }
+                    applySeverityStyling(res)
                     renderData(res)
                 }
             }
@@ -432,13 +479,11 @@ object AirQualityHelper {
         if (isOpen) {
             loadIfNeeded()
         } else {
-            // Comprobar en segundo plano si hay calima o aire malo para reflejarlo en el título
+            // Comprobar en segundo plano para aplicar el color semáforo (verde/amarillo/rojo) incluso plegada
             scope.launch(Dispatchers.IO) {
                 val res = fetchAirQuality(context, lat, lon, forceRefresh = false)
-                if (res != null && res.hasHighCalimaOrPoorAir) {
-                    withContext(Dispatchers.Main) {
-                        titleView.text = "🌫️ Aire, Calima y Polen • ${if (res.dust >= 50.0) res.dustLabel else "ICA ${res.aqiLabel}"}"
-                    }
+                withContext(Dispatchers.Main) {
+                    applySeverityStyling(res)
                 }
             }
         }

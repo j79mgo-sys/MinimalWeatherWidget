@@ -353,29 +353,79 @@ body {
   padding: 12px 14px;
 }
 
-.collapsible-card.card-warnings-ok {
+.collapsible-card.card-status-ok,
+.collapsible-card.card-warnings-ok,
+.collapsible-card.card-reservoirs,
+.collapsible-card.card-air-quality {
   background: #F0FFF4;
   border-color: #C6F6D5;
 }
 
-.collapsible-card.card-warnings-alert {
-  background: #FFF5F5;
-  border-color: #FEB2B2;
-}
-
-.collapsible-card.card-reservoirs {
-  background: #EBF8FF;
-  border-color: #BEE3F8;
-}
-
+.collapsible-card.card-status-warn,
 .collapsible-card.card-quakes-warn {
   background: #FFFAF0;
   border-color: #FBD38D;
 }
 
+.collapsible-card.card-status-alert,
+.collapsible-card.card-warnings-alert,
 .collapsible-card.card-quakes-alert {
   background: #FFF5F5;
   border-color: #FEB2B2;
+}
+
+.collapsible-card.card-status-info {
+  background: #EBF8FF;
+  border-color: #BEE3F8;
+}
+
+.card-master-panel {
+  padding: 12px;
+}
+
+.master-panel-body {
+  margin-top: 8px;
+}
+
+.master-panel-body .collapsible-card {
+  margin-bottom: 8px;
+}
+
+.master-panel-body .collapsible-card:last-child {
+  margin-bottom: 0;
+}
+
+.master-panel-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.master-panel-badge.badge-warn {
+  background: #FEEBC8;
+  color: #9C4221;
+}
+
+.master-panel-badge.badge-alert {
+  background: #FED7D7;
+  color: #C53030;
+}
+
+.daily-summary-text {
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #276749;
+}
+
+.daily-summary-text.tone-rain {
+  color: #1E40AF;
+}
+
+.daily-summary-text.tone-warn {
+  color: #9C4221;
 }
 
 .quake-scope-row {
@@ -478,6 +528,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 24px;
   cursor: pointer;
   user-select: none;
 }
@@ -553,6 +604,13 @@ body {
   font-weight: 700;
   color: #2B6CB0;
   padding: 6px 4px 0 4px;
+}
+
+.section-hourly-subtitle {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #718096;
+  margin-top: 2px;
 }
 
 .day-divider {
@@ -1353,26 +1411,47 @@ body.dark-theme .timeline-detail {
   border-top-color: #334155;
   color: #CBD5E1;
 }
-body.dark-theme .collapsible-card.card-warnings-ok {
+body.dark-theme .collapsible-card.card-status-ok,
+body.dark-theme .collapsible-card.card-warnings-ok,
+body.dark-theme .collapsible-card.card-reservoirs,
+body.dark-theme .collapsible-card.card-air-quality {
   background: #052E16;
   border-color: #15803D;
 }
+body.dark-theme .collapsible-card.card-status-warn,
+body.dark-theme .collapsible-card.card-quakes-warn {
+  background: #451A03;
+  border-color: #B45309;
+}
+body.dark-theme .collapsible-card.card-status-alert,
 body.dark-theme .collapsible-card.card-warnings-alert,
 body.dark-theme .collapsible-card.card-quakes-alert {
   background: #450A0A;
   border-color: #B91C1C;
 }
-body.dark-theme .collapsible-card.card-reservoirs {
+body.dark-theme .collapsible-card.card-status-info {
   background: #172554;
   border-color: #1D4ED8;
 }
-body.dark-theme .collapsible-card.card-air-quality {
-  background: #1B2336;
-  border-color: #4C3D7A;
+body.dark-theme .master-panel-badge.badge-warn {
+  background: #78350F;
+  color: #FCD34D;
 }
-body.dark-theme .collapsible-card.card-quakes-warn {
-  background: #451A03;
-  border-color: #B45309;
+body.dark-theme .master-panel-badge.badge-alert {
+  background: #7F1D1D;
+  color: #FCA5A5;
+}
+body.dark-theme .daily-summary-text {
+  color: #86EFAC;
+}
+body.dark-theme .daily-summary-text.tone-rain {
+  color: #93C5FD;
+}
+body.dark-theme .daily-summary-text.tone-warn {
+  color: #FCD34D;
+}
+body.dark-theme .section-hourly-subtitle {
+  color: #94A3B8;
 }
 body.dark-theme .quake-row,
 body.dark-theme .settings-card {
@@ -1453,3 +1532,189 @@ body.dark-theme .radar-map-box {
   border-color: #334155;
   background: #0F172A;
 }
+
+/* ===========================
+   TARJETA PLEGABLE: LUNA
+   =========================== */
+.card-moon {
+  background: #FFFFFF;
+  border-color: #E2E8F0;
+}
+.moon-header-preview {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #718096;
+}
+.moon-header-preview.in-window {
+  background: #F0FFF4;
+  border: 1px solid #C6F6D5;
+  color: #276749;
+  padding: 1px 7px;
+  border-radius: 8px;
+}
+.moon-box {
+  background: #F7FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 10px;
+}
+.moon-box:last-child {
+  margin-bottom: 0;
+}
+.moon-arc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.moon-disc-mini {
+  flex: 0 0 50px;
+  width: 50px;
+  height: 50px;
+}
+.moon-section-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1A202C;
+  margin-bottom: 6px;
+}
+.moon-arc-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.moon-photo-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.moon-photo-margin-lbl {
+  font-size: 0.72rem;
+  color: #718096;
+}
+.moon-verdict-banner {
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid #BEE3F8;
+  background: #EBF8FF;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.moon-verdict-banner.status-good {
+  background: #F0FFF4;
+  border-color: #C6F6D5;
+}
+.moon-verdict-banner.status-close {
+  background: #FFFAF0;
+  border-color: #FBD38D;
+}
+.moon-verdict-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #2B6CB0;
+  line-height: 1.25;
+}
+.moon-verdict-banner.status-good .moon-verdict-title { color: #276749; }
+.moon-verdict-banner.status-close .moon-verdict-title { color: #9C4221; }
+.moon-verdict-row {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1A202C;
+  line-height: 1.3;
+}
+.moon-verdict-sub {
+  font-size: 0.88rem;
+  color: #2D3748;
+  line-height: 1.35;
+}
+.moon-track-block {
+  margin-top: 12px;
+}
+.moon-track-block:first-of-type {
+  margin-top: 2px;
+}
+.moon-track-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  margin-bottom: 4px;
+}
+.moon-track-name {
+  color: #1A202C;
+}
+.moon-track-name.primary {
+  font-weight: 700;
+}
+.moon-track-status {
+  font-weight: 700;
+  white-space: nowrap;
+  color: #718096;
+}
+.moon-track-status.good { color: #276749; }
+.moon-track-status.close { color: #9C4221; }
+.moon-gauge-svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+}
+
+body.dark-theme .card-moon {
+  background: #1E293B;
+  border-color: #334155;
+}
+body.dark-theme .moon-header-preview {
+  color: #94A3B8;
+}
+body.dark-theme .moon-header-preview.in-window {
+  background: #052E16;
+  border-color: #15803D;
+  color: #86EFAC;
+}
+body.dark-theme .moon-box {
+  background: #0F172A;
+  border-color: #334155;
+}
+body.dark-theme .moon-section-title,
+body.dark-theme .moon-track-name,
+body.dark-theme .moon-verdict-row {
+  color: #F1F5F9;
+}
+body.dark-theme .moon-verdict-sub {
+  color: #CBD5E1;
+}
+body.dark-theme .moon-photo-margin-lbl,
+body.dark-theme .moon-track-status {
+  color: #94A3B8;
+}
+body.dark-theme .moon-verdict-banner {
+  background: #172554;
+  border-color: #1D4ED8;
+}
+body.dark-theme .moon-verdict-title {
+  color: #60A5FA;
+}
+body.dark-theme .moon-verdict-banner.status-good {
+  background: #052E16;
+  border-color: #15803D;
+}
+body.dark-theme .moon-verdict-banner.status-good .moon-verdict-title,
+body.dark-theme .moon-track-status.good {
+  color: #86EFAC;
+}
+body.dark-theme .moon-verdict-banner.status-close {
+  background: #451A03;
+  border-color: #B45309;
+}
+body.dark-theme .moon-verdict-banner.status-close .moon-verdict-title,
+body.dark-theme .moon-track-status.close {
+  color: #FCD34D;
+}
+

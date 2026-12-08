@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
     private var earthquakesCardView: View? = null
     private var earthquakesExpandAction: (() -> Unit)? = null
     private var earthquakesReloadTrigger: ((Boolean) -> Unit)? = null
+    private var masterPanelExpandAction: (() -> Unit)? = null
     private var lastStickyHeaderHeight: Int = 0
     private lateinit var scrollView: ScrollView
     private val dayHeadersInfo = mutableListOf<DayHeaderInfo>()
@@ -321,7 +322,10 @@ class MainActivity : ComponentActivity() {
                 pendingScrollToTop = false
                 intent?.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
                 getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-                    .edit().putBoolean("card_open_earthquakes", true).apply()
+                    .edit()
+                    .putBoolean("card_open_master_panel", true)
+                    .putBoolean("card_open_earthquakes", true)
+                    .apply()
             } else {
                 pendingScrollToTop = true
             }
@@ -613,13 +617,17 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false)) {
             intent.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
             getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-                .edit().putBoolean("card_open_earthquakes", true).apply()
+                .edit()
+                .putBoolean("card_open_master_panel", true)
+                .putBoolean("card_open_earthquakes", true)
+                .apply()
             val card = earthquakesCardView
             if (card != null) {
+                masterPanelExpandAction?.invoke()
                 earthquakesExpandAction?.invoke()
                 scrollView.post {
                     val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
-                    scrollView.smoothScrollTo(0, (card.top - headerH - dp(8)).coerceAtLeast(0))
+                    scrollView.smoothScrollTo(0, (getTopRelativeToContent(card) - headerH - dp(8)).coerceAtLeast(0))
                 }
             } else {
                 pendingOpenEarthquakes = true
@@ -1946,13 +1954,21 @@ class MainActivity : ComponentActivity() {
         return measured + dp(4)
     }
 
+    private fun scrollToCardsTop() {
+        pendingScrollToTop = false
+        scrollView.post {
+            scrollView.smoothScrollTo(0, 0)
+            updateDayNavHighlight(0)
+        }
+    }
+
     private fun scrollToDayIndex(index: Int) {
         if (index !in dayHeadersInfo.indices) return
         val targetY = maxOf(0, dayHeadersInfo[index].topY - getStickyScrollOffset())
         pendingScrollToTop = false
         scrollView.post {
             scrollView.smoothScrollTo(0, targetY)
-            updateDayNavHighlight(index)
+            updateDayNavHighlight(index + 1)
         }
     }
 
@@ -2736,7 +2752,7 @@ class MainActivity : ComponentActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                setMargins(0, dp(6), 0, dp(6))
+                setMargins(0, dp(5), 0, dp(5))
             }
             layoutParams = lp
         }
@@ -2744,7 +2760,9 @@ class MainActivity : ComponentActivity() {
         val headerLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, if (isOpen) dp(8) else 0)
+            minimumHeight = dp(24)
+            isClickable = true
+            isFocusable = true
         }
 
         val tvTitle = TextView(this).apply {
@@ -2766,6 +2784,7 @@ class MainActivity : ComponentActivity() {
         headerLayout.addView(tvArrow)
         cardContainer.addView(headerLayout)
 
+        contentView.setPadding(contentView.paddingLeft, dp(8), contentView.paddingRight, contentView.paddingBottom)
         contentView.visibility = if (isOpen) View.VISIBLE else View.GONE
         cardContainer.addView(contentView)
 
@@ -2774,16 +2793,32 @@ class MainActivity : ComponentActivity() {
             prefs.edit().putBoolean(prefKey, isOpen).apply()
             contentView.visibility = if (isOpen) View.VISIBLE else View.GONE
             tvArrow.text = if (isOpen) "▼" else "▶"
-            headerLayout.setPadding(0, 0, 0, if (isOpen) dp(8) else 0)
         }
 
         return cardContainer
     }
 
-    private fun createDailySmartSummaryView(
+    private data class DailySummaryCardData(
+        val contentView: View,
+        val bgColor: Int,
+        val borderColor: Int,
+        val severity: Int // 0 = verde/azul, 1 = amarillo (aviso viento/calor)
+    )
+
+    private fun getTopRelativeToContent(view: View): Int {
+        var top = 0
+        var cur: View? = view
+        while (cur != null && cur !== contentLayout) {
+            top += cur.top
+            cur = cur.parent as? View
+        }
+        return top
+    }
+
+    private fun createDailySummaryCardData(
         list: List<TimelineItem>,
         prefs: android.content.SharedPreferences
-    ): View? {
+    ): DailySummaryCardData? {
         val hourlyItems = list.filter { !it.isAstroEvent }
         if (hourlyItems.isEmpty()) return null
 
@@ -2866,7 +2901,7 @@ class MainActivity : ComponentActivity() {
         if (maxT != Int.MIN_VALUE && maxT >= 32) {
             hasWarnAlert = true
             parts.add("🥵 Calor intenso (${maxT}°)")
-        } else if (minT != Int.MAX_VALUE && minT <= 8) {
+        } else if (minT != Int.MIN_VALUE && minT <= 8) {
             parts.add("🧥 Abrigo (mín ${minT}°)")
         }
 
@@ -2896,40 +2931,32 @@ class MainActivity : ComponentActivity() {
         }
 
         val bgColor = when {
-            hasRainAlert -> appPalette.accentBlueBg
             hasWarnAlert -> appPalette.amberBg
+            hasRainAlert -> appPalette.accentBlueBg
             else -> appPalette.greenBg
         }
         val borderColor = when {
-            hasRainAlert -> appPalette.accentBlueBorder
             hasWarnAlert -> appPalette.amberBorder
+            hasRainAlert -> appPalette.accentBlueBorder
             else -> appPalette.greenBorder
         }
         val textColor = when {
-            hasRainAlert -> if (appPalette.isDark) Color.parseColor("#93C5FD") else Color.parseColor("#1E40AF")
             hasWarnAlert -> appPalette.amberText
+            hasRainAlert -> if (appPalette.isDark) Color.parseColor("#93C5FD") else Color.parseColor("#1E40AF")
             else -> appPalette.greenText
         }
+        val severity = if (hasWarnAlert) 1 else 0
 
-        return TextView(this).apply {
+        val contentView = TextView(this).apply {
             text = summaryText
-            textSize = 13f
+            textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(textColor)
-            setLineSpacing(dp(2).toFloat(), 1f)
-            setPadding(dp(12), dp(9), dp(12), dp(9))
-            background = GradientDrawable().apply {
-                setColor(bgColor)
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), borderColor)
-            }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = dp(8)
-            }
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
         }
+
+        return DailySummaryCardData(contentView, bgColor, borderColor, severity)
     }
 
     private fun renderTimeline(
@@ -2972,45 +2999,225 @@ class MainActivity : ComponentActivity() {
         )
         WeatherWidgetProvider.syncHeaderFromApp(this, city, currentScreenTemp, currentScreenUv, currentScreenRain)
 
-        // Pastilla compacta: Resumen inteligente del día («De un vistazo») encima de Avisos AEMET
-        createDailySmartSummaryView(list, prefs)?.let { summaryView ->
-            contentLayout.addView(summaryView)
+        // ============================================================
+        // FICHA GENERAL PLEGABLE: 🗂️ Panel de Fichas
+        // Agrupa todas las fichas y refleja el máximo nivel de aviso (verde / amarillo / rojo)
+        // ============================================================
+        val masterPrefKey = "card_open_master_panel"
+        var isMasterOpen = prefs.getBoolean(masterPrefKey, false)
+        val cardSeverities = mutableMapOf(
+            "summary" to 0,
+            "warnings" to 0,
+            "reservoirs" to 0,
+            "air_quality" to 0,
+            "earthquakes" to 0
+        )
+
+        val masterCardBg = GradientDrawable().apply {
+            setColor(appPalette.greenBg)
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), appPalette.greenBorder)
         }
 
+        val masterContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = masterCardBg
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(0, dp(4), 0, dp(6))
+            }
+        }
+
+        val masterHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(26)
+            setPadding(dp(2), 0, dp(2), 0)
+            isClickable = true
+            isFocusable = true
+        }
+
+        val tvMasterTitle = TextView(this).apply {
+            text = "🗂️ Panel de Fichas"
+            textSize = 16f
+            setTextColor(appPalette.textPrimary)
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
+        }
+
+        val tvMasterBadge = TextView(this).apply {
+            text = ""
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+            visibility = View.GONE
+            setPadding(dp(7), dp(2), dp(7), dp(2))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(8) }
+        }
+
+        val tvMasterArrow = TextView(this).apply {
+            text = if (isMasterOpen) "▼" else "▶"
+            textSize = 14f
+            setTextColor(appPalette.accentBlue)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+
+        masterHeader.addView(tvMasterTitle)
+        masterHeader.addView(tvMasterBadge)
+        masterHeader.addView(tvMasterArrow)
+        masterContainer.addView(masterHeader)
+
+        val masterBody = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (isMasterOpen) View.VISIBLE else View.GONE
+            setPadding(0, dp(8), 0, 0)
+        }
+        masterContainer.addView(masterBody)
+
+        fun updateMasterCardSeverity() {
+            val maxSev = cardSeverities.values.maxOrNull() ?: 0
+            when (maxSev) {
+                2 -> {
+                    masterCardBg.setColor(appPalette.redBg)
+                    masterCardBg.setStroke(dp(1), appPalette.redBorder)
+                    tvMasterBadge.text = "🔴 Alerta"
+                    tvMasterBadge.setTextColor(appPalette.redText)
+                    tvMasterBadge.background = GradientDrawable().apply {
+                        setColor(if (appPalette.isDark) Color.parseColor("#7F1D1D") else Color.parseColor("#FED7D7"))
+                        cornerRadius = dp(8).toFloat()
+                    }
+                    tvMasterBadge.visibility = View.VISIBLE
+                }
+                1 -> {
+                    masterCardBg.setColor(appPalette.amberBg)
+                    masterCardBg.setStroke(dp(1), appPalette.amberBorder)
+                    tvMasterBadge.text = "🟡 Aviso"
+                    tvMasterBadge.setTextColor(appPalette.amberText)
+                    tvMasterBadge.background = GradientDrawable().apply {
+                        setColor(if (appPalette.isDark) Color.parseColor("#78350F") else Color.parseColor("#FEEBC8"))
+                        cornerRadius = dp(8).toFloat()
+                    }
+                    tvMasterBadge.visibility = View.VISIBLE
+                }
+                else -> {
+                    masterCardBg.setColor(appPalette.greenBg)
+                    masterCardBg.setStroke(dp(1), appPalette.greenBorder)
+                    tvMasterBadge.visibility = View.GONE
+                }
+            }
+        }
+
+        fun setMasterOpen(open: Boolean) {
+            isMasterOpen = open
+            prefs.edit().putBoolean(masterPrefKey, open).apply()
+            masterBody.visibility = if (open) View.VISIBLE else View.GONE
+            tvMasterArrow.text = if (open) "▼" else "▶"
+        }
+
+        masterHeader.setOnClickListener { setMasterOpen(!isMasterOpen) }
+        masterPanelExpandAction = { setMasterOpen(true) }
+
+        // 1. Ficha plegable: 📋 Resumen del día (estado inicial del día)
+        createDailySummaryCardData(list, prefs)?.let { summaryData ->
+            cardSeverities["summary"] = summaryData.severity
+            val summaryCard = makeCardCollapsible(
+                "card_open_daily_summary",
+                "📋 Resumen del día",
+                summaryData.contentView,
+                summaryData.bgColor,
+                summaryData.borderColor
+            )
+            masterBody.addView(summaryCard)
+        }
+
+        // 2. Ficha plegable: ⚠️ Avisos AEMET
         val innerWarnings = createAemetWarningsCard(aemetWarnings)
         val hasWarnings = aemetWarnings.isNotEmpty()
+        val hasSevereWarning = aemetWarnings.any {
+            it.levelColor.equals("ROJO", ignoreCase = true) ||
+                it.levelColor.equals("NARANJA", ignoreCase = true)
+        }
+        val warningsSev = when {
+            !hasWarnings -> 0
+            hasSevereWarning -> 2
+            else -> 1
+        }
+        cardSeverities["warnings"] = warningsSev
+        val warningsBg = when (warningsSev) {
+            2 -> appPalette.redBg
+            1 -> appPalette.amberBg
+            else -> appPalette.greenBg
+        }
+        val warningsBorder = when (warningsSev) {
+            2 -> appPalette.redBorder
+            1 -> appPalette.amberBorder
+            else -> appPalette.greenBorder
+        }
         val warningsCard = makeCardCollapsible(
             "card_open_warnings", "⚠️ Avisos AEMET", innerWarnings,
-            if (hasWarnings) appPalette.redBg else appPalette.greenBg,
-            if (hasWarnings) appPalette.redBorder else appPalette.greenBorder
+            warningsBg, warningsBorder
         )
-        contentLayout.addView(warningsCard)
+        masterBody.addView(warningsCard)
 
+        // 3. Ficha plegable: 💧 Embalses
         if (list.isNotEmpty()) {
             val provData = findProvinceDataForCity(city)
             val provName = provData?.provinceName ?: "Cádiz"
+            val hasDrought = provData != null && (
+                provData.reservoirs.any { it.status.contains("Sequía", ignoreCase = true) || it.percentage <= 20 } ||
+                    (provData.reservoirs.isNotEmpty() && provData.reservoirs.map { it.percentage }.average() <= 25.0)
+                )
+            cardSeverities["reservoirs"] = if (hasDrought) 2 else 0
             val innerReservoirs = createProvinceReservoirsCard(city)
             val reservoirsCard = makeCardCollapsible(
-                "card_open_reservoirs", "💧 Embalses ($provName)", innerReservoirs,
-                appPalette.accentBlueBg, appPalette.accentBlueBorder
+                "card_open_reservoirs",
+                if (hasDrought) "💧 Embalses ($provName) • Sequía" else "💧 Embalses ($provName)",
+                innerReservoirs,
+                if (hasDrought) appPalette.redBg else appPalette.greenBg,
+                if (hasDrought) appPalette.redBorder else appPalette.greenBorder
             )
-            contentLayout.addView(reservoirsCard)
+            masterBody.addView(reservoirsCard)
         }
 
-        // Tarjeta plegable de 🌫️ Aire, Calima y Polen (Open-Meteo Air Quality)
+        // 4. Ficha plegable: 🌫️ Aire, Calima y Polen (Open-Meteo Air Quality)
         val airQualityCard = AirQualityHelper.createCollapsibleCard(
             context = this,
             palette = appPalette,
             lat = lat,
             lon = lon,
-            scope = CoroutineScope(Dispatchers.Main)
+            scope = CoroutineScope(Dispatchers.Main),
+            onSeverityChanged = { sev ->
+                cardSeverities["air_quality"] = sev
+                updateMasterCardSeverity()
+            }
         )
-        contentLayout.addView(airQualityCard)
+        masterBody.addView(airQualityCard)
 
-        // Tarjeta plegable de 🌋 Terremotos (EMSC primario + USGS respaldo)
-        val quakesCard = createEarthquakesCollapsibleCard(lat, lon)
+        // 5. Ficha plegable: 🌋 Terremotos (EMSC primario + USGS respaldo)
+        val quakesCard = createEarthquakesCollapsibleCard(lat, lon) { sev ->
+            cardSeverities["earthquakes"] = sev
+            updateMasterCardSeverity()
+        }
         earthquakesCardView = quakesCard
-        contentLayout.addView(quakesCard)
+        masterBody.addView(quakesCard)
+
+        // 6. Ficha plegable: 🌙 Luna (neutro blanco, no altera el color semáforo general)
+        val moonCard = LunarCardHelper.createCollapsibleCard(
+            context = this,
+            palette = appPalette,
+            lat = lat,
+            lon = lon,
+            hourlyItems = list
+        )
+        masterBody.addView(moonCard)
+
+        updateMasterCardSeverity()
+        contentLayout.addView(masterContainer)
 
         dayHeadersInfo.clear()
 
@@ -3025,15 +3232,24 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        // Título de Previsión por Horas
-        val tvHourlyTitle = TextView(this).apply {
-            text = "⏱️ Previsión por Horas (toca una hora para ver detalle)"
-            textSize = 14.5f
-            setTextColor(appPalette.accentBlue)
-            typeface = Typeface.DEFAULT_BOLD
+        // Título de Previsión por Horas con indicación en segunda línea
+        val hourlyTitleBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(dp(4), dp(10), dp(4), dp(2))
         }
-        contentLayout.addView(tvHourlyTitle)
+        hourlyTitleBox.addView(TextView(this).apply {
+            text = "⏱️ Previsión por Horas"
+            textSize = 15f
+            setTextColor(appPalette.accentBlue)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        hourlyTitleBox.addView(TextView(this).apply {
+            text = "(toca una hora para ver detalle)"
+            textSize = 12f
+            setTextColor(appPalette.textMuted)
+            setPadding(0, dp(1), 0, 0)
+        })
+        contentLayout.addView(hourlyTitleBox)
 
         var currentDayHeader = ""
 
@@ -3360,9 +3576,10 @@ class MainActivity : ComponentActivity() {
             if (pendingOpenEarthquakes && earthquakesCardView != null) {
                 pendingOpenEarthquakes = false
                 pendingScrollToTop = false
+                masterPanelExpandAction?.invoke()
                 earthquakesExpandAction?.invoke()
                 val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
-                val targetY = ((earthquakesCardView?.top ?: 0) - headerH - dp(8)).coerceAtLeast(0)
+                val targetY = (earthquakesCardView?.let { getTopRelativeToContent(it) }?.minus(headerH)?.minus(dp(8)) ?: 0).coerceAtLeast(0)
                 scrollView.smoothScrollTo(0, targetY)
             } else if (pendingScrollToTop) {
                 pendingScrollToTop = false
@@ -3374,16 +3591,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun createEarthquakesCollapsibleCard(userLat: Double, userLon: Double): View {
+    private fun createEarthquakesCollapsibleCard(
+        userLat: Double,
+        userLon: Double,
+        onSeverityChanged: ((Int) -> Unit)? = null
+    ): View {
         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val prefKey = "card_open_earthquakes"
         var isOpen = prefs.getBoolean(prefKey, false)
         var currentScope = EarthquakeHelper.getSavedScope(this)
 
         val cardBg = GradientDrawable().apply {
-            setColor(appPalette.cardBg)
+            setColor(appPalette.greenBg)
             cornerRadius = dp(14).toFloat()
-            setStroke(dp(1), appPalette.cardBorder)
+            setStroke(dp(1), appPalette.greenBorder)
         }
 
         val cardContainer = LinearLayout(this).apply {
@@ -3394,14 +3615,16 @@ class MainActivity : ComponentActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                setMargins(0, dp(6), 0, dp(6))
+                setMargins(0, dp(5), 0, dp(5))
             }
         }
 
         val headerLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, if (isOpen) dp(8) else 0)
+            minimumHeight = dp(24)
+            isClickable = true
+            isFocusable = true
         }
 
         val tvTitle = TextView(this).apply {
@@ -3426,6 +3649,7 @@ class MainActivity : ComponentActivity() {
         val bodyLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = if (isOpen) View.VISIBLE else View.GONE
+            setPadding(0, dp(8), 0, 0)
         }
 
         // Barra de alcance: Cercanos / España / Mundo + refresco
@@ -3521,15 +3745,24 @@ class MainActivity : ComponentActivity() {
                             val isStrong = topRecent.magnitude >= 4.5
                             cardBg.setColor(if (isStrong) appPalette.redBg else appPalette.amberBg)
                             cardBg.setStroke(dp(1), if (isStrong) appPalette.redBorder else appPalette.amberBorder)
+                            onSeverityChanged?.invoke(if (isStrong) 2 else 1)
                         } else {
                             tvTitle.text = "🌋 Terremotos"
-                            cardBg.setColor(appPalette.cardBg)
-                            cardBg.setStroke(dp(1), appPalette.cardBorder)
+                            cardBg.setColor(appPalette.greenBg)
+                            cardBg.setStroke(dp(1), appPalette.greenBorder)
+                            onSeverityChanged?.invoke(0)
                         }
                     } else if (activeBadge != null) {
                         tvTitle.text = "🌋 Terremotos (${activeBadge.first})"
+                        val isStrong = activeBadge.second >= 4.5
+                        cardBg.setColor(if (isStrong) appPalette.redBg else appPalette.amberBg)
+                        cardBg.setStroke(dp(1), if (isStrong) appPalette.redBorder else appPalette.amberBorder)
+                        onSeverityChanged?.invoke(if (isStrong) 2 else 1)
                     } else {
                         tvTitle.text = "🌋 Terremotos"
+                        cardBg.setColor(appPalette.greenBg)
+                        cardBg.setStroke(dp(1), appPalette.greenBorder)
+                        onSeverityChanged?.invoke(0)
                     }
 
                     listContainer.removeAllViews()
@@ -3684,7 +3917,6 @@ class MainActivity : ComponentActivity() {
             prefs.edit().putBoolean(prefKey, open).apply()
             bodyLayout.visibility = if (open) View.VISIBLE else View.GONE
             tvArrow.text = if (open) "▼" else "▶"
-            headerLayout.setPadding(0, 0, 0, if (open) dp(8) else 0)
         }
 
         headerLayout.setOnClickListener {
@@ -3746,7 +3978,19 @@ class MainActivity : ComponentActivity() {
     private fun formatShortDayChipLabel(dayLabel: String): String {
         val clean = dayLabel.trim()
         if (clean.equals("Hoy", ignoreCase = true)) return "Hoy"
-        if (clean.startsWith("Mañana", ignoreCase = true)) return "Mañ"
+        if (clean.startsWith("Mañana", ignoreCase = true)) {
+            val tomorrow = LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(1)
+            val initial = when (tomorrow.dayOfWeek.value) {
+                1 -> "L"
+                2 -> "M"
+                3 -> "X"
+                4 -> "J"
+                5 -> "V"
+                6 -> "S"
+                else -> "D"
+            }
+            return "$initial ${tomorrow.dayOfMonth}"
+        }
         val parts = clean.split(" ")
         val dayName = parts.firstOrNull().orEmpty().lowercase(Locale.ROOT)
         val dayNum = parts.getOrNull(1).orEmpty()
@@ -3775,20 +4019,43 @@ class MainActivity : ComponentActivity() {
         }
 
         dayNavBar.visibility = View.VISIBLE
+
+        // Botón 0: "F" para ir directamente arriba a las Fichas
+        val fichasChip = TextView(this).apply {
+            text = "F"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            setPadding(dp(2), dp(5), dp(2), dp(5))
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                0.72f
+            ).apply {
+                setMargins(0, 0, dp(2), 0)
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { scrollToCardsTop() }
+        }
+        dayNavChips.add(fichasChip)
+        dayNavBar.addView(fichasChip)
+
         visibleDays.forEachIndexed { idx, info ->
             val chip = TextView(this).apply {
                 text = formatShortDayChipLabel(info.dayLabel)
-                textSize = 11.5f
+                textSize = 11f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 isSingleLine = true
-                setPadding(dp(2), dp(5), dp(2), dp(5))
+                setPadding(dp(1), dp(5), dp(1), dp(5))
                 layoutParams = LinearLayout.LayoutParams(
                     0,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     1.0f
                 ).apply {
-                    setMargins(0, 0, if (idx == visibleDays.lastIndex) 0 else dp(3), 0)
+                    setMargins(0, 0, if (idx == visibleDays.lastIndex) 0 else dp(2), 0)
                 }
                 isClickable = true
                 isFocusable = true
@@ -3822,11 +4089,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         val threshold = getStickyScrollOffset() + dp(12)
-        val activeIdx = dayHeadersInfo.indexOfLast { scrollY >= it.topY - threshold }.let {
-            if (it < 0) 0 else it
-        }
-        updateDayNavHighlight(activeIdx)
-        // La barra de 7 días ya muestra claramente el día activo sin duplicar líneas en la cabecera
+        val dayIdx = dayHeadersInfo.indexOfLast { scrollY >= it.topY - threshold }
+        val activeChip = if (dayIdx < 0) 0 else (dayIdx + 1)
+        updateDayNavHighlight(activeChip)
+        // La barra rápida (F + 7 días) ya muestra claramente la sección activa sin duplicar líneas
         stickyHeaderDay.visibility = TextView.GONE
     }
 
@@ -4570,12 +4836,18 @@ object MainActivityHelper {
         return Pair(alt - 0.125, az)
     }
 
-    private fun getMoonIlluminationAndPhase(zdt: ZonedDateTime): Pair<Int, Double> {
+    fun getMoonIlluminationAndPhase(zdt: ZonedDateTime): Pair<Int, Double> {
         val d = toDaysJ2000(zdt)
         val D = (297.850 + 12.190749 * d) % 360.0
         val normD = if (D < 0) D + 360.0 else D
         val rawIllum = (1.0 - cos(Math.toRadians(normD))) / 2.0 * 100.0
         val illum = if (rawIllum.isNaN()) 50 else rawIllum.roundToInt().coerceIn(0, 100)
         return Pair(illum, normD)
+    }
+
+    fun azimuthToCardinal(az: Int): String {
+        val dirs = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")
+        val idx = (((az % 360) + 360) % 360 / 22.5).roundToInt() % 16
+        return "${((az % 360) + 360) % 360}° ${dirs[idx]}"
     }
 }

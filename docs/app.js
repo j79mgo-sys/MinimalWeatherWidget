@@ -647,11 +647,71 @@ function findProvinceDataForCity(city) {
   return SPAIN_RESERVOIRS_DATA[0].provinces[0];
 }
 
+const masterCardSeverities = {
+  cardDailySummary: 0,
+  cardWarnings: 0,
+  cardEmbalses: 0,
+  cardAirQuality: 0,
+  cardEarthquakes: 0
+};
+
+function updateMasterPanelSeverity() {
+  const panel = document.getElementById('cardMasterPanel');
+  const badge = document.getElementById('masterPanelBadge');
+  if (!panel) return;
+  const maxSev = Math.max(...Object.values(masterCardSeverities));
+  panel.classList.remove('card-status-ok', 'card-status-warn', 'card-status-alert');
+  if (maxSev >= 2) {
+    panel.classList.add('card-status-alert');
+    if (badge) {
+      badge.textContent = '🔴 Alerta';
+      badge.className = 'master-panel-badge badge-alert';
+      badge.style.display = 'inline-block';
+    }
+  } else if (maxSev === 1) {
+    panel.classList.add('card-status-warn');
+    if (badge) {
+      badge.textContent = '🟡 Aviso';
+      badge.className = 'master-panel-badge badge-warn';
+      badge.style.display = 'inline-block';
+    }
+  } else {
+    panel.classList.add('card-status-ok');
+    if (badge) {
+      badge.style.display = 'none';
+      badge.textContent = '';
+    }
+  }
+}
+
+function setCardStatusColor(cardId, level) {
+  const el = document.getElementById(cardId);
+  if (!el) return;
+  el.classList.remove(
+    'card-status-ok', 'card-status-warn', 'card-status-alert', 'card-status-info',
+    'card-warnings-ok', 'card-warnings-alert',
+    'card-quakes-warn', 'card-quakes-alert'
+  );
+  if (level === 'alert') el.classList.add('card-status-alert');
+  else if (level === 'warn') el.classList.add('card-status-warn');
+  else if (level === 'info') el.classList.add('card-status-info');
+  else el.classList.add('card-status-ok');
+
+  if (Object.prototype.hasOwnProperty.call(masterCardSeverities, cardId)) {
+    masterCardSeverities[cardId] = level === 'alert' ? 2 : (level === 'warn' ? 1 : 0);
+    updateMasterPanelSeverity();
+  }
+}
+
 function renderProvinceReservoirsCard(city) {
   const prov = findProvinceDataForCity(city);
   const titleEl = document.getElementById('embalsesCardTitle');
   const bodyEl = document.getElementById('embalsesBody');
-  if (titleEl) titleEl.textContent = `💧 Embalses (${prov.provinceName})`;
+  const pcts = prov.reservoirs.map(r => getReservoirPct(r));
+  const avgPct = pcts.length ? (pcts.reduce((a, b) => a + b, 0) / pcts.length) : 100;
+  const hasDrought = pcts.some(p => p <= 20) || avgPct <= 25;
+  setCardStatusColor('cardEmbalses', hasDrought ? 'alert' : 'ok');
+  if (titleEl) titleEl.textContent = hasDrought ? `💧 Embalses (${prov.provinceName}) • Sequía` : `💧 Embalses (${prov.provinceName})`;
   if (!bodyEl) return;
 
   let html = '';
@@ -724,10 +784,13 @@ function renderReservoirsList(commIdx, provIdx) {
 // =========================================================================
 function initCollapsibleCards() {
   const specs = [
+    { key: 'card_open_master_panel', body: 'masterPanelBody', arrow: 'masterPanelArrow', def: false },
+    { key: 'card_open_daily_summary', body: 'dailySummaryBody', arrow: 'dailySummaryArrow', def: false },
     { key: 'card_open_warnings', body: 'warningsBody', arrow: 'warningsArrow', def: false },
     { key: 'card_open_reservoirs', body: 'embalsesBody', arrow: 'embalsesArrow', def: false },
     { key: 'card_open_air_quality', body: 'airQualityBody', arrow: 'airQualityArrow', def: false },
-    { key: 'card_open_earthquakes', body: 'earthquakesBody', arrow: 'earthquakesArrow', def: false }
+    { key: 'card_open_earthquakes', body: 'earthquakesBody', arrow: 'earthquakesArrow', def: false },
+    { key: 'card_open_moon', body: 'moonBody', arrow: 'moonArrow', def: false }
   ];
   for (const s of specs) {
     const isOpen = getBoolCfg(s.key, s.def);
@@ -999,6 +1062,7 @@ function renderAllFromData(data, marineData) {
   renderProvinceReservoirsCard(currentCity);
   loadAirQualityForCurrentLocation(false);
   loadEarthquakesForCurrentLocation(false);
+  renderMoonCard(data);
   render168HoursTimeline(data, marineData || { tides: {}, dailySummary: {} });
   if (!initialScrollResetDone) {
     initialScrollResetDone = true;
@@ -1416,8 +1480,10 @@ function renderSmartDailySummary(data) {
   }
 
   const scope = futureToday.length >= 2 ? futureToday : next12;
+  const summaryCard = document.getElementById('cardDailySummary');
   if (scope.length === 0) {
-    pill.style.display = 'none';
+    if (summaryCard) summaryCard.style.display = 'none';
+    setCardStatusColor('cardDailySummary', 'ok');
     return;
   }
 
@@ -1508,11 +1574,18 @@ function renderSmartDailySummary(data) {
     summaryText = parts.join(' · ');
   }
 
+  if (summaryCard) summaryCard.style.display = 'block';
   pill.classList.remove('tone-rain', 'tone-warn');
-  if (hasRainAlert) pill.classList.add('tone-rain');
-  else if (hasWarnAlert) pill.classList.add('tone-warn');
+  if (hasWarnAlert) {
+    pill.classList.add('tone-warn');
+    setCardStatusColor('cardDailySummary', 'warn');
+  } else if (hasRainAlert) {
+    pill.classList.add('tone-rain');
+    setCardStatusColor('cardDailySummary', 'info');
+  } else {
+    setCardStatusColor('cardDailySummary', 'ok');
+  }
   pill.textContent = summaryText;
-  pill.style.display = 'block';
 }
 
 // =========================================================================
@@ -1541,30 +1614,47 @@ function renderWarningsCard(data) {
     const code = data.daily.weather_code[i] ?? 0;
 
     const reasons = [];
-    if (gust >= 70 || wind >= 50) reasons.push(`🌬️ Viento fuerte (rachas ${gust || wind} km/h)`);
-    if (rain >= 20) reasons.push(`🌧️ Lluvia intensa (${rain.toFixed(1)} l/m²)`);
-    if (code >= 95) reasons.push(`⛈️ Riesgo de tormenta`);
-    if (maxT >= 38) reasons.push(`🔥 Calor extremo (${maxT}°C)`);
-    if (minT <= 0) reasons.push(`❄️ Heladas (${minT}°C)`);
+    let isSevere = false;
+    if (gust >= 70 || wind >= 50) {
+      reasons.push(`🌬️ Viento fuerte (rachas ${gust || wind} km/h)`);
+      if (gust >= 85 || wind >= 70) isSevere = true;
+    }
+    if (rain >= 20) {
+      reasons.push(`🌧️ Lluvia intensa (${rain.toFixed(1)} l/m²)`);
+      if (rain >= 50) isSevere = true;
+    }
+    if (code >= 95) {
+      reasons.push(`⛈️ Riesgo de tormenta`);
+      if (code >= 96) isSevere = true;
+    }
+    if (maxT >= 38) {
+      reasons.push(`🔥 Calor extremo (${maxT}°C)`);
+      if (maxT >= 41) isSevere = true;
+    }
+    if (minT <= 0) {
+      reasons.push(`❄️ Heladas (${minT}°C)`);
+      if (minT <= -3) isSevere = true;
+    }
+    if (reasons.length >= 2) isSevere = true;
 
     if (reasons.length > 0) {
-      warnings.push({ label, reasons });
+      warnings.push({ label, reasons, isSevere });
     }
   }
 
-  card.classList.remove('card-warnings-ok', 'card-warnings-alert');
   const dark = isAppDarkTheme();
   if (warnings.length === 0) {
-    card.classList.add('card-warnings-ok');
+    setCardStatusColor('cardWarnings', 'ok');
     body.innerHTML = `
       <div style="font-size:0.88rem; font-weight:700; color:${dark ? '#86EFAC' : '#276749'}; margin-bottom:3px;">🟢 Sin avisos meteorológicos adversos</div>
       <div style="font-size:0.8rem; color:${dark ? '#CBD5E1' : '#4A5568'};">No se detectan fenómenos adversos destacables para esta ubicación en los próximos días (datos Open-Meteo).</div>
     `;
   } else {
-    card.classList.add('card-warnings-alert');
+    const anySevere = warnings.some(w => w.isSevere);
+    setCardStatusColor('cardWarnings', anySevere ? 'alert' : 'warn');
     body.innerHTML = warnings.map(w => `
       <div style="margin-bottom:6px;">
-        <div style="font-size:0.86rem; font-weight:700; color:${dark ? '#FCA5A5' : '#C53030'};">⚠️ ${w.label}</div>
+        <div style="font-size:0.86rem; font-weight:700; color:${w.isSevere ? (dark ? '#FCA5A5' : '#C53030') : (dark ? '#FCD34D' : '#9C4221')};">⚠️ ${w.label}</div>
         <div style="font-size:0.8rem; color:${dark ? '#F1F5F9' : '#2D3748'}; padding-left:10px;">${w.reasons.join('<br/>')}</div>
       </div>
     `).join('');
@@ -1839,7 +1929,13 @@ function render168HoursTimeline(data, marineData) {
 function formatShortDayChipLabel(dayLabel) {
   const clean = (dayLabel || '').trim();
   if (clean.toLowerCase() === 'hoy') return 'Hoy';
-  if (clean.toLowerCase().startsWith('mañana')) return 'Mañ';
+  if (clean.toLowerCase().startsWith('mañana')) {
+    const tomStr = addDaysYmd(getMadridNowParts().dateStr, 1);
+    const { year, month, day } = parseYmd(tomStr);
+    const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const initials = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+    return `${initials[dow]} ${day}`;
+  }
   const parts = clean.split(' ');
   const dName = (parts[0] || '').toLowerCase();
   const dNum = parts[1] || '';
@@ -1863,19 +1959,35 @@ function rebuildDayNavBar(navDays) {
     return;
   }
   bar.style.display = 'grid';
-  bar.style.gridTemplateColumns = `repeat(${visible.length}, 1fr)`;
-  bar.innerHTML = visible.map((d, i) => `
-    <button class="day-nav-chip ${i === 0 ? 'active' : ''}" id="dayChip_${i}" onclick="scrollToDayIndex(${i})">
+  bar.style.gridTemplateColumns = `0.72fr repeat(${visible.length}, 1fr)`;
+  bar.innerHTML = `
+    <button class="day-nav-chip active" id="dayChip_F" onclick="scrollToCardsTop()" title="Ir a las fichas">F</button>
+  ` + visible.map((d, i) => `
+    <button class="day-nav-chip" id="dayChip_${i}" onclick="scrollToDayIndex(${i})">
       ${formatShortDayChipLabel(d.dayLabel)}
     </button>
   `).join('');
 }
 
 function highlightDayChip(activeIdx) {
+  const fChip = document.getElementById('dayChip_F');
+  if (fChip) fChip.classList.toggle('active', activeIdx === -1);
   for (let i = 0; i < dayHeaderIds.length; i++) {
     const chip = document.getElementById(`dayChip_${i}`);
     if (chip) chip.classList.toggle('active', i === activeIdx);
   }
+}
+
+function scrollToCardsTop() {
+  const el = document.getElementById('cardMasterPanel') || document.getElementById('cardWarnings');
+  if (el) {
+    const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 150) + 6;
+    const topY = el.getBoundingClientRect().top + window.scrollY - stickyH;
+    window.scrollTo({ top: Math.max(0, topY), behavior: 'smooth' });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  highlightDayChip(-1);
 }
 
 function scrollToDayIndex(idx) {
@@ -1892,7 +2004,7 @@ function scrollToDayIndex(idx) {
 function onWindowScrollHighlightDay() {
   if (dayHeaderIds.length === 0) return;
   const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 150) + 18;
-  let active = 0;
+  let active = -1;
   for (let i = 0; i < dayHeaderIds.length; i++) {
     const el = document.getElementById(dayHeaderIds[i]);
     if (el && el.getBoundingClientRect().top <= stickyH) active = i;
@@ -2887,14 +2999,33 @@ async function loadEarthquakesForCurrentLocation(forceRefresh = false) {
 
   const res = await fetchEarthquakesWeb(scope, currentLat, currentLon, forceRefresh);
 
-  // Actualizar indicador discreto del widget y avisos con los eventos cercanos
+  // Actualizar indicador discreto del widget, color semáforo de la ficha y avisos con eventos cercanos
+  let nearbyEvents = res.events;
   if (scope === 'nearby') {
     updateWebWidgetQuakeBadge(res.events);
     checkNearbyQuakeNotifWeb(res.events);
   } else {
     const nearbyRes = await fetchEarthquakesWeb('nearby', currentLat, currentLon, forceRefresh);
+    nearbyEvents = nearbyRes.events;
     updateWebWidgetQuakeBadge(nearbyRes.events);
     checkNearbyQuakeNotifWeb(nearbyRes.events);
+  }
+
+  const nowMsQ = Date.now();
+  const radiusKmQ = Math.round(getNumCfg('notif_quake_radius_km', 300));
+  const minMagQ = Math.max(1.0, Math.min(9.0, getNumCfg('notif_quake_min_mag', 3.5)));
+  const recentNearby = (nearbyEvents || []).filter(
+    ev => ev.magnitude >= minMagQ && ev.distanceKm <= radiusKmQ && (nowMsQ - ev.timeMillis) <= 24 * 3600 * 1000
+  );
+  recentNearby.sort((a, b) => b.magnitude - a.magnitude);
+  const quakeTitleEl = document.getElementById('earthquakesCardTitle');
+  if (recentNearby.length > 0) {
+    const topQ = recentNearby[0];
+    setCardStatusColor('cardEarthquakes', topQ.magnitude >= 4.5 ? 'alert' : 'warn');
+    if (quakeTitleEl) quakeTitleEl.textContent = `🌋 Terremotos (M${topQ.magnitude.toFixed(1)} a ${Math.round(topQ.distanceKm)} km)`;
+  } else {
+    setCardStatusColor('cardEarthquakes', 'ok');
+    if (quakeTitleEl) quakeTitleEl.textContent = '🌋 Terremotos';
   }
 
   if (!listEl) return;
@@ -2937,6 +3068,12 @@ async function loadEarthquakesForCurrentLocation(forceRefresh = false) {
 }
 
 function openEarthquakesCard() {
+  const masterBody = document.getElementById('masterPanelBody');
+  const masterArrow = document.getElementById('masterPanelArrow');
+  if (masterBody) masterBody.style.display = 'block';
+  if (masterArrow) masterArrow.textContent = '▼';
+  localStorage.setItem('card_open_master_panel', 'true');
+
   const bodyEl = document.getElementById('earthquakesBody');
   const arrowEl = document.getElementById('earthquakesArrow');
   if (bodyEl) bodyEl.style.display = 'block';
@@ -3046,12 +3183,6 @@ async function loadAirQualityForCurrentLocation(forceRefresh = false) {
     : (dust < 50 ? ['Calima ligera', '#D69E2E']
       : (dust < 100 ? ['Calima moderada', '#DD6B20'] : ['Calima intensa', '#E53E3E']));
 
-  if (titleEl) {
-    titleEl.textContent = (aqi > 60 || dust >= 50)
-      ? `🌫️ Aire, Calima y Polen • ${dust >= 50 ? dustLabel : 'ICA ' + aqiLabel}`
-      : '🌫️ Aire, Calima y Polen';
-  }
-
   const pollens = [
     ['Olivo', Number(c.olive_pollen || 0)],
     ['Gramíneas', Number(c.grass_pollen || 0)],
@@ -3060,6 +3191,23 @@ async function loadAirQualityForCurrentLocation(forceRefresh = false) {
     ['Artemisa', Number(c.mugwort_pollen || 0)],
     ['Ambrosía', Number(c.ragweed_pollen || 0)]
   ].filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
+
+  const hasHighPollen = pollens.some(([, v]) => v >= 80);
+  const hasModPollen = pollens.some(([, v]) => v >= 20);
+  const airSev = (aqi > 60 || dust >= 100 || hasHighPollen)
+    ? 'alert'
+    : ((aqi > 40 || dust >= 20 || hasModPollen) ? 'warn' : 'ok');
+  setCardStatusColor('cardAirQuality', airSev);
+
+  if (titleEl) {
+    if (dust >= 50) titleEl.textContent = `🌫️ Aire, Calima y Polen • ${dustLabel}`;
+    else if (aqi > 60) titleEl.textContent = `🌫️ Aire, Calima y Polen • ICA ${aqiLabel}`;
+    else if (hasHighPollen) titleEl.textContent = '🌫️ Aire, Calima y Polen • Polen alto';
+    else if (airSev === 'warn' && dust >= 20) titleEl.textContent = `🌫️ Aire, Calima y Polen • ${dustLabel}`;
+    else if (airSev === 'warn' && aqi > 40) titleEl.textContent = `🌫️ Aire, Calima y Polen • ICA ${aqiLabel}`;
+    else if (airSev === 'warn' && hasModPollen) titleEl.textContent = '🌫️ Aire, Calima y Polen • Polen moderado';
+    else titleEl.textContent = '🌫️ Aire, Calima y Polen';
+  }
 
   let pollenHtml = '';
   if (pollens.length === 0) {
@@ -3210,5 +3358,642 @@ function toggleRadarAnimation() {
   const btn = document.getElementById('btnRadarPlay');
   if (btn) btn.textContent = radarPlaying ? '⏸ Pausa' : '▶ Play';
 }
+
+// =========================================================================
+// TARJETA PLEGABLE: LUNA (Clon exacto de LunarCardHelper.kt)
+// =========================================================================
+function classifyMoonPhaseFull(illum, phaseAngle) {
+  if (illum < 3) return { name: 'Luna Nueva', emoji: '🌑' };
+  if (phaseAngle < 180.0 && illum < 45) return { name: 'Creciente', emoji: '🌒' };
+  if (phaseAngle < 180.0 && illum >= 45 && illum <= 55) return { name: 'Cuarto Creciente', emoji: '🌓' };
+  if (phaseAngle < 180.0) return { name: 'Gibosa Creciente', emoji: '🌔' };
+  if (illum > 97) return { name: 'Luna Llena', emoji: '🌕' };
+  if (phaseAngle >= 180.0 && illum > 55) return { name: 'Gibosa Menguante', emoji: '🌖' };
+  if (phaseAngle >= 180.0 && illum >= 45 && illum <= 55) return { name: 'Cuarto Menguante', emoji: '🌗' };
+  return { name: 'Menguante', emoji: '🌘' };
+}
+
+function normalizeDiffMinsWeb(rawDiff) {
+  let d = rawDiff;
+  if (d < -720) d += 1440;
+  else if (d > 720) d -= 1440;
+  return d;
+}
+
+function fmtDurationWeb(absMins) {
+  const m = Math.abs(Math.round(absMins));
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  if (h === 0) return `${rem}m`;
+  if (rem === 0) return `${h}h`;
+  return `${h}h ${rem}m`;
+}
+
+function fmtSignedOffsetWeb(diffMins) {
+  return `${diffMins >= 0 ? '+' : '-'}${fmtDurationWeb(Math.abs(diffMins))}`;
+}
+
+function fmtHoursCompactWeb(mins) {
+  const h = mins / 60.0;
+  return Math.abs(h - Math.round(h)) < 0.05 ? `${Math.round(h)}h` : `${h.toFixed(1).replace('.', ',')}h`;
+}
+
+function fmtEpochMadridHm(epochSec) {
+  return new Date(epochSec * 1000).toLocaleTimeString('es-ES', {
+    timeZone: 'Europe/Madrid',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+}
+
+function buildMoonLitPolygonPoints(cx, cy, r, phaseAngleDeg, isSouthern) {
+  const normD = ((phaseAngleDeg % 360) + 360) % 360;
+  const cosD = Math.cos(normD * Math.PI / 180.0);
+  const waxing = normD < 180.0;
+  const rightLit = isSouthern ? !waxing : waxing;
+  const steps = 40;
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = -1 + (2 * i) / steps;
+    const y = cy + t * r;
+    const w = Math.sqrt(Math.max(0, 1 - t * t)) * r;
+    const xOuter = rightLit ? cx + w : cx - w;
+    pts.push(`${xOuter.toFixed(2)},${y.toFixed(2)}`);
+  }
+  for (let i = steps; i >= 0; i--) {
+    const t = -1 + (2 * i) / steps;
+    const y = cy + t * r;
+    const w = Math.sqrt(Math.max(0, 1 - t * t)) * r;
+    const xTerm = rightLit ? cx + cosD * w : cx - cosD * w;
+    pts.push(`${xTerm.toFixed(2)},${y.toFixed(2)}`);
+  }
+  return pts.join(' ');
+}
+
+function buildMoonDiscSvg(illumPct, phaseAngleDeg, isSouthern, isDark) {
+  const cx = 44, cy = 44, r = 32;
+  const glowOpacity = Math.max(0.14, Math.min(0.42, (30 + illumPct * 0.55) / 255)).toFixed(2);
+  const dark1 = isDark ? '#2B364F' : '#334155';
+  const dark2 = isDark ? '#0F172A' : '#1E293B';
+  const rimCol = isDark ? 'rgba(226,232,240,0.45)' : 'rgba(100,116,139,0.38)';
+  const polyPts = illumPct > 0 ? buildMoonLitPolygonPoints(cx, cy, r, phaseAngleDeg, isSouthern) : '';
+  return `
+    <svg viewBox="0 0 88 88" width="80" height="80" aria-label="Luna ${illumPct}%">
+      <defs>
+        <radialGradient id="moonGlowGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="70%" stop-color="#FDE68A" stop-opacity="${glowOpacity}"/>
+          <stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="moonDarkGrad" cx="35%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="${dark1}"/>
+          <stop offset="100%" stop-color="${dark2}"/>
+        </radialGradient>
+        <radialGradient id="moonLitGrad" cx="38%" cy="36%" r="68%">
+          <stop offset="0%" stop-color="#FFFDF5"/>
+          <stop offset="58%" stop-color="#FEF3C7"/>
+          <stop offset="100%" stop-color="#E5D5A3"/>
+        </radialGradient>
+        <clipPath id="moonDiscClip"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
+        <clipPath id="moonLitClip"><polygon points="${polyPts}"/></clipPath>
+      </defs>
+      <circle cx="${cx}" cy="${cy}" r="${(r * 1.25).toFixed(1)}" fill="url(#moonGlowGrad)"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#moonDarkGrad)"/>
+      ${illumPct > 0 ? `
+        <g clip-path="url(#moonDiscClip)">
+          <polygon points="${polyPts}" fill="url(#moonLitGrad)"/>
+          <g clip-path="url(#moonLitClip)">
+            <circle cx="${cx - r * 0.24}" cy="${cy - r * 0.14}" r="${r * 0.26}" fill="rgba(100,116,139,0.17)"/>
+            <circle cx="${cx + r * 0.22}" cy="${cy - r * 0.18}" r="${r * 0.20}" fill="rgba(100,116,139,0.16)"/>
+            <circle cx="${cx + r * 0.10}" cy="${cy + r * 0.12}" r="${r * 0.17}" fill="rgba(100,116,139,0.15)"/>
+            <circle cx="${cx - r * 0.08}" cy="${cy + r * 0.34}" r="${r * 0.13}" fill="rgba(71,85,105,0.12)"/>
+            <circle cx="${cx + r * 0.34}" cy="${cy + r * 0.08}" r="${r * 0.12}" fill="rgba(71,85,105,0.12)"/>
+          </g>
+        </g>` : ''}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${rimCol}" stroke-width="1.3"/>
+    </svg>`;
+}
+
+function computeMoonArcWeb(nowSec, lat, lon) {
+  const nowPos = getMoonAltAz(nowSec, lat, lon);
+  const stepSec = 600;
+  const scanStart = nowSec - 16 * 3600;
+  const scanEnd = nowSec + 26 * 3600;
+  const rises = [];
+  const sets = [];
+  let prevSec = scanStart;
+  let prevAlt = getMoonAltAz(prevSec, lat, lon).alt;
+  for (let t = scanStart + stepSec; t <= scanEnd; t += stepSec) {
+    const cur = getMoonAltAz(t, lat, lon);
+    if (prevAlt <= 0 && cur.alt > 0) {
+      const denom = cur.alt - prevAlt;
+      const frac = Math.abs(denom) > 1e-6 ? Math.max(0, Math.min(1, -prevAlt / denom)) : 0.5;
+      const cs = Math.round(prevSec + frac * stepSec);
+      const cp = getMoonAltAz(cs, lat, lon);
+      rises.push({ epochSec: cs, alt: cp.alt, az: cp.az, timeLabel: fmtEpochMadridHm(cs) });
+    } else if (prevAlt >= 0 && cur.alt < 0) {
+      const denom = prevAlt - cur.alt;
+      const frac = Math.abs(denom) > 1e-6 ? Math.max(0, Math.min(1, prevAlt / denom)) : 0.5;
+      const cs = Math.round(prevSec + frac * stepSec);
+      const cp = getMoonAltAz(cs, lat, lon);
+      sets.push({ epochSec: cs, alt: cp.alt, az: cp.az, timeLabel: fmtEpochMadridHm(cs) });
+    }
+    prevSec = t;
+    prevAlt = cur.alt;
+  }
+
+  let selectedRise = null;
+  let selectedSet = null;
+  let spanStart, spanEnd;
+
+  if (nowPos.alt >= 0) {
+    for (const r of rises) if (r.epochSec <= nowSec) selectedRise = r;
+    selectedSet = sets.find(s => s.epochSec >= nowSec) || null;
+    if (selectedRise && selectedSet && selectedSet.epochSec > selectedRise.epochSec) {
+      const pad = Math.max(3600, Math.min(7200, Math.round((selectedSet.epochSec - selectedRise.epochSec) * 0.14)));
+      spanStart = selectedRise.epochSec - pad;
+      spanEnd = selectedSet.epochSec + pad;
+    } else {
+      spanStart = nowSec - 10 * 3600;
+      spanEnd = nowSec + 10 * 3600;
+    }
+  } else {
+    selectedRise = rises.find(r => r.epochSec > nowSec) || null;
+    selectedSet = selectedRise ? (sets.find(s => s.epochSec > selectedRise.epochSec) || null) : null;
+    if (selectedRise && selectedSet) {
+      spanStart = Math.min(nowSec - 3600, selectedRise.epochSec - 5400);
+      spanEnd = selectedSet.epochSec + 3600;
+      if (spanEnd - spanStart > 26 * 3600) {
+        spanStart = nowSec - 1800;
+        spanEnd = Math.min(spanEnd, spanStart + 25 * 3600);
+      }
+    } else {
+      spanStart = nowSec - 12 * 3600;
+      spanEnd = nowSec + 12 * 3600;
+    }
+  }
+
+  const samples = 72;
+  const points = [];
+  let peak = null;
+  for (let i = 0; i <= samples; i++) {
+    const sec = Math.round(spanStart + ((spanEnd - spanStart) * i) / samples);
+    const p = getMoonAltAz(sec, lat, lon);
+    const pt = { epochSec: sec, alt: p.alt, az: p.az };
+    points.push(pt);
+    if (p.alt > 0 && (!peak || p.alt > peak.alt)) {
+      peak = { ...pt, timeLabel: fmtEpochMadridHm(sec) };
+    }
+  }
+
+  return {
+    points,
+    startSec: spanStart,
+    endSec: spanEnd,
+    nowSec,
+    nowAlt: nowPos.alt,
+    nowAz: nowPos.az,
+    riseEvent: selectedRise && selectedRise.epochSec >= spanStart && selectedRise.epochSec <= spanEnd ? selectedRise : null,
+    setEvent: selectedSet && selectedSet.epochSec >= spanStart && selectedSet.epochSec <= spanEnd ? selectedSet : null,
+    peakEvent: peak
+  };
+}
+
+function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
+  const W = 360, H = 212;
+  const padL = 36, padR = 14, padT = 34, padB = 44;
+  const cW = W - padL - padR;
+  const cH = H - padT - padB;
+
+  const maxPt = Math.max(...arc.points.map(p => p.alt));
+  const minPt = Math.min(...arc.points.map(p => p.alt));
+  const maxAlt = Math.min(95, Math.max(48, maxPt + 12));
+  const minAlt = Math.max(-95, Math.min(-18, minPt - 8));
+  const span = Math.max(1, arc.endSec - arc.startSec);
+
+  const xOf = (s) => padL + Math.max(0, Math.min(1, (s - arc.startSec) / span)) * cW;
+  const yOf = (a) => padT + (1 - Math.max(0, Math.min(1, (a - minAlt) / (maxAlt - minAlt)))) * cH;
+  const yH = yOf(0);
+
+  const sky1 = isDark ? '#1E2B4D' : '#EBF4FF';
+  const sky2 = isDark ? '#131C33' : '#F8FAFF';
+  const groundCol = isDark ? '#0B1120' : '#EDF2F7';
+  const gridCol = isDark ? 'rgba(148,163,184,0.24)' : 'rgba(100,116,139,0.26)';
+  const horizonCol = isDark ? '#475569' : '#94A3B8';
+  const aboveCol = isDark ? '#FBBF24' : '#D97706';
+  const belowCol = isDark ? '#64748B' : '#94A3B8';
+  const mutedTxt = isDark ? '#94A3B8' : '#718096';
+  const primaryTxt = isDark ? '#F1F5F9' : '#1A202C';
+  const riseCol = isDark ? '#34D399' : '#059669';
+  const setCol = isDark ? '#F87171' : '#DC2626';
+  const peakCol = isDark ? '#FDE68A' : '#B45309';
+
+  // Relleno bajo el arco sobre el horizonte
+  let fillD = '';
+  let inFill = false;
+  let lastAx = padL;
+  for (const p of arc.points) {
+    const px = xOf(p.epochSec), py = yOf(p.alt);
+    if (p.alt >= 0) {
+      if (!inFill) {
+        fillD += `M ${px.toFixed(1)} ${yH.toFixed(1)} L ${px.toFixed(1)} ${py.toFixed(1)} `;
+        inFill = true;
+      } else {
+        fillD += `L ${px.toFixed(1)} ${py.toFixed(1)} `;
+      }
+      lastAx = px;
+    } else if (inFill) {
+      fillD += `L ${lastAx.toFixed(1)} ${yH.toFixed(1)} Z `;
+      inFill = false;
+    }
+  }
+  if (inFill) fillD += `L ${lastAx.toFixed(1)} ${yH.toFixed(1)} Z `;
+
+  // Segmentos de curva sobre/bajo horizonte
+  let aboveD = '';
+  let belowD = '';
+  for (let i = 0; i < arc.points.length - 1; i++) {
+    const p1 = arc.points[i], p2 = arc.points[i + 1];
+    const x1 = xOf(p1.epochSec), y1 = yOf(p1.alt);
+    const x2 = xOf(p2.epochSec), y2 = yOf(p2.alt);
+    if (p1.alt >= 0 && p2.alt >= 0) {
+      aboveD += `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} `;
+    } else if (p1.alt < 0 && p2.alt < 0) {
+      belowD += `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} `;
+    } else {
+      const f = Math.max(0, Math.min(1, -p1.alt / (p2.alt - p1.alt)));
+      const xm = x1 + (x2 - x1) * f;
+      if (p1.alt >= 0) {
+        aboveD += `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${xm.toFixed(1)} ${yH.toFixed(1)} `;
+        belowD += `M ${xm.toFixed(1)} ${yH.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} `;
+      } else {
+        belowD += `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${xm.toFixed(1)} ${yH.toFixed(1)} `;
+        aboveD += `M ${xm.toFixed(1)} ${yH.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} `;
+      }
+    }
+  }
+
+  let gridHtml = '';
+  for (const deg of [30, 60]) {
+    if (deg < maxAlt - 4) {
+      const yg = yOf(deg);
+      gridHtml += `<line x1="${padL}" y1="${yg.toFixed(1)}" x2="${W - padR}" y2="${yg.toFixed(1)}" stroke="${gridCol}" stroke-width="0.9" stroke-dasharray="4 4"/>`;
+      gridHtml += `<text x="${padL - 5}" y="${(yg + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="${mutedTxt}">${deg}°</text>`;
+    }
+  }
+
+  let markersHtml = '';
+  const riseX = arc.riseEvent ? xOf(arc.riseEvent.epochSec) : null;
+  if (arc.riseEvent) {
+    const ex = riseX;
+    const drawX = Math.max(padL + 38, Math.min(W - padR - 40, ex));
+    const azInt = ((Math.round(arc.riseEvent.az) % 360) + 360) % 360;
+    markersHtml += `<circle cx="${ex.toFixed(1)}" cy="${yH.toFixed(1)}" r="4" fill="${riseCol}"/>`;
+    markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 17}" text-anchor="middle" font-size="13" font-weight="700" fill="${riseCol}">↗ ${arc.riseEvent.timeLabel}</text>`;
+    markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 34}" text-anchor="middle" font-size="12" fill="${mutedTxt}">${azimuthToCardinal(azInt)}</text>`;
+  }
+  if (arc.setEvent) {
+    const ex = xOf(arc.setEvent.epochSec);
+    const tooClose = riseX !== null && Math.abs(ex - riseX) < 78;
+    markersHtml += `<circle cx="${ex.toFixed(1)}" cy="${yH.toFixed(1)}" r="4" fill="${setCol}"/>`;
+    if (!tooClose) {
+      const drawX = Math.max(padL + 40, Math.min(W - padR - 38, ex));
+      const azInt = ((Math.round(arc.setEvent.az) % 360) + 360) % 360;
+      markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 17}" text-anchor="middle" font-size="13" font-weight="700" fill="${setCol}">↘ ${arc.setEvent.timeLabel}</text>`;
+      markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 34}" text-anchor="middle" font-size="12" fill="${mutedTxt}">${azimuthToCardinal(azInt)}</text>`;
+    }
+  }
+
+  const nowX = xOf(arc.nowSec);
+  const nowY = yOf(arc.nowAlt);
+
+  if (arc.peakEvent) {
+    const px = xOf(arc.peakEvent.epochSec);
+    const py = yOf(arc.peakEvent.alt);
+    markersHtml += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2" fill="${peakCol}"/>`;
+    if (Math.abs(px - nowX) > 84 || Math.abs(py - nowY) > 34) {
+      const lx = Math.max(padL + 52, Math.min(W - padR - 52, px));
+      const ly = Math.max(15, py - 8);
+      markersHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="12" fill="${mutedTxt}">Máx +${Math.round(arc.peakEvent.alt)}° · ${arc.peakEvent.timeLabel}</text>`;
+    }
+  }
+
+  // Mini luna en posición actual + pastilla flotante
+  const moonR = 9;
+  const miniPts = buildMoonLitPolygonPoints(nowX, nowY, moonR, phaseAngleDeg, isSouthern);
+  const nowAzInt = ((Math.round(arc.nowAz) % 360) + 360) % 360;
+  const altSign = arc.nowAlt >= 0 ? '+' : '';
+  const pillTxt = `Ahora · ${azimuthToCardinal(nowAzInt)} · ${altSign}${Math.round(arc.nowAlt)}°`;
+  const pillW = Math.max(142, pillTxt.length * 7.2 + 20);
+  const pillH = 24;
+  const pillCx = Math.max(padL + pillW / 2, Math.min(W - padR - pillW / 2, nowX));
+  const placeAbove = (nowY - moonR - 7 - pillH) >= 2;
+  const pillTop = placeAbove ? (nowY - moonR - 7 - pillH) : Math.min(H - padB - pillH - 2, nowY + moonR + 7);
+  const pillBg = isDark ? '#0F172A' : '#FFFFFF';
+  const pillStroke = arc.nowAlt >= 0 ? aboveCol : (isDark ? '#475569' : '#CBD5E0');
+  const dropCol = arc.nowAlt >= 0
+    ? (isDark ? 'rgba(253,224,71,0.6)' : 'rgba(217,119,6,0.55)')
+    : 'rgba(148,163,184,0.55)';
+
+  return `
+    <svg class="moon-arc-svg" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <linearGradient id="moonSkyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${sky1}"/>
+          <stop offset="100%" stop-color="${sky2}"/>
+        </linearGradient>
+        <linearGradient id="moonArcFillGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${aboveCol}" stop-opacity="${isDark ? '0.35' : '0.28'}"/>
+          <stop offset="100%" stop-color="${aboveCol}" stop-opacity="0.03"/>
+        </linearGradient>
+        <clipPath id="miniMoonClip"><circle cx="${nowX.toFixed(1)}" cy="${nowY.toFixed(1)}" r="${moonR}"/></clipPath>
+      </defs>
+      <rect x="${padL}" y="${padT}" width="${cW}" height="${Math.max(0, yH - padT).toFixed(1)}" rx="6" fill="url(#moonSkyGrad)"/>
+      <rect x="${padL}" y="${yH.toFixed(1)}" width="${cW}" height="${Math.max(0, H - padB - yH).toFixed(1)}" fill="${groundCol}"/>
+      ${gridHtml}
+      <text x="${padL - 5}" y="${(yH + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="${mutedTxt}">0°</text>
+      <line x1="${padL}" y1="${yH.toFixed(1)}" x2="${W - padR}" y2="${yH.toFixed(1)}" stroke="${horizonCol}" stroke-width="1.3"/>
+      ${fillD ? `<path d="${fillD}" fill="url(#moonArcFillGrad)"/>` : ''}
+      ${belowD ? `<path d="${belowD}" fill="none" stroke="${belowCol}" stroke-width="1.7" stroke-dasharray="5 4"/>` : ''}
+      ${aboveD ? `<path d="${aboveD}" fill="none" stroke="${aboveCol}" stroke-width="2.5" stroke-linecap="round"/>` : ''}
+      ${markersHtml}
+      <line x1="${nowX.toFixed(1)}" y1="${nowY.toFixed(1)}" x2="${nowX.toFixed(1)}" y2="${yH.toFixed(1)}" stroke="${dropCol}" stroke-width="1.1" stroke-dasharray="3 3"/>
+      <circle cx="${nowX.toFixed(1)}" cy="${nowY.toFixed(1)}" r="${(moonR * 1.55).toFixed(1)}" fill="${arc.nowAlt >= 0 ? 'rgba(253,224,71,0.28)' : 'rgba(148,163,184,0.24)'}"/>
+      <circle cx="${nowX.toFixed(1)}" cy="${nowY.toFixed(1)}" r="${moonR}" fill="#1E293B"/>
+      <g clip-path="url(#miniMoonClip)"><polygon points="${miniPts}" fill="#FEF3C7"/></g>
+      <circle cx="${nowX.toFixed(1)}" cy="${nowY.toFixed(1)}" r="${moonR}" fill="none" stroke="${arc.nowAlt >= 0 ? '#F59E0B' : '#94A3B8'}" stroke-width="1"/>
+      <rect x="${(pillCx - pillW / 2).toFixed(1)}" y="${pillTop.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH}" rx="11" fill="${pillBg}" stroke="${pillStroke}" stroke-width="1"/>
+      <text x="${pillCx.toFixed(1)}" y="${(pillTop + 16.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${primaryTxt}">${pillTxt}</text>
+    </svg>`;
+}
+
+function findFastMoonRiseSetMinsWeb(dateStr, lat, lon) {
+  const { year, month, day } = parseYmd(dateStr);
+  const tzOffset = getMadridOffsetHours(year, month, day);
+  const startSec = Date.UTC(year, month - 1, day, 0, 0, 0) / 1000.0 - tzOffset * 3600.0;
+  let riseMins = -1, setMins = -1;
+  let prevAlt = getMoonAltAz(startSec, lat, lon).alt;
+  const step = 20;
+  for (let m = step; m <= 1440; m += step) {
+    const alt = getMoonAltAz(startSec + m * 60, lat, lon).alt;
+    if (prevAlt <= 0 && alt > 0 && riseMins === -1) {
+      const denom = alt - prevAlt;
+      const frac = Math.abs(denom) > 1e-6 ? Math.max(0, Math.min(1, -prevAlt / denom)) : 0.5;
+      riseMins = Math.round((m - step) + frac * step);
+    }
+    if (prevAlt >= 0 && alt < 0 && setMins === -1) {
+      const denom = prevAlt - alt;
+      const frac = Math.abs(denom) > 1e-6 ? Math.max(0, Math.min(1, prevAlt / denom)) : 0.5;
+      setMins = Math.round((m - step) + frac * step);
+    }
+    prevAlt = alt;
+  }
+  return { riseMins, setMins, startSec };
+}
+
+function evaluateWindowEventWeb(isRise, moonMins, moonTimeStr, sunMins, sunTimeStr, beforeMins, afterMins, cloudCover) {
+  if (moonMins < 0) {
+    return {
+      isRise, moonTimeStr: '--:--', sunTimeStr, moonMins: -1, sunMins,
+      diffMins: 0, beforeMarginMins: beforeMins, afterMarginMins: afterMins,
+      distanceOutsideMins: 999999, isInside: false, isAvailable: false, cloudCover: -1
+    };
+  }
+  const diff = normalizeDiffMinsWeb(moonMins - sunMins);
+  const distOutside = diff < -beforeMins ? (-beforeMins) - diff : (diff > afterMins ? diff - afterMins : 0);
+  return {
+    isRise, moonTimeStr, sunTimeStr, moonMins, sunMins,
+    diffMins: diff, beforeMarginMins: beforeMins, afterMarginMins: afterMins,
+    distanceOutsideMins: distOutside, isInside: distOutside === 0, isAvailable: true, cloudCover
+  };
+}
+
+function findNextOptimalWindowWeb(todayStr, nowMinsToday, lat, lon, windowCfg) {
+  for (let d = 0; d <= 30; d++) {
+    const dateStr = addDaysYmd(todayStr, d);
+    const sun = calculateSunTimesStatic(dateStr, lat, lon);
+    const { riseMins, setMins, startSec } = findFastMoonRiseSetMinsWeb(dateStr, lat, lon);
+    const candidates = [];
+
+    if (riseMins >= 0 && windowCfg.isMoonriseGood(riseMins, sun.sunsetTotalMins)) {
+      const minsUntil = d === 0 ? riseMins - nowMinsToday : -1;
+      if (d > 0 || minsUntil >= -15) {
+        const { illum, phaseAngle } = getMoonIlluminationAndPhase(startSec + 12 * 3600);
+        const cls = classifyMoonPhaseFull(illum, phaseAngle);
+        candidates.push({
+          daysAhead: d, dateStr, isRise: true,
+          moonTimeStr: fmtMins(riseMins), sunTimeStr: fmtMins(sun.sunsetTotalMins),
+          diffMins: normalizeDiffMinsWeb(riseMins - sun.sunsetTotalMins),
+          illumination: illum, phaseEmoji: cls.emoji,
+          minutesUntilEvent: Math.max(0, minsUntil)
+        });
+      }
+    }
+    if (setMins >= 0 && windowCfg.isMoonsetGood(setMins, sun.sunriseTotalMins)) {
+      const minsUntil = d === 0 ? setMins - nowMinsToday : -1;
+      if (d > 0 || minsUntil >= -15) {
+        const { illum, phaseAngle } = getMoonIlluminationAndPhase(startSec + 12 * 3600);
+        const cls = classifyMoonPhaseFull(illum, phaseAngle);
+        candidates.push({
+          daysAhead: d, dateStr, isRise: false,
+          moonTimeStr: fmtMins(setMins), sunTimeStr: fmtMins(sun.sunriseTotalMins),
+          diffMins: normalizeDiffMinsWeb(setMins - sun.sunriseTotalMins),
+          illumination: illum, phaseEmoji: cls.emoji,
+          minutesUntilEvent: Math.max(0, minsUntil)
+        });
+      }
+    }
+    if (candidates.length) {
+      candidates.sort((a, b) => Math.abs(a.diffMins) - Math.abs(b.diffMins));
+      return candidates[0];
+    }
+  }
+  return null;
+}
+
+function buildPhotoGaugeSvgWeb(ev, isDark) {
+  const W = 340, H = 34, padX = 8, barY = 11, barH = 8, barW = W - padX * 2;
+  const maxExt = Math.max(Math.abs(ev.diffMins), ev.beforeMarginMins, ev.afterMarginMins);
+  const halfRange = maxExt > 330 ? 720 : 360;
+  const rangeLbl = halfRange > 400 ? '12h' : '6h';
+  const xOf = (m) => padX + Math.max(0, Math.min(1, (m + halfRange) / (2 * halfRange))) * barW;
+
+  const trackCol = isDark ? '#1E293B' : '#E2E8F0';
+  const winCol = isDark ? '#15803D' : '#48BB78';
+  const sunCol = isDark ? '#FDE047' : '#DD6B20';
+  const mutedTxt = isDark ? '#94A3B8' : '#718096';
+  const isClose = !ev.isInside && ev.distanceOutsideMins <= 90;
+  const dotCol = ev.isInside
+    ? (isDark ? '#4ADE80' : '#2F855A')
+    : (isClose ? (isDark ? '#FBBF24' : '#D69E2E') : (isDark ? '#93C5FD' : '#2B6CB0'));
+  const gapCol = isClose ? (isDark ? '#FBBF24' : '#D69E2E') : (isDark ? '#60A5FA' : '#4A5568');
+  const ringCol = isDark ? '#0F172A' : '#FFFFFF';
+
+  const winL = xOf(-ev.beforeMarginMins);
+  const winR = xOf(ev.afterMarginMins);
+  const sunX = xOf(0);
+  const moonX = xOf(ev.diffMins);
+  const nearestEdge = ev.diffMins < -ev.beforeMarginMins ? winL : winR;
+  const sunLabel = ev.isRise ? '☀️ Atardecer' : '☀️ Amanecer';
+
+  return `
+    <svg class="moon-gauge-svg" viewBox="0 0 ${W} ${H}">
+      <rect x="${padX}" y="${barY - barH / 2}" width="${barW}" height="${barH}" rx="${barH / 2}" fill="${trackCol}"/>
+      <rect x="${winL.toFixed(1)}" y="${barY - barH / 2}" width="${Math.max(3, winR - winL).toFixed(1)}" height="${barH}" rx="${barH / 2}" fill="${winCol}"/>
+      ${!ev.isInside ? `<line x1="${moonX.toFixed(1)}" y1="${barY}" x2="${nearestEdge.toFixed(1)}" y2="${barY}" stroke="${gapCol}" stroke-width="2.2"/>` : ''}
+      <line x1="${sunX.toFixed(1)}" y1="${barY - 6}" x2="${sunX.toFixed(1)}" y2="${barY + 6}" stroke="${sunCol}" stroke-width="1.6"/>
+      <circle cx="${moonX.toFixed(1)}" cy="${barY}" r="5.5" fill="${dotCol}" stroke="${ringCol}" stroke-width="1.8"/>
+      <text x="${padX}" y="${H - 2}" text-anchor="start" font-size="9.5" fill="${mutedTxt}">-${rangeLbl}</text>
+      <text x="${sunX.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="9.5" fill="${mutedTxt}">${sunLabel}</text>
+      <text x="${W - padX}" y="${H - 2}" text-anchor="end" font-size="9.5" fill="${mutedTxt}">+${rangeLbl}</text>
+    </svg>`;
+}
+
+function renderMoonCard(data) {
+  const container = document.getElementById('moonCardContent');
+  const previewEl = document.getElementById('moonHeaderPreview');
+  if (!container) return;
+
+  const isDark = isAppDarkTheme();
+  const nowSec = Math.floor(Date.now() / 1000);
+  const nowParts = getMadridNowParts();
+  const todayStr = nowParts.dateStr;
+  const nowMinsToday = nowParts.hour * 60 + nowParts.minute;
+
+  const nowPos = getMoonAltAz(nowSec, currentLat, currentLon);
+  const { illum: illumNow, phaseAngle: phaseAngleNow } = getMoonIlluminationAndPhase(nowSec);
+  const todayMoon = calculateAccurateMoonData(todayStr, currentLat, currentLon);
+  const todaySun = calculateSunTimesStatic(todayStr, currentLat, currentLon);
+  const windowCfg = getLunarPhotoWindow();
+  const arcData = computeMoonArcWeb(nowSec, currentLat, currentLon);
+
+  const nowAzInt = ((Math.round(nowPos.az) % 360) + 360) % 360;
+  const nowAzLabel = azimuthToCardinal(nowAzInt);
+
+  const findHourlyCloud = (hour) => {
+    if (!data || !data.hourly || !data.hourly.time || !data.hourly.cloud_cover) return -1;
+    const prefix = `${todayStr}T${String(hour).padStart(2, '0')}`;
+    const idx = data.hourly.time.findIndex(t => t && t.startsWith(prefix));
+    return idx >= 0 && data.hourly.cloud_cover[idx] != null ? Math.round(data.hourly.cloud_cover[idx]) : -1;
+  };
+
+  const riseCloud = todayMoon.riseTotalMins >= 0 ? findHourlyCloud(todayMoon.riseHour) : -1;
+  const setCloud = todayMoon.setTotalMins >= 0 ? findHourlyCloud(todayMoon.setHour) : -1;
+
+  const riseEval = evaluateWindowEventWeb(
+    true, todayMoon.riseTotalMins, todayMoon.riseTimeStr,
+    todaySun.sunsetTotalMins, fmtMins(todaySun.sunsetTotalMins),
+    windowCfg.sunsetBeforeMins, windowCfg.sunsetAfterMins, riseCloud
+  );
+  const setEval = evaluateWindowEventWeb(
+    false, todayMoon.setTotalMins, todayMoon.setTimeStr,
+    todaySun.sunriseTotalMins, fmtMins(todaySun.sunriseTotalMins),
+    windowCfg.sunriseBeforeMins, windowCfg.sunriseAfterMins, setCloud
+  );
+
+  const nextOptimal = findNextOptimalWindowWeb(todayStr, nowMinsToday, currentLat, currentLon, windowCfg);
+
+  if (previewEl) {
+    const inWin = riseEval.isInside || setEval.isInside;
+    previewEl.classList.toggle('in-window', inWin);
+    previewEl.textContent = inWin
+      ? '📷 En ventana'
+      : (nextOptimal && nextOptimal.daysAhead === 1 ? '📷 Mañana' : `${illumNow}% · ${nowAzLabel}`);
+  }
+
+  const avail = [riseEval, setEval].filter(e => e.isAvailable);
+  avail.sort((a, b) => a.distanceOutsideMins - b.distanceOutsideMins);
+  const closest = avail[0] || null;
+
+  let bannerClass = '';
+  let bannerRowsHtml = '';
+  if (closest && closest.isInside) {
+    bannerClass = 'status-good';
+    const cdBit = (nextOptimal && nextOptimal.daysAhead === 0 && nextOptimal.minutesUntilEvent > 0)
+      ? ` · En ${fmtDurationWeb(nextOptimal.minutesUntilEvent)}` : '';
+    const evIcon = closest.isRise ? '🌇 Salida lunar' : '🌅 Puesta lunar';
+    const sunName = closest.isRise ? 'atardecer' : 'amanecer';
+    let cloudRow = '';
+    if (closest.cloudCover >= 0 && closest.cloudCover <= 34) cloudRow = `<div class="moon-verdict-sub">☀️ ${closest.cloudCover}% nubes (cielo despejado)</div>`;
+    else if (closest.cloudCover >= 35 && closest.cloudCover <= 64) cloudRow = `<div class="moon-verdict-sub">⛅ ${closest.cloudCover}% nubes (aprovechable)</div>`;
+    else if (closest.cloudCover >= 65) cloudRow = `<div class="moon-verdict-sub">☁️ ${closest.cloudCover}% nubes (muy nuboso)</div>`;
+    bannerRowsHtml = `
+      <div class="moon-verdict-title">✅ ¡En ventana hoy!${cdBit}</div>
+      <div class="moon-verdict-row">${evIcon} ${closest.moonTimeStr} (${fmtSignedOffsetWeb(closest.diffMins)} vs ${sunName})</div>
+      ${cloudRow}`;
+  } else {
+    if (closest && closest.distanceOutsideMins <= 90) bannerClass = 'status-close';
+    if (nextOptimal) {
+      let whenHeadline = `📅 Próxima ventana: En ${nextOptimal.daysAhead} días`;
+      if (nextOptimal.daysAhead === 0) whenHeadline = '📅 Próxima ventana: Hoy';
+      else if (nextOptimal.daysAhead === 1) whenHeadline = '📅 Próxima ventana: Mañana';
+
+      const { year, month, day } = parseYmd(nextOptimal.dateStr);
+      const dt = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+      const fmt = dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const dateStr = fmt.charAt(0).toUpperCase() + fmt.slice(1);
+      const evIcon = nextOptimal.isRise ? '🌇 Salida' : '🌅 Puesta';
+      const sunName = nextOptimal.isRise ? 'atardecer' : 'amanecer';
+
+      bannerRowsHtml = `
+        <div class="moon-verdict-title">${whenHeadline}</div>
+        <div class="moon-verdict-row">📆 ${dateStr} &nbsp;·&nbsp; ${nextOptimal.phaseEmoji} ${nextOptimal.illumination}%</div>
+        <div class="moon-verdict-sub">${evIcon} ${nextOptimal.moonTimeStr} (${fmtSignedOffsetWeb(nextOptimal.diffMins)} vs ${sunName})</div>`;
+    } else {
+      bannerRowsHtml = `
+        <div class="moon-verdict-title">📅 Sin ventana en los próximos 30 días</div>
+        <div class="moon-verdict-sub">Puedes ampliar el margen en ⚙️ Ajustes.</div>`;
+    }
+  }
+
+  const renderTrack = (ev, isPrimary) => {
+    const title = ev.isRise
+      ? `🌇 Salida ${ev.moonTimeStr} · Atard. ${ev.sunTimeStr}`
+      : `🌅 Puesta ${ev.moonTimeStr} · Aman. ${ev.sunTimeStr}`;
+    let stTxt = 'Sin cruce hoy', stCls = '';
+    if (ev.isAvailable) {
+      if (ev.isInside) { stTxt = `${fmtSignedOffsetWeb(ev.diffMins)} · ✅ Dentro`; stCls = 'good'; }
+      else if (ev.distanceOutsideMins <= 90) { stTxt = `${fmtSignedOffsetWeb(ev.diffMins)} · a ${fmtDurationWeb(ev.distanceOutsideMins)}`; stCls = 'close'; }
+      else { stTxt = `${fmtSignedOffsetWeb(ev.diffMins)} · a ${fmtDurationWeb(ev.distanceOutsideMins)}`; }
+    }
+    return `
+      <div class="moon-track-block">
+        <div class="moon-track-head">
+          <span class="moon-track-name ${isPrimary ? 'primary' : ''}">${title}</span>
+          <span class="moon-track-status ${stCls}">${stTxt}</span>
+        </div>
+        ${ev.isAvailable ? buildPhotoGaugeSvgWeb(ev, isDark) : ''}
+      </div>`;
+  };
+
+  const bestIsRise = (riseEval.isAvailable && !setEval.isAvailable) ||
+    (riseEval.isAvailable && setEval.isAvailable && riseEval.distanceOutsideMins <= setEval.distanceOutsideMins);
+  const tracksHtml = bestIsRise
+    ? renderTrack(riseEval, true) + renderTrack(setEval, false)
+    : renderTrack(setEval, true) + renderTrack(riseEval, false);
+
+  const marginLbl = `Margen: 🌅-${fmtHoursCompactWeb(windowCfg.sunriseBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunriseAfterMins)} · 🌇-${fmtHoursCompactWeb(windowCfg.sunsetBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunsetAfterMins)}`;
+
+  container.innerHTML = `
+    <div class="moon-box">
+      <div class="moon-arc-header">
+        <div class="moon-section-title" style="margin-bottom:0;">📈 Arco de elevación lunar (posición actual)</div>
+        <div class="moon-disc-mini">${buildMoonDiscSvg(illumNow, phaseAngleNow, currentLat < 0, isDark)}</div>
+      </div>
+      ${buildMoonArcSvg(arcData, phaseAngleNow, currentLat < 0, isDark)}
+    </div>
+
+    <div class="moon-box">
+      <div class="moon-photo-header">
+        <span class="moon-section-title" style="margin-bottom:0;">📷 Ventana Foto Luna</span>
+        <span class="moon-photo-margin-lbl">${marginLbl}</span>
+      </div>
+      <div class="moon-verdict-banner ${bannerClass}">
+        ${bannerRowsHtml}
+      </div>
+      ${tracksHtml}
+    </div>`;
+}
+
 
 
