@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity() {
     private var permissionFlowDone = false
     private var pendingForceRefresh = false
     private var wasBgLocationGranted = false
+    private var waitingForBgPermissionResult = false
+    private var activeDisclosureDialog: AlertDialog? = null
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val autoRefreshRunnable = object : Runnable {
         override fun run() {
@@ -106,11 +108,25 @@ class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
+        if (hasForegroundLocationPermission() &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            !hasBackgroundLocationPermission() &&
+            !getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                .getBoolean("asked_background_location", false)
+        ) {
+            // Mostrar primero el paso de ubicación en segundo plano antes de cargar datos
+            checkAndRequestBackgroundLocationPermission(loadDataOnFinish = true)
+        } else {
+            finishPermissionFlowAndLoad()
+        }
+    }
+
+    private fun finishPermissionFlowAndLoad() {
         permissionFlowDone = true
         val force = pendingForceRefresh
         pendingForceRefresh = false
+        LocationUpdateReceiver.syncLocationUpdates(this)
         checkCacheAndLoadData(forceRefresh = force)
-        checkAndRequestBackgroundLocationPermission()
     }
 
     private fun hasForegroundLocationPermission(): Boolean {
@@ -125,34 +141,136 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkAndRequestBackgroundLocationPermission() {
+    private fun startLocationPermissionFlow() {
+        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        if (hasForegroundLocationPermission()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                !hasBackgroundLocationPermission() &&
+                !prefs.getBoolean("asked_background_location", false)
+            ) {
+                checkAndRequestBackgroundLocationPermission(loadDataOnFinish = true)
+            } else {
+                finishPermissionFlowAndLoad()
+            }
+            return
+        }
+
+        val disclosureResponded = prefs.getBoolean("location_disclosure_responded", false)
+        if (!disclosureResponded) {
+            showLocationProminentDisclosure(
+                onAccepted = {
+                    prefs.edit().putBoolean("location_disclosure_responded", true).apply()
+                    requestPermissionLauncher.launch(
+                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    )
+                },
+                onRejected = {
+                    prefs.edit()
+                        .putBoolean("location_disclosure_responded", true)
+                        .putBoolean("asked_background_location", true)
+                        .putBoolean("manual_location", true)
+                        .apply()
+                    finishPermissionFlowAndLoad()
+                }
+            )
+        } else {
+            finishPermissionFlowAndLoad()
+        }
+    }
+
+    private fun showLocationProminentDisclosure(
+        onAccepted: () -> Unit,
+        onRejected: () -> Unit
+    ) {
+        activeDisclosureDialog?.dismiss()
+        activeDisclosureDialog = AlertDialog.Builder(this)
+            .setTitle("Uso de tu ubicación")
+            .setMessage(
+                "Minimal Weather Widget recopila datos de ubicación aproximada para mostrar la previsión meteorológica local y actualizar automáticamente el widget de la pantalla de inicio y los avisos meteorológicos y sísmicos, incluso cuando la aplicación está cerrada o no está en uso.\n\n" +
+                    "Si aceptas, a continuación el sistema te pedirá permiso para acceder a tu ubicación. Si rechazas, podrás elegir cualquier localidad manualmente."
+            )
+            .setPositiveButton("Aceptar") { dialog, _ ->
+                dialog.dismiss()
+                activeDisclosureDialog = null
+                onAccepted()
+            }
+            .setNegativeButton("Rechazar") { dialog, _ ->
+                dialog.dismiss()
+                activeDisclosureDialog = null
+                onRejected()
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun checkAndRequestBackgroundLocationPermission(loadDataOnFinish: Boolean = false) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             if (hasForegroundLocationPermission() && !hasBackgroundLocationPermission()) {
                 val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                 val askedBg = prefs.getBoolean("asked_background_location", false)
                 if (!askedBg) {
-                    AlertDialog.Builder(this)
+                    activeDisclosureDialog?.dismiss()
+                    activeDisclosureDialog = AlertDialog.Builder(this)
                         .setTitle("Ubicación en segundo plano")
                         .setMessage(
-                            "Minimal Weather Widget recopila datos de ubicación para actualizar automáticamente el widget de la pantalla de inicio y los avisos meteorológicos y sísmicos de tu localidad, incluso cuando la aplicación está cerrada o no está en uso.\n\n" +
-                                "En la siguiente pantalla, selecciona «Permitir todo el tiempo» para activar esta función."
+                            "Minimal Weather Widget recopila datos de ubicación aproximada para actualizar automáticamente el widget de la pantalla de inicio y los avisos meteorológicos y sísmicos cuando cambies de localidad, incluso cuando la aplicación está cerrada o no está en uso.\n\n" +
+                                "Si aceptas, selecciona «Permitir todo el tiempo» en la siguiente pantalla."
                         )
-                        .setPositiveButton("Continuar") { _, _ ->
+                        .setPositiveButton("Aceptar") { dialog, _ ->
+                            dialog.dismiss()
+                            activeDisclosureDialog = null
                             prefs.edit().putBoolean("asked_background_location", true).apply()
+                            waitingForBgPermissionResult = loadDataOnFinish
                             requestPermissions(
                                 arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION),
                                 REQ_CODE_BG_LOCATION
                             )
                         }
-                        .setNegativeButton("Ahora no") { dialog, _ ->
-                            prefs.edit().putBoolean("asked_background_location", true).apply()
+                        .setNegativeButton("Rechazar") { dialog, _ ->
                             dialog.dismiss()
+                            activeDisclosureDialog = null
+                            prefs.edit().putBoolean("asked_background_location", true).apply()
+                            if (loadDataOnFinish) {
+                                finishPermissionFlowAndLoad()
+                            }
                         }
                         .setCancelable(false)
                         .show()
+                    return
                 }
             }
         }
+        if (loadDataOnFinish) {
+            finishPermissionFlowAndLoad()
+        }
+    }
+
+    private fun requestGpsModeWithDisclosure(onReadyWithoutPrompt: () -> Unit) {
+        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        if (hasForegroundLocationPermission()) {
+            onReadyWithoutPrompt()
+            return
+        }
+        showLocationProminentDisclosure(
+            onAccepted = {
+                prefs.edit()
+                    .putBoolean("location_disclosure_responded", true)
+                    .putBoolean("asked_background_location", false)
+                    .putBoolean("manual_location", false)
+                    .putLong("last_fetch_time", 0L)
+                    .putLong("last_hourly_fetch_time", 0L)
+                    .remove("cached_hourly_json")
+                    .remove("cached_hourly_date")
+                    .commit()
+                pendingForceRefresh = true
+                requestPermissionLauncher.launch(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
+                )
+            },
+            onRejected = {
+                // El usuario rechazó la ubicación; se mantiene la localidad actual sin pedir permiso del sistema
+            }
+        )
     }
 
     private val requestNotificationPermissionLauncher = registerForActivityResult(
@@ -483,11 +601,7 @@ class MainActivity : ComponentActivity() {
 
         setContentView(rootLayout)
 
-        requestPermissionLauncher.launch(
-            arrayOf(
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            )
-        )
+        startLocationPermissionFlow()
     }
 
     // La app ya estaba abierta y el usuario pulsa el widget o una notificación
@@ -534,10 +648,15 @@ class MainActivity : ComponentActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_CODE_BG_LOCATION) {
+            val shouldFinishFlow = waitingForBgPermissionResult
+            waitingForBgPermissionResult = false
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 wasBgLocationGranted = true
                 LocationUpdateReceiver.syncLocationUpdates(this, forceReRegister = true)
                 WeatherWidgetProvider.requestRefresh(this)
+            }
+            if (shouldFinishFlow || !permissionFlowDone) {
+                finishPermissionFlowAndLoad()
             }
         }
     }
@@ -561,6 +680,12 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         refreshHandler.removeCallbacks(autoRefreshRunnable)
+    }
+
+    override fun onDestroy() {
+        activeDisclosureDialog?.dismiss()
+        activeDisclosureDialog = null
+        super.onDestroy()
     }
 
     private fun isTownFavorite(townName: String): Boolean {
@@ -683,9 +808,11 @@ class MainActivity : ComponentActivity() {
         }
 
         addChip("📍 GPS", !isManual) {
-            prefs.edit().putBoolean("manual_location", false).apply()
-            LocationUpdateReceiver.syncLocationUpdates(this)
-            checkCacheAndLoadData(forceRefresh = true)
+            requestGpsModeWithDisclosure {
+                prefs.edit().putBoolean("manual_location", false).apply()
+                LocationUpdateReceiver.syncLocationUpdates(this)
+                checkCacheAndLoadData(forceRefresh = true)
+            }
         }
 
         for (fav in favs) {
@@ -834,16 +961,18 @@ class MainActivity : ComponentActivity() {
                 val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
                 when (which) {
                     0 -> {
-                        prefs.edit()
-                            .putBoolean("manual_location", false)
-                            .putLong("last_fetch_time", 0L)
-                            .putLong("last_hourly_fetch_time", 0L)
-                            .remove("cached_hourly_json")
-                            .remove("cached_hourly_date")
-                            .commit()
-                        LocationUpdateReceiver.syncLocationUpdates(this@MainActivity, forceReRegister = true)
-                        WeatherWidgetProvider.requestRefresh(this@MainActivity)
-                        checkCacheAndLoadData(forceRefresh = true)
+                        requestGpsModeWithDisclosure {
+                            prefs.edit()
+                                .putBoolean("manual_location", false)
+                                .putLong("last_fetch_time", 0L)
+                                .putLong("last_hourly_fetch_time", 0L)
+                                .remove("cached_hourly_json")
+                                .remove("cached_hourly_date")
+                                .commit()
+                            LocationUpdateReceiver.syncLocationUpdates(this@MainActivity, forceReRegister = true)
+                            WeatherWidgetProvider.requestRefresh(this@MainActivity)
+                            checkCacheAndLoadData(forceRefresh = true)
+                        }
                     }
                     1 -> {
                         showSearchMunicipioAutocompleteDialog()
