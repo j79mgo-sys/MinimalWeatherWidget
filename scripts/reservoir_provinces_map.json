@@ -1,0 +1,2627 @@
+{
+    "albarellos|mino sil":  {
+                                "mitecoName":  "Albarellos",
+                                "basin":  "Miño - Sil",
+                                "displayName":  "Albarellos",
+                                "province":  "Ourense",
+                                "community":  "Galicia"
+                            },
+    "bao|mino sil":  {
+                         "mitecoName":  "Bao",
+                         "basin":  "Miño - Sil",
+                         "displayName":  "Bao",
+                         "province":  "Ourense",
+                         "community":  "Galicia"
+                     },
+    "barcena|mino sil":  {
+                             "mitecoName":  "Bárcena",
+                             "basin":  "Miño - Sil",
+                             "displayName":  "Bárcena",
+                             "province":  "León",
+                             "community":  "Castilla y León"
+                         },
+    "belesar|mino sil":  {
+                             "mitecoName":  "Belesar",
+                             "basin":  "Miño - Sil",
+                             "displayName":  "Belesar",
+                             "province":  "Lugo",
+                             "community":  "Galicia"
+                         },
+    "campanana la|mino sil":  {
+                                  "mitecoName":  "Campañana, La",
+                                  "basin":  "Miño - Sil",
+                                  "displayName":  "La Campañana",
+                                  "province":  "León",
+                                  "community":  "Castilla y León"
+                              },
+    "castrelo|mino sil":  {
+                              "mitecoName":  "Castrelo",
+                              "basin":  "Miño - Sil",
+                              "displayName":  "Castrelo",
+                              "province":  "Ourense",
+                              "community":  "Galicia"
+                          },
+    "cenza|mino sil":  {
+                           "mitecoName":  "Cenza",
+                           "basin":  "Miño - Sil",
+                           "displayName":  "Cenza",
+                           "province":  "Ourense",
+                           "community":  "Galicia"
+                       },
+    "chandrexa|mino sil":  {
+                               "mitecoName":  "Chandrexa",
+                               "basin":  "Miño - Sil",
+                               "displayName":  "Chandreja",
+                               "province":  "Ourense",
+                               "community":  "Galicia"
+                           },
+    "conchas las|mino sil":  {
+                                 "mitecoName":  "Conchas, Las",
+                                 "basin":  "Miño - Sil",
+                                 "displayName":  "Las Conchas",
+                                 "province":  "Ourense",
+                                 "community":  "Galicia"
+                             },
+    "edrada mao|mino sil":  {
+                                "mitecoName":  "Edrada-Mao",
+                                "basin":  "Miño - Sil",
+                                "displayName":  "Edrada",
+                                "province":  "Ourense",
+                                "community":  "Galicia"
+                            },
+    "frieira|mino sil":  {
+                             "mitecoName":  "Frieira",
+                             "basin":  "Miño - Sil",
+                             "displayName":  "Frieira",
+                             "province":  "Pontevedra",
+                             "community":  "Galicia"
+                         },
+    "guistolas|mino sil":  {
+                               "mitecoName":  "Guístolas",
+                               "basin":  "Miño - Sil",
+                               "displayName":  "Güístolas",
+                               "province":  "Ourense",
+                               "community":  "Galicia"
+                           },
+    "matalavilla|mino sil":  {
+                                 "mitecoName":  "Matalavilla",
+                                 "basin":  "Miño - Sil",
+                                 "displayName":  "Matalavilla",
+                                 "province":  "León",
+                                 "community":  "Castilla y León"
+                             },
+    "montefurado|mino sil":  {
+                                 "mitecoName":  "Montefurado",
+                                 "basin":  "Miño - Sil",
+                                 "displayName":  "Montefurado",
+                                 "province":  "Lugo",
+                                 "community":  "Galicia"
+                             },
+    "peares os|mino sil":  {
+                               "mitecoName":  "Peares, Os",
+                               "basin":  "Miño - Sil",
+                               "displayName":  "Los Peares",
+                               "province":  "Lugo",
+                               "community":  "Galicia"
+                           },
+    "penarrubia|mino sil":  {
+                                "mitecoName":  "Peñarrubia",
+                                "basin":  "Miño - Sil",
+                                "displayName":  "Peñarrubia",
+                                "province":  "Ourense",
+                                "community":  "Galicia"
+                            },
+    "pias san agustin|mino sil":  {
+                                      "mitecoName":  "Pías (San Agustín)",
+                                      "basin":  "Miño - Sil",
+                                      "displayName":  "Pías (San Agustín)",
+                                      "province":  "Ourense",
+                                      "community":  "Galicia"
+                                  },
+    "portas las|mino sil":  {
+                                "mitecoName":  "Portas, Las",
+                                "basin":  "Miño - Sil",
+                                "displayName":  "Las Portas",
+                                "province":  "Ourense",
+                                "community":  "Galicia"
+                            },
+    "prada|mino sil":  {
+                           "mitecoName":  "Prada",
+                           "basin":  "Miño - Sil",
+                           "displayName":  "Prada",
+                           "province":  "Ourense",
+                           "community":  "Galicia"
+                       },
+    "rozas las|mino sil":  {
+                               "mitecoName":  "Rozas, Las",
+                               "basin":  "Miño - Sil",
+                               "displayName":  "Las Rozas",
+                               "province":  "León",
+                               "community":  "Castilla y León"
+                           },
+    "salas|mino sil":  {
+                           "mitecoName":  "Salas",
+                           "basin":  "Miño - Sil",
+                           "displayName":  "Salas",
+                           "province":  "Ourense",
+                           "community":  "Galicia"
+                       },
+    "san martino|mino sil":  {
+                                 "mitecoName":  "San Martiño",
+                                 "basin":  "Miño - Sil",
+                                 "displayName":  "San Martín",
+                                 "province":  "Lugo",
+                                 "community":  "Galicia"
+                             },
+    "san pedro|mino sil":  {
+                               "mitecoName":  "San Pedro",
+                               "basin":  "Miño - Sil",
+                               "displayName":  "San Pedro",
+                               "province":  "Ourense",
+                               "community":  "Galicia"
+                           },
+    "san sebastian|mino sil":  {
+                                   "mitecoName":  "San Sebastián",
+                                   "basin":  "Miño - Sil",
+                                   "displayName":  "San Sebastián",
+                                   "province":  "Zamora",
+                                   "community":  "Castilla y León"
+                               },
+    "san estevo|mino sil":  {
+                                "mitecoName":  "San. Estevo",
+                                "basin":  "Miño - Sil",
+                                "displayName":  "San Esteban",
+                                "province":  "Ourense",
+                                "community":  "Galicia"
+                            },
+    "santa eulalia|mino sil":  {
+                                   "mitecoName":  "Santa Eulalia",
+                                   "basin":  "Miño - Sil",
+                                   "displayName":  "Santa Eulalia",
+                                   "province":  "Ourense",
+                                   "community":  "Galicia"
+                               },
+    "sequeiros|mino sil":  {
+                               "mitecoName":  "Sequeiros",
+                               "basin":  "Miño - Sil",
+                               "displayName":  "Sequeiros",
+                               "province":  "Lugo",
+                               "community":  "Galicia"
+                           },
+    "velle|mino sil":  {
+                           "mitecoName":  "Velle",
+                           "basin":  "Miño - Sil",
+                           "displayName":  "Velle",
+                           "province":  "Ourense",
+                           "community":  "Galicia"
+                       },
+    "vilasouto|mino sil":  {
+                               "mitecoName":  "Vilasouto",
+                               "basin":  "Miño - Sil",
+                               "displayName":  "Vilasouto",
+                               "province":  "Lugo",
+                               "community":  "Galicia"
+                           },
+    "agavanzal n s de|duero":  {
+                                   "mitecoName":  "Agavanzal, Nª Sª de",
+                                   "basin":  "Duero",
+                                   "displayName":  "Nª Sª del Agavanzal",
+                                   "province":  "Zamora",
+                                   "community":  "Castilla y León"
+                               },
+    "agueda|duero":  {
+                         "mitecoName":  "Águeda",
+                         "basin":  "Duero",
+                         "displayName":  "Águeda",
+                         "province":  "Salamanca",
+                         "community":  "Castilla y León"
+                     },
+    "aguilar|duero":  {
+                          "mitecoName":  "Aguilar",
+                          "basin":  "Duero",
+                          "displayName":  "Aguilar de Campoo",
+                          "province":  "Palencia",
+                          "community":  "Castilla y León"
+                      },
+    "aldeadavila|duero":  {
+                              "mitecoName":  "Aldeadávila",
+                              "basin":  "Duero",
+                              "displayName":  "Aldeadávila",
+                              "province":  "Salamanca",
+                              "community":  "Castilla y León"
+                          },
+    "almendra|duero":  {
+                           "mitecoName":  "Almendra",
+                           "basin":  "Duero",
+                           "displayName":  "Almendra",
+                           "province":  "Salamanca",
+                           "community":  "Castilla y León"
+                       },
+    "arlanzon|duero":  {
+                           "mitecoName":  "Arlanzón",
+                           "basin":  "Duero",
+                           "displayName":  "Arlanzón",
+                           "province":  "Burgos",
+                           "community":  "Castilla y León"
+                       },
+    "barrios de luna|duero":  {
+                                  "mitecoName":  "Barrios de Luna",
+                                  "basin":  "Duero",
+                                  "displayName":  "Barrios de Luna",
+                                  "province":  "León",
+                                  "community":  "Castilla y León"
+                              },
+    "burgomillodo|duero":  {
+                               "mitecoName":  "Burgomillodo",
+                               "basin":  "Duero",
+                               "displayName":  "Burgomillodo",
+                               "province":  "Segovia",
+                               "community":  "Castilla y León"
+                           },
+    "camporredondo|duero":  {
+                                "mitecoName":  "Camporredondo",
+                                "basin":  "Duero",
+                                "displayName":  "Camporredondo",
+                                "province":  "Palencia",
+                                "community":  "Castilla y León"
+                            },
+    "casares de arbas|duero":  {
+                                   "mitecoName":  "Casares de Arbas",
+                                   "basin":  "Duero",
+                                   "displayName":  "Casares de Arbas",
+                                   "province":  "León",
+                                   "community":  "Castilla y León"
+                               },
+    "castro|duero":  {
+                         "mitecoName":  "Castro",
+                         "basin":  "Duero",
+                         "displayName":  "Castro",
+                         "province":  "Zamora",
+                         "community":  "Castilla y León"
+                     },
+    "castro de las cogotas|duero":  {
+                                        "mitecoName":  "Castro de las Cogotas",
+                                        "basin":  "Duero",
+                                        "displayName":  "Castro de las Cogotas",
+                                        "province":  "Ávila",
+                                        "community":  "Castilla y León"
+                                    },
+    "cernadilla|duero":  {
+                             "mitecoName":  "Cernadilla",
+                             "basin":  "Duero",
+                             "displayName":  "Cernadilla",
+                             "province":  "Zamora",
+                             "community":  "Castilla y León"
+                         },
+    "cervera|duero":  {
+                          "mitecoName":  "Cervera",
+                          "basin":  "Duero",
+                          "displayName":  "Cervera",
+                          "province":  "Palencia",
+                          "community":  "Castilla y León"
+                      },
+    "compuerto|duero":  {
+                            "mitecoName":  "Compuerto",
+                            "basin":  "Duero",
+                            "displayName":  "Compuerto",
+                            "province":  "Palencia",
+                            "community":  "Castilla y León"
+                        },
+    "cuerda del pozo|duero":  {
+                                  "mitecoName":  "Cuerda del Pozo",
+                                  "basin":  "Duero",
+                                  "displayName":  "Cuerda del Pozo",
+                                  "province":  "Soria",
+                                  "community":  "Castilla y León"
+                              },
+    "iruena|duero":  {
+                         "mitecoName":  "Irueña",
+                         "basin":  "Duero",
+                         "displayName":  "Irueña",
+                         "province":  "Salamanca",
+                         "community":  "Castilla y León"
+                     },
+    "linares del arroyo|duero":  {
+                                     "mitecoName":  "Linares del Arroyo",
+                                     "basin":  "Duero",
+                                     "displayName":  "Linares del Arroyo",
+                                     "province":  "Segovia",
+                                     "community":  "Castilla y León"
+                                 },
+    "ponton alto el|duero":  {
+                                 "mitecoName":  "Pontón Alto, El",
+                                 "basin":  "Duero",
+                                 "displayName":  "Pontón Alto",
+                                 "province":  "Segovia",
+                                 "community":  "Castilla y León"
+                             },
+    "porma juan benet|duero":  {
+                                   "mitecoName":  "Porma-(Juan Benet)",
+                                   "basin":  "Duero",
+                                   "displayName":  "Porma (Juan Benet)",
+                                   "province":  "León",
+                                   "community":  "Castilla y León"
+                               },
+    "puente porto|duero":  {
+                               "mitecoName":  "Puente Porto",
+                               "basin":  "Duero",
+                               "displayName":  "Puente Porto",
+                               "province":  "Zamora",
+                               "community":  "Castilla y León"
+                           },
+    "rabanos|duero":  {
+                          "mitecoName":  "Rábanos",
+                          "basin":  "Duero",
+                          "displayName":  "Los Rábanos",
+                          "province":  "Soria",
+                          "community":  "Castilla y León"
+                      },
+    "requejada|duero":  {
+                            "mitecoName":  "Requejada",
+                            "basin":  "Duero",
+                            "displayName":  "Requejada",
+                            "province":  "Palencia",
+                            "community":  "Castilla y León"
+                        },
+    "riano|duero":  {
+                        "mitecoName":  "Riaño",
+                        "basin":  "Duero",
+                        "displayName":  "Riaño",
+                        "province":  "León",
+                        "community":  "Castilla y León"
+                    },
+    "ricobayo|duero":  {
+                           "mitecoName":  "Ricobayo",
+                           "basin":  "Duero",
+                           "displayName":  "Ricobayo",
+                           "province":  "Zamora",
+                           "community":  "Castilla y León"
+                       },
+    "san jose|duero":  {
+                           "mitecoName":  "San José",
+                           "basin":  "Duero",
+                           "displayName":  "San José",
+                           "province":  "Valladolid",
+                           "community":  "Castilla y León"
+                       },
+    "santa teresa|duero":  {
+                               "mitecoName":  "Santa Teresa",
+                               "basin":  "Duero",
+                               "displayName":  "Santa Teresa",
+                               "province":  "Salamanca",
+                               "community":  "Castilla y León"
+                           },
+    "saucelle|duero":  {
+                           "mitecoName":  "Saucelle",
+                           "basin":  "Duero",
+                           "displayName":  "Saucelle",
+                           "province":  "Salamanca",
+                           "community":  "Castilla y León"
+                       },
+    "serones|duero":  {
+                          "mitecoName":  "Serones",
+                          "basin":  "Duero",
+                          "displayName":  "Serones",
+                          "province":  "Ávila",
+                          "community":  "Castilla y León"
+                      },
+    "uzquiza|duero":  {
+                          "mitecoName":  "Úzquiza",
+                          "basin":  "Duero",
+                          "displayName":  "Uzquiza",
+                          "province":  "Burgos",
+                          "community":  "Castilla y León"
+                      },
+    "valparaiso|duero":  {
+                             "mitecoName":  "Valparaíso",
+                             "basin":  "Duero",
+                             "displayName":  "Valparaiso",
+                             "province":  "Zamora",
+                             "community":  "Castilla y León"
+                         },
+    "vencias las|duero":  {
+                              "mitecoName":  "Vencías, Las",
+                              "basin":  "Duero",
+                              "displayName":  "Las Vencias",
+                              "province":  "Segovia",
+                              "community":  "Castilla y León"
+                          },
+    "villagonzalo|duero":  {
+                               "mitecoName":  "Villagonzalo",
+                               "basin":  "Duero",
+                               "displayName":  "Villagonzalo",
+                               "province":  "Salamanca",
+                               "community":  "Castilla y León"
+                           },
+    "villalcampo|duero":  {
+                              "mitecoName":  "Villalcampo",
+                              "basin":  "Duero",
+                              "displayName":  "Villalcampo",
+                              "province":  "Zamora",
+                              "community":  "Castilla y León"
+                          },
+    "villameca|duero":  {
+                            "mitecoName":  "Villameca",
+                            "basin":  "Duero",
+                            "displayName":  "Villameca",
+                            "province":  "León",
+                            "community":  "Castilla y León"
+                        },
+    "acena|tajo":  {
+                       "mitecoName":  "Aceña",
+                       "basin":  "Tajo",
+                       "displayName":  "La Aceña",
+                       "province":  "Ávila",
+                       "community":  "Castilla y León"
+                   },
+    "alcantara|tajo":  {
+                           "mitecoName":  "Alcántara",
+                           "basin":  "Tajo",
+                           "displayName":  "Alcántara",
+                           "province":  "Cáceres",
+                           "community":  "Extremadura"
+                       },
+    "alcorlo|tajo":  {
+                         "mitecoName":  "Alcorlo",
+                         "basin":  "Tajo",
+                         "displayName":  "Alcorlo",
+                         "province":  "Guadalajara",
+                         "community":  "Castilla-La Mancha"
+                     },
+    "almoguera|tajo":  {
+                           "mitecoName":  "Almoguera",
+                           "basin":  "Tajo",
+                           "displayName":  "Almoguera",
+                           "province":  "Guadalajara",
+                           "community":  "Castilla-La Mancha"
+                       },
+    "atance el|tajo":  {
+                           "mitecoName":  "Atance, El",
+                           "basin":  "Tajo",
+                           "displayName":  "El Atance",
+                           "province":  "Guadalajara",
+                           "community":  "Castilla-La Mancha"
+                       },
+    "atazar el|tajo":  {
+                           "mitecoName":  "Atazar, El",
+                           "basin":  "Tajo",
+                           "displayName":  "El Atazar",
+                           "province":  "Madrid",
+                           "community":  "Comunidad de Madrid"
+                       },
+    "azutan|tajo":  {
+                        "mitecoName":  "Azután",
+                        "basin":  "Tajo",
+                        "displayName":  "Azután",
+                        "province":  "Toledo",
+                        "community":  "Castilla-La Mancha"
+                    },
+    "banos|tajo":  {
+                       "mitecoName":  "Baños",
+                       "basin":  "Tajo",
+                       "displayName":  "Baños",
+                       "province":  "Cáceres",
+                       "community":  "Extremadura"
+                   },
+    "belena|tajo":  {
+                        "mitecoName":  "Beleña",
+                        "basin":  "Tajo",
+                        "displayName":  "Beleña",
+                        "province":  "Guadalajara",
+                        "community":  "Castilla-La Mancha"
+                    },
+    "bolarque|tajo":  {
+                          "mitecoName":  "Bolarque",
+                          "basin":  "Tajo",
+                          "displayName":  "Bolarque",
+                          "province":  "Guadalajara",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "borbollon|tajo":  {
+                           "mitecoName":  "Borbollon",
+                           "basin":  "Tajo",
+                           "displayName":  "Borbollón",
+                           "province":  "Cáceres",
+                           "community":  "Extremadura"
+                       },
+    "buendia|tajo":  {
+                         "mitecoName":  "Buendía",
+                         "basin":  "Tajo",
+                         "displayName":  "Buendía",
+                         "province":  "Guadalajara",
+                         "community":  "Castilla-La Mancha"
+                     },
+    "burguillo puente nuevo|tajo":  {
+                                        "mitecoName":  "Burguillo - Puente Nuevo",
+                                        "basin":  "Tajo",
+                                        "displayName":  "El Burguillo",
+                                        "province":  "Ávila",
+                                        "community":  "Castilla y León"
+                                    },
+    "caceres guadiloba|tajo":  {
+                                   "mitecoName":  "Cáceres - Guadiloba",
+                                   "basin":  "Tajo",
+                                   "displayName":  "Cáceres - Guadiloba",
+                                   "province":  "Cáceres",
+                                   "community":  "Extremadura"
+                               },
+    "castrejon|tajo":  {
+                           "mitecoName":  "Castrejón",
+                           "basin":  "Tajo",
+                           "displayName":  "Castrejón",
+                           "province":  "Toledo",
+                           "community":  "Castilla-La Mancha"
+                       },
+    "castro el|tajo":  {
+                           "mitecoName":  "Castro, El",
+                           "basin":  "Tajo",
+                           "displayName":  "El Castro",
+                           "province":  "Toledo",
+                           "community":  "Castilla-La Mancha"
+                       },
+    "cazalegas|tajo":  {
+                           "mitecoName":  "Cazalegas",
+                           "basin":  "Tajo",
+                           "displayName":  "Cazalegas",
+                           "province":  "Toledo",
+                           "community":  "Castilla-La Mancha"
+                       },
+    "cedillo|tajo":  {
+                         "mitecoName":  "Cedillo",
+                         "basin":  "Tajo",
+                         "displayName":  "Cedillo",
+                         "province":  "Cáceres",
+                         "community":  "Extremadura"
+                     },
+    "entrepenas|tajo":  {
+                            "mitecoName":  "Entrepeñas",
+                            "basin":  "Tajo",
+                            "displayName":  "Entrepeñas",
+                            "province":  "Guadalajara",
+                            "community":  "Castilla-La Mancha"
+                        },
+    "finisterre|tajo":  {
+                            "mitecoName":  "Finisterre",
+                            "basin":  "Tajo",
+                            "displayName":  "Finisterre",
+                            "province":  "Toledo",
+                            "community":  "Castilla-La Mancha"
+                        },
+    "gabriel y galan|tajo":  {
+                                 "mitecoName":  "Gabriel y Galán",
+                                 "basin":  "Tajo",
+                                 "displayName":  "Gabriel y Galán",
+                                 "province":  "Cáceres",
+                                 "community":  "Extremadura"
+                             },
+    "guajaraz|tajo":  {
+                          "mitecoName":  "Guajaraz",
+                          "basin":  "Tajo",
+                          "displayName":  "Guajaraz",
+                          "province":  "Toledo",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "guijo de granadilla|tajo":  {
+                                     "mitecoName":  "Guijo de Granadilla",
+                                     "basin":  "Tajo",
+                                     "displayName":  "Guijo de Granadilla",
+                                     "province":  "Cáceres",
+                                     "community":  "Extremadura"
+                                 },
+    "jarosa la|tajo":  {
+                           "mitecoName":  "Jarosa, La",
+                           "basin":  "Tajo",
+                           "displayName":  "La Jarosa",
+                           "province":  "Madrid",
+                           "community":  "Comunidad de Madrid"
+                       },
+    "jerte plasencia|tajo":  {
+                                 "mitecoName":  "Jerte - Plasencia",
+                                 "basin":  "Tajo",
+                                 "displayName":  "Jerte - Plasencia",
+                                 "province":  "Cáceres",
+                                 "community":  "Extremadura"
+                             },
+    "molino de chincha|tajo":  {
+                                   "mitecoName":  "Molino de Chincha",
+                                   "basin":  "Tajo",
+                                   "displayName":  "Molino de Chincha",
+                                   "province":  "Cuenca",
+                                   "community":  "Castilla-La Mancha"
+                               },
+    "navacerrada|tajo":  {
+                             "mitecoName":  "Navacerrada",
+                             "basin":  "Tajo",
+                             "displayName":  "Navacerrada",
+                             "province":  "Madrid",
+                             "community":  "Comunidad de Madrid"
+                         },
+    "navalcan|tajo":  {
+                          "mitecoName":  "Navalcán",
+                          "basin":  "Tajo",
+                          "displayName":  "Navalcan",
+                          "province":  "Toledo",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "navamuno|tajo":  {
+                          "mitecoName":  "Navamuño",
+                          "basin":  "Tajo",
+                          "displayName":  "Navamuño",
+                          "province":  "Salamanca",
+                          "community":  "Castilla y León"
+                      },
+    "palmaces|tajo":  {
+                          "mitecoName":  "Pálmaces",
+                          "basin":  "Tajo",
+                          "displayName":  "Pálmaces",
+                          "province":  "Guadalajara",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "pardo el|tajo":  {
+                          "mitecoName":  "Pardo, El",
+                          "basin":  "Tajo",
+                          "displayName":  "El Pardo",
+                          "province":  "Madrid",
+                          "community":  "Comunidad de Madrid"
+                      },
+    "picadas|tajo":  {
+                         "mitecoName":  "Picadas",
+                         "basin":  "Tajo",
+                         "displayName":  "Picadas",
+                         "province":  "Madrid",
+                         "community":  "Comunidad de Madrid"
+                     },
+    "pinilla|tajo":  {
+                         "mitecoName":  "Pinilla",
+                         "basin":  "Tajo",
+                         "displayName":  "Pinilla",
+                         "province":  "Madrid",
+                         "community":  "Comunidad de Madrid"
+                     },
+    "portaje|tajo":  {
+                         "mitecoName":  "Portaje",
+                         "basin":  "Tajo",
+                         "displayName":  "Portaje",
+                         "province":  "Cáceres",
+                         "community":  "Extremadura"
+                     },
+    "portina la|tajo":  {
+                            "mitecoName":  "Portiña, La",
+                            "basin":  "Tajo",
+                            "displayName":  "La Portiña",
+                            "province":  "Toledo",
+                            "community":  "Castilla-La Mancha"
+                        },
+    "puentes viejas|tajo":  {
+                                "mitecoName":  "Puentes Viejas",
+                                "basin":  "Tajo",
+                                "displayName":  "Puentes Viejas",
+                                "province":  "Madrid",
+                                "community":  "Comunidad de Madrid"
+                            },
+    "riosequillo|tajo":  {
+                             "mitecoName":  "Riosequillo",
+                             "basin":  "Tajo",
+                             "displayName":  "Riosequillo",
+                             "province":  "Madrid",
+                             "community":  "Comunidad de Madrid"
+                         },
+    "rivera de gata|tajo":  {
+                                "mitecoName":  "Rivera de Gata",
+                                "basin":  "Tajo",
+                                "displayName":  "Rivera de Gata",
+                                "province":  "Cáceres",
+                                "community":  "Extremadura"
+                            },
+    "rosarito|tajo":  {
+                          "mitecoName":  "Rosarito",
+                          "basin":  "Tajo",
+                          "displayName":  "Rosarito",
+                          "province":  "Toledo",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "salor|tajo":  {
+                       "mitecoName":  "Salor",
+                       "basin":  "Tajo",
+                       "displayName":  "Salor",
+                       "province":  "Cáceres",
+                       "community":  "Extremadura"
+                   },
+    "san juan|tajo":  {
+                          "mitecoName":  "San Juan",
+                          "basin":  "Tajo",
+                          "displayName":  "San Juan",
+                          "province":  "Madrid",
+                          "community":  "Comunidad de Madrid"
+                      },
+    "santillana|tajo":  {
+                            "mitecoName":  "Santillana",
+                            "basin":  "Tajo",
+                            "displayName":  "Santillana",
+                            "province":  "Madrid",
+                            "community":  "Comunidad de Madrid"
+                        },
+    "tajera la|tajo":  {
+                           "mitecoName":  "Tajera, La",
+                           "basin":  "Tajo",
+                           "displayName":  "La Tajera",
+                           "province":  "Guadalajara",
+                           "community":  "Castilla-La Mancha"
+                       },
+    "torcon|tajo":  {
+                        "mitecoName":  "Torcón",
+                        "basin":  "Tajo",
+                        "displayName":  "El Torcón",
+                        "province":  "Toledo",
+                        "community":  "Castilla-La Mancha"
+                    },
+    "torrejon tajo tietar|tajo":  {
+                                      "mitecoName":  "Torrejón (Tajo - Tietar)",
+                                      "basin":  "Tajo",
+                                      "displayName":  "Torrejón (Tajo - Tiétar)",
+                                      "province":  "Cáceres",
+                                      "community":  "Extremadura"
+                                  },
+    "vado el|tajo":  {
+                         "mitecoName":  "Vado, El",
+                         "basin":  "Tajo",
+                         "displayName":  "El Vado",
+                         "province":  "Guadalajara",
+                         "community":  "Castilla-La Mancha"
+                     },
+    "valdecanas|tajo":  {
+                            "mitecoName":  "Valdecañas",
+                            "basin":  "Tajo",
+                            "displayName":  "Valdecañas",
+                            "province":  "Cáceres",
+                            "community":  "Extremadura"
+                        },
+    "valdeobispo|tajo":  {
+                             "mitecoName":  "Valdeobispo",
+                             "basin":  "Tajo",
+                             "displayName":  "Valdeobispo",
+                             "province":  "Cáceres",
+                             "community":  "Extremadura"
+                         },
+    "valmayor|tajo":  {
+                          "mitecoName":  "Valmayor",
+                          "basin":  "Tajo",
+                          "displayName":  "Valmayor",
+                          "province":  "Madrid",
+                          "community":  "Comunidad de Madrid"
+                      },
+    "vellon el pedrezuela|tajo":  {
+                                      "mitecoName":  "Vellón,El-(Pedrezuela)",
+                                      "basin":  "Tajo",
+                                      "displayName":  "Pedrezuela",
+                                      "province":  "Madrid",
+                                      "community":  "Comunidad de Madrid"
+                                  },
+    "villar el|tajo":  {
+                           "mitecoName":  "Villar, El",
+                           "basin":  "Tajo",
+                           "displayName":  "El Villar",
+                           "province":  "Madrid",
+                           "community":  "Comunidad de Madrid"
+                       },
+    "aguijon el|guadiana":  {
+                                "mitecoName":  "Aguijón, El",
+                                "basin":  "Guadiana",
+                                "displayName":  "El Aguijón",
+                                "province":  "Badajoz",
+                                "community":  "Extremadura"
+                            },
+    "alange|guadiana":  {
+                            "mitecoName":  "Alange",
+                            "basin":  "Guadiana",
+                            "displayName":  "Alange",
+                            "province":  "Badajoz",
+                            "community":  "Extremadura"
+                        },
+    "alcollarin|guadiana":  {
+                                "mitecoName":  "Alcollarín",
+                                "basin":  "Guadiana",
+                                "displayName":  "Alcollarin",
+                                "province":  "Cáceres",
+                                "community":  "Extremadura"
+                            },
+    "andevalo|guadiana":  {
+                              "mitecoName":  "Andévalo",
+                              "basin":  "Guadiana",
+                              "displayName":  "Andévalo",
+                              "province":  "Huelva",
+                              "community":  "Andalucía"
+                          },
+    "boqueron|guadiana":  {
+                              "mitecoName":  "Boquerón",
+                              "basin":  "Guadiana",
+                              "displayName":  "Boquerón",
+                              "province":  "Badajoz",
+                              "community":  "Extremadura"
+                          },
+    "brovales|guadiana":  {
+                              "mitecoName":  "Brovales",
+                              "basin":  "Guadiana",
+                              "displayName":  "Brovales",
+                              "province":  "Badajoz",
+                              "community":  "Extremadura"
+                          },
+    "burdalo|guadiana":  {
+                             "mitecoName":  "Búrdalo",
+                             "basin":  "Guadiana",
+                             "displayName":  "Burdalo",
+                             "province":  "Cáceres",
+                             "community":  "Extremadura"
+                         },
+    "canchales|guadiana":  {
+                               "mitecoName":  "Canchales",
+                               "basin":  "Guadiana",
+                               "displayName":  "Los Canchales",
+                               "province":  "Badajoz",
+                               "community":  "Extremadura"
+                           },
+    "cancho del fresno|guadiana":  {
+                                       "mitecoName":  "Cancho del Fresno",
+                                       "basin":  "Guadiana",
+                                       "displayName":  "Cancho del Fresno",
+                                       "province":  "Cáceres",
+                                       "community":  "Extremadura"
+                                   },
+    "chanza|guadiana":  {
+                            "mitecoName":  "Chanza",
+                            "basin":  "Guadiana",
+                            "displayName":  "Chanza",
+                            "province":  "Huelva",
+                            "community":  "Andalucía"
+                        },
+    "cijara|guadiana":  {
+                            "mitecoName":  "Cijara",
+                            "basin":  "Guadiana",
+                            "displayName":  "Cíjara",
+                            "province":  "Badajoz",
+                            "community":  "Extremadura"
+                        },
+    "cornalbo|guadiana":  {
+                              "mitecoName":  "Cornalbo",
+                              "basin":  "Guadiana",
+                              "displayName":  "Cornalvo",
+                              "province":  "Badajoz",
+                              "community":  "Extremadura"
+                          },
+    "cubilar|guadiana":  {
+                             "mitecoName":  "Cubilar",
+                             "basin":  "Guadiana",
+                             "displayName":  "Cubilar",
+                             "province":  "Cáceres",
+                             "community":  "Extremadura"
+                         },
+    "el vicario|guadiana":  {
+                                "mitecoName":  "El Vicario",
+                                "basin":  "Guadiana",
+                                "displayName":  "El vicario",
+                                "province":  "Ciudad Real",
+                                "community":  "Castilla-La Mancha"
+                            },
+    "garcia de sola|guadiana":  {
+                                    "mitecoName":  "García de Sola",
+                                    "basin":  "Guadiana",
+                                    "displayName":  "García de Sola",
+                                    "province":  "Badajoz",
+                                    "community":  "Extremadura"
+                                },
+    "gargaligas|guadiana":  {
+                                "mitecoName":  "Gargáligas",
+                                "basin":  "Guadiana",
+                                "displayName":  "Gargaligas",
+                                "province":  "Badajoz",
+                                "community":  "Extremadura"
+                            },
+    "gasset|guadiana":  {
+                            "mitecoName":  "Gasset",
+                            "basin":  "Guadiana",
+                            "displayName":  "Gasset",
+                            "province":  "Ciudad Real",
+                            "community":  "Castilla-La Mancha"
+                        },
+    "horno tejero|guadiana":  {
+                                  "mitecoName":  "Horno Tejero",
+                                  "basin":  "Guadiana",
+                                  "displayName":  "Horno Tejero",
+                                  "province":  "Badajoz",
+                                  "community":  "Extremadura"
+                              },
+    "la cabezuela|guadiana":  {
+                                  "mitecoName":  "La Cabezuela",
+                                  "basin":  "Guadiana",
+                                  "displayName":  "La Cabezuela",
+                                  "province":  "Ciudad Real",
+                                  "community":  "Castilla-La Mancha"
+                              },
+    "la colada|guadiana":  {
+                               "mitecoName":  "La Colada",
+                               "basin":  "Guadiana",
+                               "displayName":  "La Colada",
+                               "province":  "Córdoba",
+                               "community":  "Andalucía"
+                           },
+    "la serena|guadiana":  {
+                               "mitecoName":  "La Serena",
+                               "basin":  "Guadiana",
+                               "displayName":  "La Serena",
+                               "province":  "Badajoz",
+                               "community":  "Extremadura"
+                           },
+    "llerena|guadiana":  {
+                             "mitecoName":  "Llerena",
+                             "basin":  "Guadiana",
+                             "displayName":  "Llerena",
+                             "province":  "Badajoz",
+                             "community":  "Extremadura"
+                         },
+    "los molinos|guadiana":  {
+                                 "mitecoName":  "Los Molinos",
+                                 "basin":  "Guadiana",
+                                 "displayName":  "Los Molinos",
+                                 "province":  "Badajoz",
+                                 "community":  "Extremadura"
+                             },
+    "montijo|guadiana":  {
+                             "mitecoName":  "Montijo",
+                             "basin":  "Guadiana",
+                             "displayName":  "Montijo",
+                             "province":  "Badajoz",
+                             "community":  "Extremadura"
+                         },
+    "nogales|guadiana":  {
+                             "mitecoName":  "Nogales",
+                             "basin":  "Guadiana",
+                             "displayName":  "Nogales",
+                             "province":  "Badajoz",
+                             "community":  "Extremadura"
+                         },
+    "orellana|guadiana":  {
+                              "mitecoName":  "Orellana",
+                              "basin":  "Guadiana",
+                              "displayName":  "Orellana",
+                              "province":  "Badajoz",
+                              "community":  "Extremadura"
+                          },
+    "penarroya|guadiana":  {
+                               "mitecoName":  "Peñarroya",
+                               "basin":  "Guadiana",
+                               "displayName":  "Peñarroya",
+                               "province":  "Ciudad Real",
+                               "community":  "Castilla-La Mancha"
+                           },
+    "piedra aguda|guadiana":  {
+                                  "mitecoName":  "Piedra Aguda",
+                                  "basin":  "Guadiana",
+                                  "displayName":  "Piedra Aguda",
+                                  "province":  "Badajoz",
+                                  "community":  "Extremadura"
+                              },
+    "proserpina|guadiana":  {
+                                "mitecoName":  "Proserpina",
+                                "basin":  "Guadiana",
+                                "displayName":  "Proserpina",
+                                "province":  "Badajoz",
+                                "community":  "Extremadura"
+                            },
+    "pto vallehermoso|guadiana":  {
+                                      "mitecoName":  "Pto. Vallehermoso",
+                                      "basin":  "Guadiana",
+                                      "displayName":  "Pto. de Vallehermoso",
+                                      "province":  "Ciudad Real",
+                                      "community":  "Castilla-La Mancha"
+                                  },
+    "ruecas|guadiana":  {
+                            "mitecoName":  "Ruecas",
+                            "basin":  "Guadiana",
+                            "displayName":  "Ruecas",
+                            "province":  "Cáceres",
+                            "community":  "Extremadura"
+                        },
+    "sierra brava|guadiana":  {
+                                  "mitecoName":  "Sierra Brava",
+                                  "basin":  "Guadiana",
+                                  "displayName":  "Sierra Brava",
+                                  "province":  "Cáceres",
+                                  "community":  "Extremadura"
+                              },
+    "tentudia|guadiana":  {
+                              "mitecoName":  "Tentudia",
+                              "basin":  "Guadiana",
+                              "displayName":  "Tentudía",
+                              "province":  "Badajoz",
+                              "community":  "Extremadura"
+                          },
+    "torre de abrahan|guadiana":  {
+                                      "mitecoName":  "Torre de Abrahán",
+                                      "basin":  "Guadiana",
+                                      "displayName":  "Torre de Abraham",
+                                      "province":  "Ciudad Real",
+                                      "community":  "Castilla-La Mancha"
+                                  },
+    "valuengo|guadiana":  {
+                              "mitecoName":  "Valuengo",
+                              "basin":  "Guadiana",
+                              "displayName":  "Valuengo",
+                              "province":  "Badajoz",
+                              "community":  "Extremadura"
+                          },
+    "vega del jabalon|guadiana":  {
+                                      "mitecoName":  "Vega del Jabalón",
+                                      "basin":  "Guadiana",
+                                      "displayName":  "La Vega del Jabalón",
+                                      "province":  "Ciudad Real",
+                                      "community":  "Castilla-La Mancha"
+                                  },
+    "villalba de los barros|guadiana":  {
+                                            "mitecoName":  "Villalba de los Barros",
+                                            "basin":  "Guadiana",
+                                            "displayName":  "Villalba de los Barros",
+                                            "province":  "Badajoz",
+                                            "community":  "Extremadura"
+                                        },
+    "villar del rey|guadiana":  {
+                                    "mitecoName":  "Villar del Rey",
+                                    "basin":  "Guadiana",
+                                    "displayName":  "Villar del Rey",
+                                    "province":  "Badajoz",
+                                    "community":  "Extremadura"
+                                },
+    "zujar|guadiana":  {
+                           "mitecoName":  "Zújar",
+                           "basin":  "Guadiana",
+                           "displayName":  "Zújar",
+                           "province":  "Badajoz",
+                           "community":  "Extremadura"
+                       },
+    "agrio aznalcollar|guadalquivir":  {
+                                           "mitecoName":  "Agrio (Aznalcollar)",
+                                           "basin":  "Guadalquivir",
+                                           "displayName":  "El Agrio",
+                                           "province":  "Sevilla",
+                                           "community":  "Andalucía"
+                                       },
+    "aguascebas|guadalquivir":  {
+                                    "mitecoName":  "Aguascebas",
+                                    "basin":  "Guadalquivir",
+                                    "displayName":  "Aguascebas",
+                                    "province":  "Jaén",
+                                    "community":  "Andalucía"
+                                },
+    "aracena|guadalquivir":  {
+                                 "mitecoName":  "Aracena",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Aracena",
+                                 "province":  "Huelva",
+                                 "community":  "Andalucía"
+                             },
+    "arenoso|guadalquivir":  {
+                                 "mitecoName":  "Arenoso",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Arenoso",
+                                 "province":  "Córdoba",
+                                 "community":  "Andalucía"
+                             },
+    "bembezar|guadalquivir":  {
+                                  "mitecoName":  "Bembézar",
+                                  "basin":  "Guadalquivir",
+                                  "displayName":  "Bembézar",
+                                  "province":  "Córdoba",
+                                  "community":  "Andalucía"
+                              },
+    "bermejales|guadalquivir":  {
+                                    "mitecoName":  "Bermejales",
+                                    "basin":  "Guadalquivir",
+                                    "displayName":  "Los Bermejales",
+                                    "province":  "Granada",
+                                    "community":  "Andalucía"
+                                },
+    "bolera la|guadalquivir":  {
+                                   "mitecoName":  "Bolera, La",
+                                   "basin":  "Guadalquivir",
+                                   "displayName":  "La Bolera",
+                                   "province":  "Jaén",
+                                   "community":  "Andalucía"
+                               },
+    "brena ii la|guadalquivir":  {
+                                     "mitecoName":  "Breña II, La",
+                                     "basin":  "Guadalquivir",
+                                     "displayName":  "La Breña II",
+                                     "province":  "Córdoba",
+                                     "community":  "Andalucía"
+                                 },
+    "cala|guadalquivir":  {
+                              "mitecoName":  "Cala",
+                              "basin":  "Guadalquivir",
+                              "displayName":  "Cala",
+                              "province":  "Sevilla",
+                              "community":  "Andalucía"
+                          },
+    "canales|guadalquivir":  {
+                                 "mitecoName":  "Canales",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Canales",
+                                 "province":  "Granada",
+                                 "community":  "Andalucía"
+                             },
+    "colomera|guadalquivir":  {
+                                  "mitecoName":  "Colomera",
+                                  "basin":  "Guadalquivir",
+                                  "displayName":  "Colomera",
+                                  "province":  "Granada",
+                                  "community":  "Andalucía"
+                              },
+    "cubillas|guadalquivir":  {
+                                  "mitecoName":  "Cubillas",
+                                  "basin":  "Guadalquivir",
+                                  "displayName":  "Cubillas",
+                                  "province":  "Granada",
+                                  "community":  "Andalucía"
+                              },
+    "el portillo|guadalquivir":  {
+                                     "mitecoName":  "El Portillo",
+                                     "basin":  "Guadalquivir",
+                                     "displayName":  "El Portillo",
+                                     "province":  "Granada",
+                                     "community":  "Andalucía"
+                                 },
+    "fernandina la|guadalquivir":  {
+                                       "mitecoName":  "Fernandina, La",
+                                       "basin":  "Guadalquivir",
+                                       "displayName":  "La Fernandina",
+                                       "province":  "Jaén",
+                                       "community":  "Andalucía"
+                                   },
+    "francisco abellan|guadalquivir":  {
+                                           "mitecoName":  "Francisco Abellán",
+                                           "basin":  "Guadalquivir",
+                                           "displayName":  "Francisco Abellán",
+                                           "province":  "Granada",
+                                           "community":  "Andalucía"
+                                       },
+    "fresneda|guadalquivir":  {
+                                  "mitecoName":  "Fresneda",
+                                  "basin":  "Guadalquivir",
+                                  "displayName":  "La Fresneda",
+                                  "province":  "Ciudad Real",
+                                  "community":  "Castilla-La Mancha"
+                              },
+    "gergal|guadalquivir":  {
+                                "mitecoName":  "Gergal",
+                                "basin":  "Guadalquivir",
+                                "displayName":  "Gérgal",
+                                "province":  "Sevilla",
+                                "community":  "Andalucía"
+                            },
+    "giribaile|guadalquivir":  {
+                                   "mitecoName":  "Giribaile",
+                                   "basin":  "Guadalquivir",
+                                   "displayName":  "Giribaile",
+                                   "province":  "Jaén",
+                                   "community":  "Andalucía"
+                               },
+    "guadalen|guadalquivir":  {
+                                  "mitecoName":  "Guadalén",
+                                  "basin":  "Guadalquivir",
+                                  "displayName":  "Guadalén",
+                                  "province":  "Jaén",
+                                  "community":  "Andalucía"
+                              },
+    "guadalmellato|guadalquivir":  {
+                                       "mitecoName":  "Guadalmellato",
+                                       "basin":  "Guadalquivir",
+                                       "displayName":  "Guadalmellato",
+                                       "province":  "Córdoba",
+                                       "community":  "Andalucía"
+                                   },
+    "guadalmena|guadalquivir":  {
+                                    "mitecoName":  "Guadalmena",
+                                    "basin":  "Guadalquivir",
+                                    "displayName":  "Guadalmena",
+                                    "province":  "Jaén",
+                                    "community":  "Andalucía"
+                                },
+    "huesna|guadalquivir":  {
+                                "mitecoName":  "Huesna",
+                                "basin":  "Guadalquivir",
+                                "displayName":  "Huesna",
+                                "province":  "Sevilla",
+                                "community":  "Andalucía"
+                            },
+    "iznajar|guadalquivir":  {
+                                 "mitecoName":  "Iznájar",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Iznájar",
+                                 "province":  "Córdoba",
+                                 "community":  "Andalucía"
+                             },
+    "jandula|guadalquivir":  {
+                                 "mitecoName":  "Jándula",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Jándula",
+                                 "province":  "Jaén",
+                                 "community":  "Andalucía"
+                             },
+    "jose toran|guadalquivir":  {
+                                    "mitecoName":  "José Torán",
+                                    "basin":  "Guadalquivir",
+                                    "displayName":  "José Torán",
+                                    "province":  "Sevilla",
+                                    "community":  "Andalucía"
+                                },
+    "martin gonzalo|guadalquivir":  {
+                                        "mitecoName":  "Martín Gonzalo",
+                                        "basin":  "Guadalquivir",
+                                        "displayName":  "Martín Gonzalo",
+                                        "province":  "Córdoba",
+                                        "community":  "Andalucía"
+                                    },
+    "melonares los|guadalquivir":  {
+                                       "mitecoName":  "Melonares, Los",
+                                       "basin":  "Guadalquivir",
+                                       "displayName":  "Los Melonares",
+                                       "province":  "Sevilla",
+                                       "community":  "Andalucía"
+                                   },
+    "minilla la|guadalquivir":  {
+                                    "mitecoName":  "Minilla, La",
+                                    "basin":  "Guadalquivir",
+                                    "displayName":  "La Minilla",
+                                    "province":  "Sevilla",
+                                    "community":  "Andalucía"
+                                },
+    "montoro|guadalquivir":  {
+                                 "mitecoName":  "Montoro",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Montoro",
+                                 "province":  "Ciudad Real",
+                                 "community":  "Castilla-La Mancha"
+                             },
+    "negratin|guadalquivir":  {
+                                  "mitecoName":  "Negratín",
+                                  "basin":  "Guadalquivir",
+                                  "displayName":  "Negratín",
+                                  "province":  "Granada",
+                                  "community":  "Andalucía"
+                              },
+    "pintado el|guadalquivir":  {
+                                    "mitecoName":  "Pintado, El",
+                                    "basin":  "Guadalquivir",
+                                    "displayName":  "El Pintado",
+                                    "province":  "Sevilla",
+                                    "community":  "Andalucía"
+                                },
+    "puebla de cazalla|guadalquivir":  {
+                                           "mitecoName":  "Puebla de Cazalla",
+                                           "basin":  "Guadalquivir",
+                                           "displayName":  "Puebla de Cazalla",
+                                           "province":  "Sevilla",
+                                           "community":  "Andalucía"
+                                       },
+    "puente nuevo|guadalquivir":  {
+                                      "mitecoName":  "Puente Nuevo",
+                                      "basin":  "Guadalquivir",
+                                      "displayName":  "Puente Nuevo",
+                                      "province":  "Córdoba",
+                                      "community":  "Andalucía"
+                                  },
+    "quentar|guadalquivir":  {
+                                 "mitecoName":  "Quéntar",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Quéntar",
+                                 "province":  "Granada",
+                                 "community":  "Andalucía"
+                             },
+    "quiebrajano|guadalquivir":  {
+                                     "mitecoName":  "Quiebrajano",
+                                     "basin":  "Guadalquivir",
+                                     "displayName":  "Quiebrajano",
+                                     "province":  "Jaén",
+                                     "community":  "Andalucía"
+                                 },
+    "retortillo|guadalquivir":  {
+                                    "mitecoName":  "Retortillo",
+                                    "basin":  "Guadalquivir",
+                                    "displayName":  "Retortillo",
+                                    "province":  "Córdoba",
+                                    "community":  "Andalucía"
+                                },
+    "rumblar|guadalquivir":  {
+                                 "mitecoName":  "Rumblar",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Rumblar",
+                                 "province":  "Jaén",
+                                 "community":  "Andalucía"
+                             },
+    "san clemente|guadalquivir":  {
+                                      "mitecoName":  "San Clemente",
+                                      "basin":  "Guadalquivir",
+                                      "displayName":  "San Clemente",
+                                      "province":  "Granada",
+                                      "community":  "Andalucía"
+                                  },
+    "san rafael de navallana|guadalquivir":  {
+                                                 "mitecoName":  "San Rafael de Navallana",
+                                                 "basin":  "Guadalquivir",
+                                                 "displayName":  "San Rafael de Navallana",
+                                                 "province":  "Córdoba",
+                                                 "community":  "Andalucía"
+                                             },
+    "sierra boyera|guadalquivir":  {
+                                       "mitecoName":  "Sierra Boyera",
+                                       "basin":  "Guadalquivir",
+                                       "displayName":  "Sierra Boyera",
+                                       "province":  "Córdoba",
+                                       "community":  "Andalucía"
+                                   },
+    "siles|guadalquivir":  {
+                               "mitecoName":  "Siles",
+                               "basin":  "Guadalquivir",
+                               "displayName":  "Siles",
+                               "province":  "Jaén",
+                               "community":  "Andalucía"
+                           },
+    "torre del aguila|guadalquivir":  {
+                                          "mitecoName":  "Torre del Águila",
+                                          "basin":  "Guadalquivir",
+                                          "displayName":  "Torre del Águila",
+                                          "province":  "Sevilla",
+                                          "community":  "Andalucía"
+                                      },
+    "tranco de beas|guadalquivir":  {
+                                        "mitecoName":  "Tranco de Beas",
+                                        "basin":  "Guadalquivir",
+                                        "displayName":  "Tranco de Beas",
+                                        "province":  "Jaén",
+                                        "community":  "Andalucía"
+                                    },
+    "vadomojon|guadalquivir":  {
+                                   "mitecoName":  "Vadomojón",
+                                   "basin":  "Guadalquivir",
+                                   "displayName":  "Vadomojón",
+                                   "province":  "Córdoba",
+                                   "community":  "Andalucía"
+                               },
+    "viboras|guadalquivir":  {
+                                 "mitecoName":  "Víboras",
+                                 "basin":  "Guadalquivir",
+                                 "displayName":  "Víboras",
+                                 "province":  "Jaén",
+                                 "community":  "Andalucía"
+                             },
+    "yeguas|guadalquivir":  {
+                                "mitecoName":  "Yeguas",
+                                "basin":  "Guadalquivir",
+                                "displayName":  "Yeguas",
+                                "province":  "Córdoba",
+                                "community":  "Andalucía"
+                            },
+    "zufre|guadalquivir":  {
+                               "mitecoName":  "Zufre",
+                               "basin":  "Guadalquivir",
+                               "displayName":  "Zufre",
+                               "province":  "Huelva",
+                               "community":  "Andalucía"
+                           },
+    "beninar|cuenca mediterranea andaluza":  {
+                                                 "mitecoName":  "Benínar",
+                                                 "basin":  "Cuenca Mediterránea Andaluza",
+                                                 "displayName":  "Benínar",
+                                                 "province":  "Almería",
+                                                 "community":  "Andalucía"
+                                             },
+    "beznar|cuenca mediterranea andaluza":  {
+                                                "mitecoName":  "Béznar",
+                                                "basin":  "Cuenca Mediterránea Andaluza",
+                                                "displayName":  "Béznar",
+                                                "province":  "Granada",
+                                                "community":  "Andalucía"
+                                            },
+    "casasola|cuenca mediterranea andaluza":  {
+                                                  "mitecoName":  "Casasola",
+                                                  "basin":  "Cuenca Mediterránea Andaluza",
+                                                  "displayName":  "Casasola",
+                                                  "province":  "Málaga",
+                                                  "community":  "Andalucía"
+                                              },
+    "charco redondo|cuenca mediterranea andaluza":  {
+                                                        "mitecoName":  "Charco Redondo",
+                                                        "basin":  "Cuenca Mediterránea Andaluza",
+                                                        "displayName":  "Charco Redondo",
+                                                        "province":  "Cádiz",
+                                                        "community":  "Andalucía"
+                                                    },
+    "concepcion|cuenca mediterranea andaluza":  {
+                                                    "mitecoName":  "Concepción",
+                                                    "basin":  "Cuenca Mediterránea Andaluza",
+                                                    "displayName":  "La Concepción",
+                                                    "province":  "Málaga",
+                                                    "community":  "Andalucía"
+                                                },
+    "conde guadalhorce|cuenca mediterranea andaluza":  {
+                                                           "mitecoName":  "Conde Guadalhorce",
+                                                           "basin":  "Cuenca Mediterránea Andaluza",
+                                                           "displayName":  "Conde Guadalhorce",
+                                                           "province":  "Málaga",
+                                                           "community":  "Andalucía"
+                                                       },
+    "cuevas de almanzora|cuenca mediterranea andaluza":  {
+                                                             "mitecoName":  "Cuevas de Almanzora",
+                                                             "basin":  "Cuenca Mediterránea Andaluza",
+                                                             "displayName":  "Cuevas de Almanzora",
+                                                             "province":  "Almería",
+                                                             "community":  "Andalucía"
+                                                         },
+    "guadalhorce guadalteba|cuenca mediterranea andaluza":  {
+                                                                "mitecoName":  "Guadalhorce-Guadalteba",
+                                                                "basin":  "Cuenca Mediterránea Andaluza",
+                                                                "displayName":  "Guadalhorce-Guadalteba",
+                                                                "province":  "Málaga",
+                                                                "community":  "Andalucía"
+                                                            },
+    "guadarranque|cuenca mediterranea andaluza":  {
+                                                      "mitecoName":  "Guadarranque",
+                                                      "basin":  "Cuenca Mediterránea Andaluza",
+                                                      "displayName":  "Guadarranque",
+                                                      "province":  "Cádiz",
+                                                      "community":  "Andalucía"
+                                                  },
+    "limonero|cuenca mediterranea andaluza":  {
+                                                  "mitecoName":  "Limonero",
+                                                  "basin":  "Cuenca Mediterránea Andaluza",
+                                                  "displayName":  "El Limonero",
+                                                  "province":  "Málaga",
+                                                  "community":  "Andalucía"
+                                              },
+    "rules|cuenca mediterranea andaluza":  {
+                                               "mitecoName":  "Rules",
+                                               "basin":  "Cuenca Mediterránea Andaluza",
+                                               "displayName":  "Rules",
+                                               "province":  "Granada",
+                                               "community":  "Andalucía"
+                                           },
+    "vinuela la|cuenca mediterranea andaluza":  {
+                                                    "mitecoName":  "Viñuela, La",
+                                                    "basin":  "Cuenca Mediterránea Andaluza",
+                                                    "displayName":  "La Viñuela",
+                                                    "province":  "Málaga",
+                                                    "community":  "Andalucía"
+                                                },
+    "alfonso xiii|segura":  {
+                                "mitecoName":  "Alfonso XIII",
+                                "basin":  "Segura",
+                                "displayName":  "Alfonso XIII",
+                                "province":  "Murcia",
+                                "community":  "Región de Murcia"
+                            },
+    "algeciras|segura":  {
+                             "mitecoName":  "Algeciras",
+                             "basin":  "Segura",
+                             "displayName":  "Algeciras",
+                             "province":  "Murcia",
+                             "community":  "Región de Murcia"
+                         },
+    "anchuricas|segura":  {
+                              "mitecoName":  "Anchuricas",
+                              "basin":  "Segura",
+                              "displayName":  "Anchuricas",
+                              "province":  "Jaén",
+                              "community":  "Andalucía"
+                          },
+    "argos|segura":  {
+                         "mitecoName":  "Argos",
+                         "basin":  "Segura",
+                         "displayName":  "Argos",
+                         "province":  "Murcia",
+                         "community":  "Región de Murcia"
+                     },
+    "camarillas|segura":  {
+                              "mitecoName":  "Camarillas",
+                              "basin":  "Segura",
+                              "displayName":  "Camarillas",
+                              "province":  "Albacete",
+                              "community":  "Castilla-La Mancha"
+                          },
+    "cenajo|segura":  {
+                          "mitecoName":  "Cenajo",
+                          "basin":  "Segura",
+                          "displayName":  "El Cenajo",
+                          "province":  "Albacete",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "cierva la|segura":  {
+                             "mitecoName":  "Cierva, La",
+                             "basin":  "Segura",
+                             "displayName":  "La Cierva",
+                             "province":  "Murcia",
+                             "community":  "Región de Murcia"
+                         },
+    "crevillente|segura":  {
+                               "mitecoName":  "Crevillente",
+                               "basin":  "Segura",
+                               "displayName":  "Crevillente",
+                               "province":  "Alicante",
+                               "community":  "Comunidad Valenciana"
+                           },
+    "fuensanta|segura":  {
+                             "mitecoName":  "Fuensanta",
+                             "basin":  "Segura",
+                             "displayName":  "Fuensanta",
+                             "province":  "Albacete",
+                             "community":  "Castilla-La Mancha"
+                         },
+    "la pedrera|segura":  {
+                              "mitecoName":  "La Pedrera",
+                              "basin":  "Segura",
+                              "displayName":  "La Pedrera",
+                              "province":  "Alicante",
+                              "community":  "Comunidad Valenciana"
+                          },
+    "puentes|segura":  {
+                           "mitecoName":  "Puentes",
+                           "basin":  "Segura",
+                           "displayName":  "Puentes",
+                           "province":  "Murcia",
+                           "community":  "Región de Murcia"
+                       },
+    "santomera|segura":  {
+                             "mitecoName":  "Santomera",
+                             "basin":  "Segura",
+                             "displayName":  "Santomera",
+                             "province":  "Murcia",
+                             "community":  "Región de Murcia"
+                         },
+    "taibilla|segura":  {
+                            "mitecoName":  "Taibilla",
+                            "basin":  "Segura",
+                            "displayName":  "Taibilla",
+                            "province":  "Albacete",
+                            "community":  "Castilla-La Mancha"
+                        },
+    "talave|segura":  {
+                          "mitecoName":  "Talave",
+                          "basin":  "Segura",
+                          "displayName":  "El Talave",
+                          "province":  "Albacete",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "valdeinfierno|segura":  {
+                                 "mitecoName":  "Valdeinfierno",
+                                 "basin":  "Segura",
+                                 "displayName":  "Valdeinfierno",
+                                 "province":  "Murcia",
+                                 "community":  "Región de Murcia"
+                             },
+    "alarcon|jucar":  {
+                          "mitecoName":  "Alarcón",
+                          "basin":  "Júcar",
+                          "displayName":  "Alarcón",
+                          "province":  "Cuenca",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "algar|jucar":  {
+                        "mitecoName":  "Algar",
+                        "basin":  "Júcar",
+                        "displayName":  "Algar",
+                        "province":  "Valencia",
+                        "community":  "Comunidad Valenciana"
+                    },
+    "amadorio|jucar":  {
+                           "mitecoName":  "Amadorio",
+                           "basin":  "Júcar",
+                           "displayName":  "Amadorio",
+                           "province":  "Alicante",
+                           "community":  "Comunidad Valenciana"
+                       },
+    "arenos|jucar":  {
+                         "mitecoName":  "Arenós",
+                         "basin":  "Júcar",
+                         "displayName":  "Arenos",
+                         "province":  "Castellón",
+                         "community":  "Comunidad Valenciana"
+                     },
+    "arquillo de san blas|jucar":  {
+                                       "mitecoName":  "Arquillo de San Blas",
+                                       "basin":  "Júcar",
+                                       "displayName":  "Arquillo de San Blas",
+                                       "province":  "Teruel",
+                                       "community":  "Aragón"
+                                   },
+    "bellus|jucar":  {
+                         "mitecoName":  "Bellús",
+                         "basin":  "Júcar",
+                         "displayName":  "Bellús",
+                         "province":  "Valencia",
+                         "community":  "Comunidad Valenciana"
+                     },
+    "benageber|jucar":  {
+                            "mitecoName":  "Benagéber",
+                            "basin":  "Júcar",
+                            "displayName":  "Benagéber",
+                            "province":  "Valencia",
+                            "community":  "Comunidad Valenciana"
+                        },
+    "beniarres|jucar":  {
+                            "mitecoName":  "Beniarrés",
+                            "basin":  "Júcar",
+                            "displayName":  "Beniarrés",
+                            "province":  "Alicante",
+                            "community":  "Comunidad Valenciana"
+                        },
+    "buseo|jucar":  {
+                        "mitecoName":  "Buseo",
+                        "basin":  "Júcar",
+                        "displayName":  "Buseo",
+                        "province":  "Valencia",
+                        "community":  "Comunidad Valenciana"
+                    },
+    "contreras|jucar":  {
+                            "mitecoName":  "Contreras",
+                            "basin":  "Júcar",
+                            "displayName":  "Contreras",
+                            "province":  "Valencia",
+                            "community":  "Comunidad Valenciana"
+                        },
+    "cortes ii|jucar":  {
+                            "mitecoName":  "Cortes II",
+                            "basin":  "Júcar",
+                            "displayName":  "Cortes II",
+                            "province":  "Valencia",
+                            "community":  "Comunidad Valenciana"
+                        },
+    "el naranjero|jucar":  {
+                               "mitecoName":  "El Naranjero",
+                               "basin":  "Júcar",
+                               "displayName":  "El Naranjero",
+                               "province":  "Valencia",
+                               "community":  "Comunidad Valenciana"
+                           },
+    "escalona|jucar":  {
+                           "mitecoName":  "Escalona",
+                           "basin":  "Júcar",
+                           "displayName":  "Escalona",
+                           "province":  "Valencia",
+                           "community":  "Comunidad Valenciana"
+                       },
+    "forata|jucar":  {
+                         "mitecoName":  "Forata",
+                         "basin":  "Júcar",
+                         "displayName":  "Forata",
+                         "province":  "Valencia",
+                         "community":  "Comunidad Valenciana"
+                     },
+    "guadalest|jucar":  {
+                            "mitecoName":  "Guadalest",
+                            "basin":  "Júcar",
+                            "displayName":  "Guadalest",
+                            "province":  "Alicante",
+                            "community":  "Comunidad Valenciana"
+                        },
+    "la muela|jucar":  {
+                           "mitecoName":  "La Muela",
+                           "basin":  "Júcar",
+                           "displayName":  "La Muela",
+                           "province":  "Valencia",
+                           "community":  "Comunidad Valenciana"
+                       },
+    "la toba|jucar":  {
+                          "mitecoName":  "La Toba",
+                          "basin":  "Júcar",
+                          "displayName":  "La Toba",
+                          "province":  "Cuenca",
+                          "community":  "Castilla-La Mancha"
+                      },
+    "loriguilla|jucar":  {
+                             "mitecoName":  "Loriguilla",
+                             "basin":  "Júcar",
+                             "displayName":  "Loriguilla",
+                             "province":  "Valencia",
+                             "community":  "Comunidad Valenciana"
+                         },
+    "maria cristina|jucar":  {
+                                 "mitecoName":  "María Cristina",
+                                 "basin":  "Júcar",
+                                 "displayName":  "María Cristina",
+                                 "province":  "Castellón",
+                                 "community":  "Comunidad Valenciana"
+                             },
+    "regajo|jucar":  {
+                         "mitecoName":  "Regajo",
+                         "basin":  "Júcar",
+                         "displayName":  "El Regajo",
+                         "province":  "Castellón",
+                         "community":  "Comunidad Valenciana"
+                     },
+    "sichar|jucar":  {
+                         "mitecoName":  "Sichar",
+                         "basin":  "Júcar",
+                         "displayName":  "Sichar",
+                         "province":  "Castellón",
+                         "community":  "Comunidad Valenciana"
+                     },
+    "tous la ribera|jucar":  {
+                                 "mitecoName":  "Tous - La Ribera",
+                                 "basin":  "Júcar",
+                                 "displayName":  "Tous - la Ribera",
+                                 "province":  "Valencia",
+                                 "community":  "Comunidad Valenciana"
+                             },
+    "ulldecona|jucar":  {
+                            "mitecoName":  "Ulldecona",
+                            "basin":  "Júcar",
+                            "displayName":  "Ulldecona",
+                            "province":  "Castellón",
+                            "community":  "Comunidad Valenciana"
+                        },
+    "albina|ebro":  {
+                        "mitecoName":  "Albiña",
+                        "basin":  "Ebro",
+                        "displayName":  "Albiña",
+                        "province":  "Álava",
+                        "community":  "País Vasco"
+                    },
+    "alcaniz estanca|ebro":  {
+                                 "mitecoName":  "Alcañiz (Estanca)",
+                                 "basin":  "Ebro",
+                                 "displayName":  "Estanca Alcañiz",
+                                 "province":  "Teruel",
+                                 "community":  "Aragón"
+                             },
+    "alloz|ebro":  {
+                       "mitecoName":  "Alloz",
+                       "basin":  "Ebro",
+                       "displayName":  "Alloz",
+                       "province":  "Navarra",
+                       "community":  "Navarra"
+                   },
+    "barasona|ebro":  {
+                          "mitecoName":  "Barasona",
+                          "basin":  "Ebro",
+                          "displayName":  "Barasona",
+                          "province":  "Huesca",
+                          "community":  "Aragón"
+                      },
+    "baserca|ebro":  {
+                         "mitecoName":  "Baserca",
+                         "basin":  "Ebro",
+                         "displayName":  "Baserca",
+                         "province":  "Huesca",
+                         "community":  "Aragón"
+                     },
+    "bubal|ebro":  {
+                       "mitecoName":  "Búbal",
+                       "basin":  "Ebro",
+                       "displayName":  "Búbal",
+                       "province":  "Huesca",
+                       "community":  "Aragón"
+                   },
+    "calanda|ebro":  {
+                         "mitecoName":  "Calanda",
+                         "basin":  "Ebro",
+                         "displayName":  "Calanda",
+                         "province":  "Teruel",
+                         "community":  "Aragón"
+                     },
+    "camarasa|ebro":  {
+                          "mitecoName":  "Camarasa",
+                          "basin":  "Ebro",
+                          "displayName":  "Camarasa",
+                          "province":  "Lleida",
+                          "community":  "Cataluña"
+                      },
+    "canelles|ebro":  {
+                          "mitecoName":  "Canelles",
+                          "basin":  "Ebro",
+                          "displayName":  "Canelles",
+                          "province":  "Huesca",
+                          "community":  "Aragón"
+                      },
+    "canon de santolea|ebro":  {
+                                   "mitecoName":  "Cañón de Santolea",
+                                   "basin":  "Ebro",
+                                   "displayName":  "Cañón de Santolea",
+                                   "province":  "Teruel",
+                                   "community":  "Aragón"
+                               },
+    "caspe|ebro":  {
+                       "mitecoName":  "Caspe",
+                       "basin":  "Ebro",
+                       "displayName":  "Caspe II",
+                       "province":  "Zaragoza",
+                       "community":  "Aragón"
+                   },
+    "cavallers|ebro":  {
+                           "mitecoName":  "Cavallers",
+                           "basin":  "Ebro",
+                           "displayName":  "Cavallers",
+                           "province":  "Lleida",
+                           "community":  "Cataluña"
+                       },
+    "certescans|ebro":  {
+                            "mitecoName":  "Certescáns",
+                            "basin":  "Ebro",
+                            "displayName":  "Certascán",
+                            "province":  "Lleida",
+                            "community":  "Cataluña"
+                        },
+    "ciurana|ebro":  {
+                         "mitecoName":  "Ciurana",
+                         "basin":  "Ebro",
+                         "displayName":  "Ciurana",
+                         "province":  "Tarragona",
+                         "community":  "Cataluña"
+                     },
+    "cueva foradada|ebro":  {
+                                "mitecoName":  "Cueva Foradada",
+                                "basin":  "Ebro",
+                                "displayName":  "Cueva Foradada",
+                                "province":  "Teruel",
+                                "community":  "Aragón"
+                            },
+    "ebro|ebro":  {
+                      "mitecoName":  "Ebro",
+                      "basin":  "Ebro",
+                      "displayName":  "Ebro",
+                      "province":  "Cantabria",
+                      "community":  "Cantabria"
+                  },
+    "enciso|ebro":  {
+                        "mitecoName":  "Enciso",
+                        "basin":  "Ebro",
+                        "displayName":  "Enciso",
+                        "province":  "La Rioja",
+                        "community":  "La Rioja"
+                    },
+    "escales|ebro":  {
+                         "mitecoName":  "Escales",
+                         "basin":  "Ebro",
+                         "displayName":  "Escales",
+                         "province":  "Huesca",
+                         "community":  "Aragón"
+                     },
+    "eugui|ebro":  {
+                       "mitecoName":  "Eúgui",
+                       "basin":  "Ebro",
+                       "displayName":  "Eugui",
+                       "province":  "Navarra",
+                       "community":  "Navarra"
+                   },
+    "flix|ebro":  {
+                      "mitecoName":  "Flix",
+                      "basin":  "Ebro",
+                      "displayName":  "Flix",
+                      "province":  "Tarragona",
+                      "community":  "Cataluña"
+                  },
+    "gonzalez lacasa|ebro":  {
+                                 "mitecoName":  "González Lacasa",
+                                 "basin":  "Ebro",
+                                 "displayName":  "González Lacasa",
+                                 "province":  "La Rioja",
+                                 "community":  "La Rioja"
+                             },
+    "grado el|ebro":  {
+                          "mitecoName":  "Grado, El",
+                          "basin":  "Ebro",
+                          "displayName":  "El Grado",
+                          "province":  "Huesca",
+                          "community":  "Aragón"
+                      },
+    "guiamets|ebro":  {
+                          "mitecoName":  "Guiamets",
+                          "basin":  "Ebro",
+                          "displayName":  "Guiamets",
+                          "province":  "Tarragona",
+                          "community":  "Cataluña"
+                      },
+    "ip|ebro":  {
+                    "mitecoName":  "Ip",
+                    "basin":  "Ebro",
+                    "displayName":  "Ibón de Ip",
+                    "province":  "Huesca",
+                    "community":  "Aragón"
+                },
+    "irabia|ebro":  {
+                        "mitecoName":  "Irabia",
+                        "basin":  "Ebro",
+                        "displayName":  "Irabia",
+                        "province":  "Navarra",
+                        "community":  "Navarra"
+                    },
+    "itoiz|ebro":  {
+                       "mitecoName":  "Itoiz",
+                       "basin":  "Ebro",
+                       "displayName":  "Itoiz",
+                       "province":  "Navarra",
+                       "community":  "Navarra"
+                   },
+    "lanuza|ebro":  {
+                        "mitecoName":  "Lanuza",
+                        "basin":  "Ebro",
+                        "displayName":  "Lanuza",
+                        "province":  "Huesca",
+                        "community":  "Aragón"
+                    },
+    "las fitas|ebro":  {
+                           "mitecoName":  "Las Fitas",
+                           "basin":  "Ebro",
+                           "displayName":  "Las Fitas",
+                           "province":  "Huesca",
+                           "community":  "Aragón"
+                       },
+    "laverne|ebro":  {
+                         "mitecoName":  "Laverné",
+                         "basin":  "Ebro",
+                         "displayName":  "Laverne",
+                         "province":  "Zaragoza",
+                         "community":  "Aragón"
+                     },
+    "lechago|ebro":  {
+                         "mitecoName":  "Lechago",
+                         "basin":  "Ebro",
+                         "displayName":  "Lechago",
+                         "province":  "Teruel",
+                         "community":  "Aragón"
+                     },
+    "llauset|ebro":  {
+                         "mitecoName":  "Llauset",
+                         "basin":  "Ebro",
+                         "displayName":  "Llauset",
+                         "province":  "Huesca",
+                         "community":  "Aragón"
+                     },
+    "loteta la|ebro":  {
+                           "mitecoName":  "Loteta (La)",
+                           "basin":  "Ebro",
+                           "displayName":  "La Loteta",
+                           "province":  "Zaragoza",
+                           "community":  "Aragón"
+                       },
+    "maidevera|ebro":  {
+                           "mitecoName":  "Maidevera",
+                           "basin":  "Ebro",
+                           "displayName":  "Maidevera",
+                           "province":  "Zaragoza",
+                           "community":  "Aragón"
+                       },
+    "mansilla|ebro":  {
+                          "mitecoName":  "Mansilla",
+                          "basin":  "Ebro",
+                          "displayName":  "Mansilla",
+                          "province":  "La Rioja",
+                          "community":  "La Rioja"
+                      },
+    "mediano|ebro":  {
+                         "mitecoName":  "Mediano",
+                         "basin":  "Ebro",
+                         "displayName":  "Mediano",
+                         "province":  "Huesca",
+                         "community":  "Aragón"
+                     },
+    "mequinenza|ebro":  {
+                            "mitecoName":  "Mequinenza",
+                            "basin":  "Ebro",
+                            "displayName":  "Mequinenza",
+                            "province":  "Zaragoza",
+                            "community":  "Aragón"
+                        },
+    "moneva|ebro":  {
+                        "mitecoName":  "Moneva",
+                        "basin":  "Ebro",
+                        "displayName":  "Moneva",
+                        "province":  "Zaragoza",
+                        "community":  "Aragón"
+                    },
+    "monteagudo|ebro":  {
+                            "mitecoName":  "Monteagudo",
+                            "basin":  "Ebro",
+                            "displayName":  "Monteagudo",
+                            "province":  "Soria",
+                            "community":  "Castilla y León"
+                        },
+    "montearagon|ebro":  {
+                             "mitecoName":  "Montearagón",
+                             "basin":  "Ebro",
+                             "displayName":  "Montearagón",
+                             "province":  "Huesca",
+                             "community":  "Aragón"
+                         },
+    "nagore|ebro":  {
+                        "mitecoName":  "Nagore",
+                        "basin":  "Ebro",
+                        "displayName":  "Nagore",
+                        "province":  "Navarra",
+                        "community":  "Navarra"
+                    },
+    "oliana|ebro":  {
+                        "mitecoName":  "Oliana",
+                        "basin":  "Ebro",
+                        "displayName":  "Oliana",
+                        "province":  "Lleida",
+                        "community":  "Cataluña"
+                    },
+    "pajares|ebro":  {
+                         "mitecoName":  "Pajares",
+                         "basin":  "Ebro",
+                         "displayName":  "Pajares",
+                         "province":  "La Rioja",
+                         "community":  "La Rioja"
+                     },
+    "parras las|ebro":  {
+                            "mitecoName":  "Parras (Las)",
+                            "basin":  "Ebro",
+                            "displayName":  "Las Parras",
+                            "province":  "Teruel",
+                            "community":  "Aragón"
+                        },
+    "pena|ebro":  {
+                      "mitecoName":  "Pena",
+                      "basin":  "Ebro",
+                      "displayName":  "Peña",
+                      "province":  "Teruel",
+                      "community":  "Aragón"
+                  },
+    "pena la|ebro":  {
+                         "mitecoName":  "Peña, La",
+                         "basin":  "Ebro",
+                         "displayName":  "La Peña",
+                         "province":  "Huesca",
+                         "community":  "Aragón"
+                     },
+    "puente de santolea|ebro":  {
+                                    "mitecoName":  "Puente de Santolea",
+                                    "basin":  "Ebro",
+                                    "displayName":  "Puente de Santolea",
+                                    "province":  "Teruel",
+                                    "community":  "Aragón"
+                                },
+    "rialb|ebro":  {
+                       "mitecoName":  "Rialb",
+                       "basin":  "Ebro",
+                       "displayName":  "Rialb",
+                       "province":  "Lleida",
+                       "community":  "Cataluña"
+                   },
+    "ribarroja|ebro":  {
+                           "mitecoName":  "Ribarroja",
+                           "basin":  "Ebro",
+                           "displayName":  "Ribarroja",
+                           "province":  "Tarragona",
+                           "community":  "Cataluña"
+                       },
+    "sallente|ebro":  {
+                          "mitecoName":  "Sallente",
+                          "basin":  "Ebro",
+                          "displayName":  "Sallente",
+                          "province":  "Lleida",
+                          "community":  "Cataluña"
+                      },
+    "san bartolome|ebro":  {
+                               "mitecoName":  "San Bartolomé",
+                               "basin":  "Ebro",
+                               "displayName":  "San Bartolomé",
+                               "province":  "Zaragoza",
+                               "community":  "Aragón"
+                           },
+    "san lorenzo|ebro":  {
+                             "mitecoName":  "San Lorenzo",
+                             "basin":  "Ebro",
+                             "displayName":  "San Lorenzo Mongay",
+                             "province":  "Lleida",
+                             "community":  "Cataluña"
+                         },
+    "san salvador|ebro":  {
+                              "mitecoName":  "San Salvador",
+                              "basin":  "Ebro",
+                              "displayName":  "San Salvador",
+                              "province":  "Huesca",
+                              "community":  "Aragón"
+                          },
+    "santa ana|ebro":  {
+                           "mitecoName":  "Santa Ana",
+                           "basin":  "Ebro",
+                           "displayName":  "Santa Ana",
+                           "province":  "Huesca",
+                           "community":  "Aragón"
+                       },
+    "santa maria de belsue|ebro":  {
+                                       "mitecoName":  "Santa María de Belsué",
+                                       "basin":  "Ebro",
+                                       "displayName":  "Santa María Belsué",
+                                       "province":  "Huesca",
+                                       "community":  "Aragón"
+                                   },
+    "santolea|ebro":  {
+                          "mitecoName":  "Santolea",
+                          "basin":  "Ebro",
+                          "displayName":  "Santolea",
+                          "province":  "Teruel",
+                          "community":  "Aragón"
+                      },
+    "sistema aguas limpias|ebro":  {
+                                       "mitecoName":  "Sistema Aguas Limpias",
+                                       "basin":  "Ebro",
+                                       "displayName":  "Sistema Aguas Limpias",
+                                       "province":  "Huesca",
+                                       "community":  "Aragón"
+                                   },
+    "sistema alto caldares|ebro":  {
+                                       "mitecoName":  "Sistema Alto Caldarés",
+                                       "basin":  "Ebro",
+                                       "displayName":  "Sistema Alto Caldarés",
+                                       "province":  "Huesca",
+                                       "community":  "Aragón"
+                                   },
+    "sistema capdella|ebro":  {
+                                  "mitecoName":  "Sistema Capdella",
+                                  "basin":  "Ebro",
+                                  "displayName":  "Sistema Capdella",
+                                  "province":  "Lleida",
+                                  "community":  "Cataluña"
+                              },
+    "sistema escarra|ebro":  {
+                                 "mitecoName":  "Sistema Escarra",
+                                 "basin":  "Ebro",
+                                 "displayName":  "Sistema Escarra",
+                                 "province":  "Huesca",
+                                 "community":  "Aragón"
+                             },
+    "sistema lagos espot|ebro":  {
+                                     "mitecoName":  "Sistema Lagos Espot",
+                                     "basin":  "Ebro",
+                                     "displayName":  "Sistema Lagos Espot",
+                                     "province":  "Lleida",
+                                     "community":  "Cataluña"
+                                 },
+    "sistema valle de aran|ebro":  {
+                                       "mitecoName":  "Sistema Valle de Arán",
+                                       "basin":  "Ebro",
+                                       "displayName":  "Valle de Arán",
+                                       "province":  "Lleida",
+                                       "community":  "Cataluña"
+                                   },
+    "sobron|ebro":  {
+                        "mitecoName":  "Sobrón",
+                        "basin":  "Ebro",
+                        "displayName":  "Sobrón",
+                        "province":  "Burgos",
+                        "community":  "Castilla y León"
+                    },
+    "sotonera|ebro":  {
+                          "mitecoName":  "Sotonera",
+                          "basin":  "Ebro",
+                          "displayName":  "La Sotonera",
+                          "province":  "Huesca",
+                          "community":  "Aragón"
+                      },
+    "terradets|ebro":  {
+                           "mitecoName":  "Terradets",
+                           "basin":  "Ebro",
+                           "displayName":  "Terradets",
+                           "province":  "Lleida",
+                           "community":  "Cataluña"
+                       },
+    "terroba|ebro":  {
+                         "mitecoName":  "Terroba",
+                         "basin":  "Ebro",
+                         "displayName":  "Terroba",
+                         "province":  "La Rioja",
+                         "community":  "La Rioja"
+                     },
+    "torcas las|ebro":  {
+                            "mitecoName":  "Torcas, Las",
+                            "basin":  "Ebro",
+                            "displayName":  "Las Torcas",
+                            "province":  "Zaragoza",
+                            "community":  "Aragón"
+                        },
+    "tranquera la|ebro":  {
+                              "mitecoName":  "Tranquera, La",
+                              "basin":  "Ebro",
+                              "displayName":  "La Tranquera",
+                              "province":  "Zaragoza",
+                              "community":  "Aragón"
+                          },
+    "tremp o talarn|ebro":  {
+                                "mitecoName":  "Tremp ó Talárn",
+                                "basin":  "Ebro",
+                                "displayName":  "Tremp o Talarn",
+                                "province":  "Lleida",
+                                "community":  "Cataluña"
+                            },
+    "ullivarri|ebro":  {
+                           "mitecoName":  "Ullivarri",
+                           "basin":  "Ebro",
+                           "displayName":  "Ullívarri",
+                           "province":  "Álava",
+                           "community":  "País Vasco"
+                       },
+    "urdalur|ebro":  {
+                         "mitecoName":  "Urdalur",
+                         "basin":  "Ebro",
+                         "displayName":  "Urdalur",
+                         "province":  "Navarra",
+                         "community":  "Navarra"
+                     },
+    "urdiceto|ebro":  {
+                          "mitecoName":  "Urdiceto",
+                          "basin":  "Ebro",
+                          "displayName":  "Urdiceto",
+                          "province":  "Huesca",
+                          "community":  "Aragón"
+                      },
+    "urrunaga|ebro":  {
+                          "mitecoName":  "Urrunaga",
+                          "basin":  "Ebro",
+                          "displayName":  "Urrunaga",
+                          "province":  "Álava",
+                          "community":  "País Vasco"
+                      },
+    "vadiello|ebro":  {
+                          "mitecoName":  "Vadiello",
+                          "basin":  "Ebro",
+                          "displayName":  "Vadiello",
+                          "province":  "Huesca",
+                          "community":  "Aragón"
+                      },
+    "val el|ebro":  {
+                        "mitecoName":  "Val, El",
+                        "basin":  "Ebro",
+                        "displayName":  "El Val",
+                        "province":  "Zaragoza",
+                        "community":  "Aragón"
+                    },
+    "valdepatao|ebro":  {
+                            "mitecoName":  "Valdepatao",
+                            "basin":  "Ebro",
+                            "displayName":  "Valdepatao",
+                            "province":  "Huesca",
+                            "community":  "Aragón"
+                        },
+    "yesa|ebro":  {
+                      "mitecoName":  "Yesa",
+                      "basin":  "Ebro",
+                      "displayName":  "Yesa",
+                      "province":  "Navarra",
+                      "community":  "Navarra"
+                  },
+    "boadella|cuencas internas de cataluna":  {
+                                                  "mitecoName":  "Boadella",
+                                                  "basin":  "Cuencas Internas de Cataluña",
+                                                  "displayName":  "Boadella",
+                                                  "province":  "Girona",
+                                                  "community":  "Cataluña"
+                                              },
+    "la baells|cuencas internas de cataluna":  {
+                                                   "mitecoName":  "La Baells",
+                                                   "basin":  "Cuencas Internas de Cataluña",
+                                                   "displayName":  "La Baells",
+                                                   "province":  "Barcelona",
+                                                   "community":  "Cataluña"
+                                               },
+    "la llosa del cavall|cuencas internas de cataluna":  {
+                                                             "mitecoName":  "La Llosa del Cavall",
+                                                             "basin":  "Cuencas Internas de Cataluña",
+                                                             "displayName":  "La Llosa del Cavall",
+                                                             "province":  "Lleida",
+                                                             "community":  "Cataluña"
+                                                         },
+    "riudecanyes|cuencas internas de cataluna":  {
+                                                     "mitecoName":  "Riudecanyes",
+                                                     "basin":  "Cuencas Internas de Cataluña",
+                                                     "displayName":  "Riudecanyes",
+                                                     "province":  "Tarragona",
+                                                     "community":  "Cataluña"
+                                                 },
+    "sant pons|cuencas internas de cataluna":  {
+                                                   "mitecoName":  "Sant Pons",
+                                                   "basin":  "Cuencas Internas de Cataluña",
+                                                   "displayName":  "Sant Pons",
+                                                   "province":  "Lleida",
+                                                   "community":  "Cataluña"
+                                               },
+    "sau|cuencas internas de cataluna":  {
+                                             "mitecoName":  "Sau",
+                                             "basin":  "Cuencas Internas de Cataluña",
+                                             "displayName":  "Sau",
+                                             "province":  "Barcelona",
+                                             "community":  "Cataluña"
+                                         },
+    "susqueda|cuencas internas de cataluna":  {
+                                                  "mitecoName":  "Susqueda",
+                                                  "basin":  "Cuencas Internas de Cataluña",
+                                                  "displayName":  "Susqueda",
+                                                  "province":  "Girona",
+                                                  "community":  "Cataluña"
+                                              },
+    "barrie de la maza|galicia costa":  {
+                                            "mitecoName":  "Barrie de la Maza",
+                                            "basin":  "Galicia Costa",
+                                            "displayName":  "Barrié de la Maza",
+                                            "province":  "A Coruña",
+                                            "community":  "Galicia"
+                                        },
+    "cecebre|galicia costa":  {
+                                  "mitecoName":  "Cecebre",
+                                  "basin":  "Galicia Costa",
+                                  "displayName":  "Cecebre",
+                                  "province":  "A Coruña",
+                                  "community":  "Galicia"
+                              },
+    "eiras|galicia costa":  {
+                                "mitecoName":  "Eiras",
+                                "basin":  "Galicia Costa",
+                                "displayName":  "Eiras",
+                                "province":  "Pontevedra",
+                                "community":  "Galicia"
+                            },
+    "eume|galicia costa":  {
+                               "mitecoName":  "Eume",
+                               "basin":  "Galicia Costa",
+                               "displayName":  "Eume",
+                               "province":  "A Coruña",
+                               "community":  "Galicia"
+                           },
+    "fervenza|galicia costa":  {
+                                   "mitecoName":  "Fervenza",
+                                   "basin":  "Galicia Costa",
+                                   "displayName":  "Fervenza",
+                                   "province":  "A Coruña",
+                                   "community":  "Galicia"
+                               },
+    "forcadas as|galicia costa":  {
+                                      "mitecoName":  "Forcadas, As",
+                                      "basin":  "Galicia Costa",
+                                      "displayName":  "Forcadas",
+                                      "province":  "A Coruña",
+                                      "community":  "Galicia"
+                                  },
+    "portodemouros|galicia costa":  {
+                                        "mitecoName":  "Portodemouros",
+                                        "basin":  "Galicia Costa",
+                                        "displayName":  "Portodemouros",
+                                        "province":  "Pontevedra",
+                                        "community":  "Galicia"
+                                    },
+    "ribeira a|galicia costa":  {
+                                    "mitecoName":  "Ribeira, A",
+                                    "basin":  "Galicia Costa",
+                                    "displayName":  "La Ribeira",
+                                    "province":  "A Coruña",
+                                    "community":  "Galicia"
+                                },
+    "riocobo|galicia costa":  {
+                                  "mitecoName":  "Riocobo",
+                                  "basin":  "Galicia Costa",
+                                  "displayName":  "Riocobo",
+                                  "province":  "Lugo",
+                                  "community":  "Galicia"
+                              },
+    "sta uxia|galicia costa":  {
+                                   "mitecoName":  "Sta Uxia",
+                                   "basin":  "Galicia Costa",
+                                   "displayName":  "Santa Eugenia",
+                                   "province":  "A Coruña",
+                                   "community":  "Galicia"
+                               },
+    "villagudin|galicia costa":  {
+                                     "mitecoName":  "Villagudín",
+                                     "basin":  "Galicia Costa",
+                                     "displayName":  "Villagudín",
+                                     "province":  "A Coruña",
+                                     "community":  "Galicia"
+                                 },
+    "alfilorios|cantabrico occidental":  {
+                                             "mitecoName":  "Alfilorios",
+                                             "basin":  "Cantábrico Occidental",
+                                             "displayName":  "Alfilorios",
+                                             "province":  "Asturias",
+                                             "community":  "Asturias"
+                                         },
+    "alsa mediajo|cantabrico occidental":  {
+                                               "mitecoName":  "Alsa - Mediajo",
+                                               "basin":  "Cantábrico Occidental",
+                                               "displayName":  "Alsa-mediajo",
+                                               "province":  "Cantabria",
+                                               "community":  "Cantabria"
+                                           },
+    "anarbe|cantabrico oriental":  {
+                                       "mitecoName":  "Añarbe",
+                                       "basin":  "Cantábrico Oriental",
+                                       "displayName":  "Añarbe",
+                                       "province":  "Navarra",
+                                       "community":  "Navarra"
+                                   },
+    "arbon|cantabrico occidental":  {
+                                        "mitecoName":  "Arbón",
+                                        "basin":  "Cantábrico Occidental",
+                                        "displayName":  "Arbón",
+                                        "province":  "Asturias",
+                                        "community":  "Asturias"
+                                    },
+    "barca la|cantabrico occidental":  {
+                                           "mitecoName":  "Barca, La",
+                                           "basin":  "Cantábrico Occidental",
+                                           "displayName":  "La Barca",
+                                           "province":  "Asturias",
+                                           "community":  "Asturias"
+                                       },
+    "cohilla la|cantabrico occidental":  {
+                                             "mitecoName":  "Cohilla, La",
+                                             "basin":  "Cantábrico Occidental",
+                                             "displayName":  "La Cohilla",
+                                             "province":  "Cantabria",
+                                             "community":  "Cantabria"
+                                         },
+    "doiras|cantabrico occidental":  {
+                                         "mitecoName":  "Doiras",
+                                         "basin":  "Cantábrico Occidental",
+                                         "displayName":  "Doiras",
+                                         "province":  "Asturias",
+                                         "community":  "Asturias"
+                                     },
+    "ibiur|cantabrico oriental":  {
+                                      "mitecoName":  "Ibiur",
+                                      "basin":  "Cantábrico Oriental",
+                                      "displayName":  "Ibiur",
+                                      "province":  "Guipúzcoa",
+                                      "community":  "País Vasco"
+                                  },
+    "ordunte|cantabrico oriental":  {
+                                        "mitecoName":  "Ordunte",
+                                        "basin":  "Cantábrico Oriental",
+                                        "displayName":  "Ordunte",
+                                        "province":  "Burgos",
+                                        "community":  "Castilla y León"
+                                    },
+    "rioseco|cantabrico occidental":  {
+                                          "mitecoName":  "Rioseco",
+                                          "basin":  "Cantábrico Occidental",
+                                          "displayName":  "Rioseco",
+                                          "province":  "Asturias",
+                                          "community":  "Asturias"
+                                      },
+    "salime|cantabrico occidental":  {
+                                         "mitecoName":  "Salime",
+                                         "basin":  "Cantábrico Occidental",
+                                         "displayName":  "Salime",
+                                         "province":  "Asturias",
+                                         "community":  "Asturias"
+                                     },
+    "san anton|cantabrico oriental":  {
+                                          "mitecoName":  "San Antón",
+                                          "basin":  "Cantábrico Oriental",
+                                          "displayName":  "San Antón",
+                                          "province":  "Navarra",
+                                          "community":  "Navarra"
+                                      },
+    "tanes|cantabrico occidental":  {
+                                        "mitecoName":  "Tanes",
+                                        "basin":  "Cantábrico Occidental",
+                                        "displayName":  "Tanes",
+                                        "province":  "Asturias",
+                                        "community":  "Asturias"
+                                    },
+    "ibai eder|cuencas internas del pais vasco":  {
+                                                      "mitecoName":  "Ibai-Eder",
+                                                      "basin":  "Cuencas Internas del País Vasco",
+                                                      "displayName":  "Ibai-Eder",
+                                                      "province":  "Guipúzcoa",
+                                                      "community":  "País Vasco"
+                                                  },
+    "urkulu|cuencas internas del pais vasco":  {
+                                                   "mitecoName":  "Urkulu",
+                                                   "basin":  "Cuencas Internas del País Vasco",
+                                                   "displayName":  "Urkulu",
+                                                   "province":  "Guipúzcoa",
+                                                   "community":  "País Vasco"
+                                               },
+    "almodovar|guadalete barbate":  {
+                                        "mitecoName":  "Almodóvar",
+                                        "basin":  "Guadalete-Barbate",
+                                        "displayName":  "Almodóvar",
+                                        "province":  "Cádiz",
+                                        "community":  "Andalucía"
+                                    },
+    "arcos de la frontera|guadalete barbate":  {
+                                                   "mitecoName":  "Arcos de la Frontera",
+                                                   "basin":  "Guadalete-Barbate",
+                                                   "displayName":  "Arcos",
+                                                   "province":  "Cádiz",
+                                                   "community":  "Andalucía"
+                                               },
+    "barbate|guadalete barbate":  {
+                                      "mitecoName":  "Barbate",
+                                      "basin":  "Guadalete-Barbate",
+                                      "displayName":  "Barbate",
+                                      "province":  "Cádiz",
+                                      "community":  "Andalucía"
+                                  },
+    "bornos|guadalete barbate":  {
+                                     "mitecoName":  "Bornos",
+                                     "basin":  "Guadalete-Barbate",
+                                     "displayName":  "Bornos",
+                                     "province":  "Cádiz",
+                                     "community":  "Andalucía"
+                                 },
+    "celemin|guadalete barbate":  {
+                                      "mitecoName":  "Celemín",
+                                      "basin":  "Guadalete-Barbate",
+                                      "displayName":  "Celemín",
+                                      "province":  "Cádiz",
+                                      "community":  "Andalucía"
+                                  },
+    "corumbel bajo|tinto odiel y piedras":  {
+                                                "mitecoName":  "Corumbel Bajo",
+                                                "basin":  "Tinto, Odiel y Piedras",
+                                                "displayName":  "Corumbel Bajo",
+                                                "province":  "Huelva",
+                                                "community":  "Andalucía"
+                                            },
+    "guadalcacin ii|guadalete barbate":  {
+                                             "mitecoName":  "Guadalcacín II",
+                                             "basin":  "Guadalete-Barbate",
+                                             "displayName":  "Guadalcacín",
+                                             "province":  "Cádiz",
+                                             "community":  "Andalucía"
+                                         },
+    "hurones los|guadalete barbate":  {
+                                          "mitecoName":  "Hurones, Los",
+                                          "basin":  "Guadalete-Barbate",
+                                          "displayName":  "Los Hurones",
+                                          "province":  "Cádiz",
+                                          "community":  "Andalucía"
+                                      },
+    "jarrama|tinto odiel y piedras":  {
+                                          "mitecoName":  "Jarrama",
+                                          "basin":  "Tinto, Odiel y Piedras",
+                                          "displayName":  "Jarrama",
+                                          "province":  "Huelva",
+                                          "community":  "Andalucía"
+                                      },
+    "los machos|tinto odiel y piedras":  {
+                                             "mitecoName":  "Los Machos",
+                                             "basin":  "Tinto, Odiel y Piedras",
+                                             "displayName":  "Los Machos",
+                                             "province":  "Huelva",
+                                             "community":  "Andalucía"
+                                         },
+    "odiel|tinto odiel y piedras":  {
+                                        "mitecoName":  "Odiel",
+                                        "basin":  "Tinto, Odiel y Piedras",
+                                        "displayName":  "Odiel",
+                                        "province":  "Huelva",
+                                        "community":  "Andalucía"
+                                    },
+    "olivargas|tinto odiel y piedras":  {
+                                            "mitecoName":  "Olivargas",
+                                            "basin":  "Tinto, Odiel y Piedras",
+                                            "displayName":  "Olivargas",
+                                            "province":  "Huelva",
+                                            "community":  "Andalucía"
+                                        },
+    "piedras|tinto odiel y piedras":  {
+                                          "mitecoName":  "Piedras",
+                                          "basin":  "Tinto, Odiel y Piedras",
+                                          "displayName":  "Piedras",
+                                          "province":  "Huelva",
+                                          "community":  "Andalucía"
+                                      },
+    "sancho|tinto odiel y piedras":  {
+                                         "mitecoName":  "Sancho",
+                                         "basin":  "Tinto, Odiel y Piedras",
+                                         "displayName":  "El Sancho",
+                                         "province":  "Huelva",
+                                         "community":  "Andalucía"
+                                     },
+    "zahara el gastor|guadalete barbate":  {
+                                               "mitecoName":  "Zahara-El Gastor",
+                                               "basin":  "Guadalete-Barbate",
+                                               "displayName":  "Zahara - El Gastor",
+                                               "province":  "Cádiz",
+                                               "community":  "Andalucía"
+                                           }
+}

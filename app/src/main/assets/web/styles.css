@@ -562,6 +562,46 @@ body {
 }
 
 /* Barras de embalses */
+.reservoir-summary-box {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.reservoir-summary-total {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1A202C;
+}
+
+.reservoir-summary-date {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #2B6CB0;
+  margin-top: 2px;
+}
+
+.reservoir-footer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.reservoir-link-btn {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #2B6CB0;
+  cursor: pointer;
+}
+
 .reservoir-item {
   margin-bottom: 8px;
 }
@@ -1527,6 +1567,17 @@ body.dark-theme .lunar-cloud-card.cloudy-high {
 }
 body.dark-theme .reservoir-bar-track {
   background: #334155;
+}
+body.dark-theme .reservoir-summary-box {
+  background: #1E293B;
+  border-color: #334155;
+}
+body.dark-theme .reservoir-summary-total {
+  color: #F1F5F9;
+}
+body.dark-theme .reservoir-summary-date,
+body.dark-theme .reservoir-link-btn {
+  color: #60A5FA;
 }
 body.dark-theme .radar-map-box {
   border-color: #334155;

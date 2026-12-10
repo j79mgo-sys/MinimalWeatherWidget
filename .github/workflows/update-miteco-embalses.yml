@@ -1,0 +1,40 @@
+name: Actualizar embalses desde MITECO
+
+on:
+  schedule:
+    # MITECO publica el Boletín Hidrológico Semanal los martes (mediodía/tarde CET)
+    - cron: '0 14 * * 2'
+    - cron: '0 20 * * 2'
+    - cron: '0 9 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-embalses:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar mdbtools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mdbtools
+
+      - name: Descargar BD-Embalses MITECO y actualizar JSON
+        run: python3 scripts/update_miteco_embalses.py
+
+      - name: Guardar cambios si hay boletín nuevo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet docs/embalses.json app/src/main/assets/web/embalses.json; then
+            echo "Sin cambios en los datos de embalses del MITECO."
+          else
+            UPDATED_DATE=$(python3 -c "import json; print(json.load(open('docs/embalses.json', encoding='utf-8'))['updatedDate'])")
+            git add docs/embalses.json app/src/main/assets/web/embalses.json
+            git commit -m "Actualizar embalses MITECO (${UPDATED_DATE})"
+            git push
+          fi

@@ -478,143 +478,73 @@ function buildFallbackTidesForDay(dateStr) {
 }
 
 // =========================================================================
-// EMBALSES DE ESPAÑA (Mismos datos exactos de MainActivity.kt)
+// EMBALSES DE ESPAÑA (Boletín Hidrológico Semanal oficial del MITECO)
 // =========================================================================
-const SPAIN_RESERVOIRS_DATA = [
-  {
-    communityName: 'Andalucía',
-    provinces: [
-      { provinceName: 'Cádiz', reservoirs: [
-        { name: 'Guadalcacín II', capacityHm3: 800.3, storedHm3: 312.0 },
-        { name: 'Zahara - El Gastor', capacityHm3: 223.0, storedHm3: 78.5 },
-        { name: 'Bornos', capacityHm3: 200.0, storedHm3: 72.0 },
-        { name: 'Celemín', capacityHm3: 45.0, storedHm3: 18.2 },
-        { name: 'Barbate', capacityHm3: 228.0, storedHm3: 64.0 }
-      ]},
-      { provinceName: 'Sevilla', reservoirs: [
-        { name: 'José Torán', capacityHm3: 113.0, storedHm3: 48.0 },
-        { name: 'El Pintado', capacityHm3: 213.0, storedHm3: 92.5 },
-        { name: 'Gergal', capacityHm3: 35.0, storedHm3: 24.0 }
-      ]},
-      { provinceName: 'Málaga', reservoirs: [
-        { name: 'La Viñuela', capacityHm3: 164.0, storedHm3: 35.2 },
-        { name: 'Guadalhorce', capacityHm3: 126.0, storedHm3: 42.0 },
-        { name: 'Conde de Guadalhorce', capacityHm3: 67.0, storedHm3: 28.5 }
-      ]},
-      { provinceName: 'Granada', reservoirs: [
-        { name: 'Negratín', capacityHm3: 567.0, storedHm3: 195.0 },
-        { name: 'Bermejales', capacityHm3: 102.0, storedHm3: 44.0 },
-        { name: 'Rules', capacityHm3: 117.0, storedHm3: 65.0 }
-      ]},
-      { provinceName: 'Córdoba', reservoirs: [
-        { name: 'Iznájar', capacityHm3: 981.0, storedHm3: 320.0 },
-        { name: 'Bembézar', capacityHm3: 342.0, storedHm3: 145.0 },
-        { name: 'San Rafael de Navallana', capacityHm3: 157.0, storedHm3: 82.0 }
-      ]},
-      { provinceName: 'Jaén', reservoirs: [
-        { name: 'Tranco de Beas', capacityHm3: 498.0, storedHm3: 210.0 },
-        { name: 'Guadalmena', capacityHm3: 400.0, storedHm3: 168.0 },
-        { name: 'Jándula', capacityHm3: 56.0, storedHm3: 24.0 }
-      ]},
-      { provinceName: 'Huelva', reservoirs: [
-        { name: 'Aracena', capacityHm3: 128.0, storedHm3: 85.0 },
-        { name: 'Chanza', capacityHm3: 341.0, storedHm3: 210.0 }
-      ]},
-      { provinceName: 'Almería', reservoirs: [
-        { name: 'Cuevas del Almanzora', capacityHm3: 159.0, storedHm3: 28.0 },
-        { name: 'Benínar', capacityHm3: 69.0, storedHm3: 12.5 }
-      ]}
-    ]
-  },
-  {
-    communityName: 'Madrid',
-    provinces: [
-      { provinceName: 'Madrid', reservoirs: [
-        { name: 'El Atazar', capacityHm3: 425.0, storedHm3: 290.0 },
-        { name: 'Valmayor', capacityHm3: 124.0, storedHm3: 88.0 },
-        { name: 'Santillana', capacityHm3: 91.0, storedHm3: 68.0 },
-        { name: 'El Pardo', capacityHm3: 47.0, storedHm3: 38.0 }
-      ]}
-    ]
-  },
-  {
-    communityName: 'Castilla-La Mancha',
-    provinces: [
-      { provinceName: 'Guadalajara', reservoirs: [
-        { name: 'Entrepeñas', capacityHm3: 835.0, storedHm3: 310.0 },
-        { name: 'Buendía', capacityHm3: 1639.0, storedHm3: 480.0 },
-        { name: 'Alcorlo', capacityHm3: 180.0, storedHm3: 115.0 }
-      ]},
-      { provinceName: 'Toledo', reservoirs: [
-        { name: 'Cazalegas', capacityHm3: 10.0, storedHm3: 6.5 }
-      ]},
-      { provinceName: 'Ciudad Real', reservoirs: [
-        { name: 'Gasset', capacityHm3: 39.0, storedHm3: 22.0 },
-        { name: 'Torre de Abraham', capacityHm3: 183.0, storedHm3: 45.0 }
-      ]}
-    ]
-  },
-  {
-    communityName: 'Cataluña',
-    provinces: [
-      { provinceName: 'Barcelona', reservoirs: [
-        { name: 'Sau', capacityHm3: 151.0, storedHm3: 42.0 },
-        { name: 'Susqueda', capacityHm3: 233.0, storedHm3: 78.0 }
-      ]},
-      { provinceName: 'Gerona', reservoirs: [
-        { name: 'Boadella', capacityHm3: 61.0, storedHm3: 28.0 }
-      ]},
-      { provinceName: 'Lérida', reservoirs: [
-        { name: 'Canelles', capacityHm3: 679.0, storedHm3: 245.0 },
-        { name: 'Santa Ana', capacityHm3: 237.0, storedHm3: 110.0 }
-      ]}
-    ]
-  },
-  {
-    communityName: 'Aragón',
-    provinces: [
-      { provinceName: 'Zaragoza', reservoirs: [
-        { name: 'Mequinenza', capacityHm3: 1533.0, storedHm3: 980.0 },
-        { name: 'Yesa', capacityHm3: 447.0, storedHm3: 210.0 }
-      ]},
-      { provinceName: 'Huesca', reservoirs: [
-        { name: 'Mediano', capacityHm3: 436.0, storedHm3: 260.0 },
-        { name: 'El Grado', capacityHm3: 400.0, storedHm3: 230.0 }
-      ]}
-    ]
-  },
-  {
-    communityName: 'Comunidad Valenciana',
-    provinces: [
-      { provinceName: 'Valencia', reservoirs: [
-        { name: 'Tous', capacityHm3: 379.0, storedHm3: 145.0 },
-        { name: 'Loriguilla', capacityHm3: 73.0, storedHm3: 31.0 }
-      ]},
-      { provinceName: 'Alicante', reservoirs: [
-        { name: 'Amadorio', capacityHm3: 16.0, storedHm3: 8.5 },
-        { name: 'Tibi', capacityHm3: 4.0, storedHm3: 2.0 }
-      ]}
-    ]
-  },
-  {
-    communityName: 'Castilla y León',
-    provinces: [
-      { provinceName: 'León', reservoirs: [
-        { name: 'Riaño', capacityHm3: 651.0, storedHm3: 410.0 },
-        { name: 'Barrios de Luna', capacityHm3: 308.0, storedHm3: 195.0 }
-      ]},
-      { provinceName: 'Burgos', reservoirs: [
-        { name: 'Ebro', capacityHm3: 541.0, storedHm3: 320.0 }
-      ]},
-      { provinceName: 'Salamanca', reservoirs: [
-        { name: 'Almendra', capacityHm3: 2648.0, storedHm3: 1420.0 }
-      ]}
-    ]
-  }
+const MITECO_CACHE_KEY = 'miteco_embalses_cache_v1';
+let mitecoReservoirsData = null;
+let mitecoReservoirsPromise = null;
+
+const PROVINCE_GEO_INDEX = [
+  { provinceName: 'Almería', lat: 36.84, lon: -2.46, aliases: [] },
+  { provinceName: 'Cádiz', lat: 36.53, lon: -5.85, aliases: ['medina', 'sidonia', 'jerez', 'chiclana', 'san fernando', 'tarifa', 'algeciras', 'puerto de santa maria', 'puerto real', 'rota', 'sanlucar', 'ubrique', 'conil', 'barbate', 'arcos', 'vejer', 'la linea', 'chipiona'] },
+  { provinceName: 'Córdoba', lat: 37.88, lon: -4.78, aliases: ['lucena', 'puente genil', 'montilla'] },
+  { provinceName: 'Granada', lat: 37.18, lon: -3.60, aliases: ['motril', 'almunecar', 'baza', 'guadix'] },
+  { provinceName: 'Huelva', lat: 37.26, lon: -6.94, aliases: ['lepe', 'almonte', 'ayamonte', 'aracena'] },
+  { provinceName: 'Jaén', lat: 37.77, lon: -3.79, aliases: ['linares', 'ubeda', 'andujar', 'baeza', 'cazorla'] },
+  { provinceName: 'Málaga', lat: 36.72, lon: -4.42, aliases: ['marbella', 'fuengirola', 'torremolinos', 'estepona', 'ronda', 'antequera', 'velez'] },
+  { provinceName: 'Sevilla', lat: 37.39, lon: -5.98, aliases: ['dos hermanas', 'alcala de guadaira', 'utrera', 'ecija', 'carmona'] },
+  { provinceName: 'Huesca', lat: 42.14, lon: -0.41, aliases: ['jaca', 'barbastro', 'monzon'] },
+  { provinceName: 'Teruel', lat: 40.35, lon: -1.11, aliases: ['alcaniz'] },
+  { provinceName: 'Zaragoza', lat: 41.65, lon: -0.89, aliases: ['calatayud', 'caspe'] },
+  { provinceName: 'Asturias', lat: 43.36, lon: -5.85, aliases: ['oviedo', 'gijon', 'aviles'] },
+  { provinceName: 'Cantabria', lat: 43.18, lon: -4.03, aliases: ['santander', 'torrelavega', 'laredo'] },
+  { provinceName: 'Ávila', lat: 40.66, lon: -4.70, aliases: [] },
+  { provinceName: 'Burgos', lat: 42.34, lon: -3.70, aliases: ['aranda de duero', 'miranda de ebro'] },
+  { provinceName: 'León', lat: 42.60, lon: -5.57, aliases: ['ponferrada', 'astorga'] },
+  { provinceName: 'Palencia', lat: 42.01, lon: -4.53, aliases: [] },
+  { provinceName: 'Salamanca', lat: 40.97, lon: -5.66, aliases: ['bejar', 'ciudad rodrigo'] },
+  { provinceName: 'Segovia', lat: 40.95, lon: -4.12, aliases: [] },
+  { provinceName: 'Soria', lat: 41.76, lon: -2.47, aliases: [] },
+  { provinceName: 'Valladolid', lat: 41.65, lon: -4.72, aliases: [] },
+  { provinceName: 'Zamora', lat: 41.50, lon: -5.74, aliases: ['benavente'] },
+  { provinceName: 'Albacete', lat: 38.99, lon: -1.86, aliases: ['hellin', 'almansa'] },
+  { provinceName: 'Ciudad Real', lat: 38.99, lon: -3.93, aliases: ['puertollano', 'tomelloso', 'valdepenas'] },
+  { provinceName: 'Cuenca', lat: 40.07, lon: -2.14, aliases: ['tarancon'] },
+  { provinceName: 'Guadalajara', lat: 40.63, lon: -3.16, aliases: [] },
+  { provinceName: 'Toledo', lat: 39.86, lon: -4.02, aliases: ['talavera'] },
+  { provinceName: 'Barcelona', lat: 41.39, lon: 2.17, aliases: ['sabadell', 'terrassa', 'badalona', 'mataro', 'manresa', 'vic'] },
+  { provinceName: 'Girona', lat: 41.98, lon: 2.82, aliases: ['gerona', 'figueres', 'blanes'] },
+  { provinceName: 'Lleida', lat: 41.62, lon: 0.62, aliases: ['lerida'] },
+  { provinceName: 'Tarragona', lat: 41.12, lon: 1.25, aliases: ['reus', 'tortosa'] },
+  { provinceName: 'Madrid', lat: 40.42, lon: -3.70, aliases: ['mostoles', 'alcala de henares', 'fuenlabrada', 'leganes', 'getafe', 'alcorcon', 'torrejon', 'aranjuez'] },
+  { provinceName: 'Alicante', lat: 38.35, lon: -0.48, aliases: ['javea', 'xabia', 'denia', 'benidorm', 'calpe', 'altea', 'elche', 'elx', 'torrevieja', 'orihuela', 'alcoy'] },
+  { provinceName: 'Castellón', lat: 39.99, lon: -0.05, aliases: ['castello', 'vila real', 'vinaros'] },
+  { provinceName: 'Valencia', lat: 39.47, lon: -0.38, aliases: ['gandia', 'sagunto', 'paterna', 'torrent', 'xativa'] },
+  { provinceName: 'Badajoz', lat: 38.88, lon: -6.97, aliases: ['merida', 'don benito', 'almendralejo', 'zafra'] },
+  { provinceName: 'Cáceres', lat: 39.48, lon: -6.37, aliases: ['plasencia', 'navalmoral', 'trujillo'] },
+  { provinceName: 'A Coruña', lat: 43.37, lon: -8.40, aliases: ['la coruna', 'coruna', 'santiago de compostela', 'ferrol'] },
+  { provinceName: 'Lugo', lat: 43.01, lon: -7.56, aliases: ['monforte'] },
+  { provinceName: 'Ourense', lat: 42.34, lon: -7.86, aliases: ['orense'] },
+  { provinceName: 'Pontevedra', lat: 42.43, lon: -8.64, aliases: ['vigo', 'vilagarcia'] },
+  { provinceName: 'La Rioja', lat: 42.47, lon: -2.45, aliases: ['logrono', 'calahorra', 'haro'] },
+  { provinceName: 'Navarra', lat: 42.82, lon: -1.64, aliases: ['pamplona', 'iruna', 'tudela'] },
+  { provinceName: 'Álava', lat: 42.85, lon: -2.67, aliases: ['araba', 'vitoria', 'gasteiz'] },
+  { provinceName: 'Guipúzcoa', lat: 43.32, lon: -1.98, aliases: ['gipuzkoa', 'san sebastian', 'donostia', 'irun', 'bilbao', 'vizcaya', 'bizkaia'] },
+  { provinceName: 'Murcia', lat: 37.99, lon: -1.13, aliases: ['cartagena', 'lorca', 'molina de segura', 'cieza'] }
 ];
 
 function normalizeText(str) {
   return (str || '').toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function formatHm3(val) {
+  const n = Number(val) || 0;
+  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+}
+
+function formatPctEs(val) {
+  const n = Number(val) || 0;
+  return `${n.toFixed(1).replace('.', ',')}%`;
 }
 
 function getReservoirPct(res) {
@@ -628,23 +558,89 @@ function getReservoirStatus(pct) {
   return 'Pre Alerta / Sequía';
 }
 
-function findProvinceDataForCity(city) {
+function getReservoirBarColor(pct) {
+  if (pct <= 20) return '#E53E3E';
+  if (pct <= 40) return '#DD6B20';
+  return '#3182CE';
+}
+
+async function ensureMitecoReservoirsLoaded(forceRefresh = false) {
+  if (!forceRefresh && mitecoReservoirsData) return mitecoReservoirsData;
+  if (!forceRefresh && mitecoReservoirsPromise) return mitecoReservoirsPromise;
+
+  const url = forceRefresh ? `./embalses.json?t=${Date.now()}` : './embalses.json';
+  const task = (async () => {
+    try {
+      const resp = await fetch(url, { cache: 'no-cache' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      if (json && Array.isArray(json.communities) && json.communities.length > 0) {
+        mitecoReservoirsData = json;
+        try { localStorage.setItem(MITECO_CACHE_KEY, JSON.stringify(json)); } catch (_) {}
+        return json;
+      }
+    } catch (_) {
+      // Fallback a caché local si no hay conexión
+      try {
+        const cached = localStorage.getItem(MITECO_CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && Array.isArray(parsed.communities)) {
+            mitecoReservoirsData = parsed;
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+    return mitecoReservoirsData;
+  })();
+
+  mitecoReservoirsPromise = task;
+  const res = await task;
+  if (mitecoReservoirsPromise === task) mitecoReservoirsPromise = null;
+  return res;
+}
+
+function resolveProvinceNameForLocation(city, lat, lon) {
   const cleanCity = normalizeText(city);
-  for (const comm of SPAIN_RESERVOIRS_DATA) {
-    for (const prov of comm.provinces) {
-      const cleanProv = normalizeText(prov.provinceName);
-      if (cleanCity.includes(cleanProv) || cleanProv.includes(cleanCity)) return prov;
+  if (cleanCity) {
+    for (const p of PROVINCE_GEO_INDEX) {
+      const cleanProv = normalizeText(p.provinceName);
+      if (cleanCity === cleanProv || cleanCity.includes(cleanProv)) return p.provinceName;
+    }
+    for (const p of PROVINCE_GEO_INDEX) {
+      if (p.aliases.some(a => cleanCity === a || cleanCity.includes(a))) return p.provinceName;
     }
   }
-  const cadizTowns = ['medina', 'sidonia', 'cadiz', 'jerez', 'chiclana', 'san fernando', 'tarifa', 'algeciras', 'puerto', 'rota', 'sanlucar', 'ubrique', 'conil'];
-  if (cadizTowns.some(t => cleanCity.includes(t))) {
-    return SPAIN_RESERVOIRS_DATA[0].provinces[0];
+  const latNum = Number(lat);
+  const lonNum = Number(lon);
+  if (!Number.isNaN(latNum) && !Number.isNaN(lonNum) && latNum >= 35.0 && latNum <= 44.5 && lonNum >= -10.5 && lonNum <= 5.0) {
+    const cosLat = Math.cos((latNum * Math.PI) / 180);
+    let best = null;
+    let bestDist = Infinity;
+    for (const p of PROVINCE_GEO_INDEX) {
+      const dLat = p.lat - latNum;
+      const dLon = (p.lon - lonNum) * cosLat;
+      const d = Math.hypot(dLat, dLon);
+      if (d < bestDist) {
+        bestDist = d;
+        best = p.provinceName;
+      }
+    }
+    if (best) return best;
   }
-  const alicanteTowns = ['javea', 'xabia', 'denia', 'benidorm', 'calpe', 'altea', 'elche', 'torrevieja', 'orihuela', 'alcoy'];
-  if (alicanteTowns.some(t => cleanCity.includes(t))) {
-    return SPAIN_RESERVOIRS_DATA.find(c => c.communityName === 'Comunidad Valenciana').provinces[1];
+  return 'Cádiz';
+}
+
+function findProvinceDataForCity(city, lat = currentLat, lon = currentLon) {
+  if (!mitecoReservoirsData || !Array.isArray(mitecoReservoirsData.communities)) return null;
+  const targetName = normalizeText(resolveProvinceNameForLocation(city, lat, lon));
+  for (const comm of mitecoReservoirsData.communities) {
+    for (const prov of comm.provinces) {
+      if (normalizeText(prov.provinceName) === targetName) return prov;
+    }
   }
-  return SPAIN_RESERVOIRS_DATA[0].provinces[0];
+  return mitecoReservoirsData.communities[0]?.provinces?.[0] || null;
 }
 
 const masterCardSeverities = {
@@ -703,79 +699,167 @@ function setCardStatusColor(cardId, level) {
   }
 }
 
-function renderProvinceReservoirsCard(city) {
-  const prov = findProvinceDataForCity(city);
+async function renderProvinceReservoirsCard(city, forceRefresh = false) {
   const titleEl = document.getElementById('embalsesCardTitle');
   const bodyEl = document.getElementById('embalsesBody');
+  const provNameGuess = resolveProvinceNameForLocation(city, currentLat, currentLon);
+
+  if (!mitecoReservoirsData || forceRefresh) {
+    if (titleEl) titleEl.textContent = `💧 Embalses (${provNameGuess})`;
+    if (bodyEl) {
+      bodyEl.innerHTML = `<div class="reservoir-status" style="margin-left:0;">Cargando boletín oficial MITECO...</div>`;
+    }
+    await ensureMitecoReservoirsLoaded(forceRefresh);
+  }
+
+  const prov = findProvinceDataForCity(city, currentLat, currentLon);
+  if (!prov || !Array.isArray(prov.reservoirs) || prov.reservoirs.length === 0) {
+    setCardStatusColor('cardEmbalses', 'ok');
+    if (bodyEl) {
+      bodyEl.innerHTML = `<div class="reservoir-status" style="margin-left:0;">No se pudieron cargar los datos de embalses del MITECO.</div>`;
+    }
+    return;
+  }
+
   const pcts = prov.reservoirs.map(r => getReservoirPct(r));
-  const avgPct = pcts.length ? (pcts.reduce((a, b) => a + b, 0) / pcts.length) : 100;
-  const hasDrought = pcts.some(p => p <= 20) || avgPct <= 25;
+  const provPct = typeof prov.percentage === 'number'
+    ? prov.percentage
+    : (prov.capacityHm3 > 0 ? (prov.storedHm3 / prov.capacityHm3) * 100 : 0);
+  const hasDrought = pcts.some(p => p <= 20) || provPct <= 25;
+
   setCardStatusColor('cardEmbalses', hasDrought ? 'alert' : 'ok');
-  if (titleEl) titleEl.textContent = hasDrought ? `💧 Embalses (${prov.provinceName}) • Sequía` : `💧 Embalses (${prov.provinceName})`;
+  const pctLabel = formatPctEs(provPct);
+  if (titleEl) {
+    titleEl.textContent = hasDrought
+      ? `💧 Embalses (${prov.provinceName}) • Sequía (${pctLabel})`
+      : `💧 Embalses (${prov.provinceName}) • ${pctLabel}`;
+  }
   if (!bodyEl) return;
 
-  let html = '';
+  const updatedDate = mitecoReservoirsData?.updatedDate || 'Sin fecha';
+  const sourceLabel = mitecoReservoirsData?.source || 'MITECO';
+
+  let html = `
+    <div class="reservoir-summary-box">
+      <div class="reservoir-summary-total">Total ${prov.provinceName}: ${formatHm3(prov.storedHm3)} / ${formatHm3(prov.capacityHm3)} hm³ (${pctLabel})</div>
+      <div class="reservoir-summary-date">📅 Datos actualizados: ${updatedDate} · ${sourceLabel}</div>
+    </div>
+  `;
+
   for (const res of prov.reservoirs) {
     const pct = getReservoirPct(res);
     const status = getReservoirStatus(pct);
+    const barColor = getReservoirBarColor(pct);
     html += `
       <div class="reservoir-item">
-        <div class="reservoir-title">• ${res.name}: ${res.storedHm3} hm³ (${pct}%)</div>
-        <div class="reservoir-status">${status} (Capacidad: ${res.capacityHm3} hm³)</div>
-        <div class="reservoir-bar-track"><div class="reservoir-bar-fill" style="width:${pct}%;"></div></div>
+        <div class="reservoir-title">• ${res.name}: ${formatHm3(res.storedHm3)} hm³ (${pct}%)</div>
+        <div class="reservoir-status">${status} (Capacidad: ${formatHm3(res.capacityHm3)} hm³)</div>
+        <div class="reservoir-bar-track"><div class="reservoir-bar-fill" style="width:${pct}%; background:${barColor};"></div></div>
       </div>
     `;
   }
+
+  html += `
+    <div class="reservoir-footer-actions">
+      <button type="button" class="reservoir-link-btn" onclick="openReservoirsExplorer()">🏞️ Ver otras provincias</button>
+      <button type="button" class="reservoir-link-btn" onclick="renderProvinceReservoirsCard(currentCity, true)">🔄 Actualizar</button>
+    </div>
+  `;
+
   bodyEl.innerHTML = html;
 }
 
-function openReservoirsExplorer() {
-  renderReservoirsCommunities();
+async function openReservoirsExplorer() {
   openModal('modalEmbalses');
+  if (!mitecoReservoirsData) {
+    document.getElementById('embalsesModalTitle').textContent = '💧 Embalses de España';
+    document.getElementById('embalsesModalBody').innerHTML = '<div style="padding:12px; color:#64748B;">Cargando boletín oficial del MITECO...</div>';
+    await ensureMitecoReservoirsLoaded(false);
+  }
+  renderReservoirsCommunities();
 }
 
 function renderReservoirsCommunities() {
   document.getElementById('embalsesModalTitle').textContent = '💧 Selecciona Comunidad Autónoma';
   const body = document.getElementById('embalsesModalBody');
-  body.innerHTML = SPAIN_RESERVOIRS_DATA.map((c, idx) => `
+  const communities = mitecoReservoirsData?.communities || [];
+  if (!communities.length) {
+    body.innerHTML = '<div style="padding:10px; color:#64748B;">No se pudieron cargar los datos de embalses del MITECO.</div>';
+    return;
+  }
+  const nat = mitecoReservoirsData.national;
+  const updatedDate = mitecoReservoirsData.updatedDate || '';
+  const sourceLabel = mitecoReservoirsData.source || 'MITECO';
+  let headerHtml = '';
+  if (nat) {
+    headerHtml = `
+      <div class="reservoir-summary-box" style="margin-bottom:10px;">
+        <div class="reservoir-summary-total">España (${nat.reservoirCount || 375} embalses): ${formatHm3(nat.storedHm3)} / ${formatHm3(nat.capacityHm3)} hm³ (${formatPctEs(nat.percentage)})</div>
+        <div class="reservoir-summary-date">📅 Datos actualizados: ${updatedDate} · ${sourceLabel}</div>
+      </div>
+    `;
+  }
+  body.innerHTML = headerHtml + communities.map((c, idx) => `
     <button class="btn-secondary" style="text-align:left;" onclick="renderReservoirsProvinces(${idx})">
-      🗺️ ${c.communityName}
+      🗺️ ${c.communityName} (${c.provinces.length} ${c.provinces.length === 1 ? 'provincia' : 'provincias'})
     </button>
   `).join('');
 }
 
 function renderReservoirsProvinces(commIdx) {
-  const comm = SPAIN_RESERVOIRS_DATA[commIdx];
+  const communities = mitecoReservoirsData?.communities || [];
+  const comm = communities[commIdx];
+  if (!comm) return;
+  if (comm.provinces.length === 1) {
+    renderReservoirsList(commIdx, 0, true);
+    return;
+  }
   document.getElementById('embalsesModalTitle').textContent = `📍 ${comm.communityName} - Provincia`;
   const body = document.getElementById('embalsesModalBody');
   body.innerHTML = comm.provinces.map((p, pIdx) => `
-    <button class="btn-secondary" style="text-align:left;" onclick="renderReservoirsList(${commIdx}, ${pIdx})">
-      💧 ${p.provinceName}
+    <button class="btn-secondary" style="text-align:left; display:flex; justify-content:space-between; align-items:center;" onclick="renderReservoirsList(${commIdx}, ${pIdx})">
+      <span>💧 ${p.provinceName}</span>
+      <span style="font-weight:700; opacity:0.85;">${formatPctEs(p.percentage)}</span>
     </button>
   `).join('') + `<button class="btn-submit" style="margin-top:6px;" onclick="renderReservoirsCommunities()">← Volver</button>`;
 }
 
-function renderReservoirsList(commIdx, provIdx) {
-  const comm = SPAIN_RESERVOIRS_DATA[commIdx];
+function renderReservoirsList(commIdx, provIdx, backToCommunities = false) {
+  const communities = mitecoReservoirsData?.communities || [];
+  const comm = communities[commIdx];
+  if (!comm) return;
   const prov = comm.provinces[provIdx];
+  if (!prov) return;
   const dark = isAppDarkTheme();
+  const updatedDate = mitecoReservoirsData?.updatedDate || '';
+  const sourceLabel = mitecoReservoirsData?.source || 'MITECO';
+
   document.getElementById('embalsesModalTitle').textContent = `🌊 Embalses en ${prov.provinceName}`;
   const body = document.getElementById('embalsesModalBody');
-  let html = '';
+
+  let html = `
+    <div class="reservoir-summary-box" style="margin-bottom:10px;">
+      <div class="reservoir-summary-total">Total provincial: ${formatHm3(prov.storedHm3)} / ${formatHm3(prov.capacityHm3)} hm³ (${formatPctEs(prov.percentage)})</div>
+      <div class="reservoir-summary-date">📅 Datos actualizados: ${updatedDate} · ${sourceLabel}</div>
+    </div>
+  `;
+
   for (const res of prov.reservoirs) {
     const pct = getReservoirPct(res);
     const status = getReservoirStatus(pct);
+    const barColor = getReservoirBarColor(pct);
     html += `
       <div class="settings-card">
         <div style="font-weight:700; color:${dark ? '#F1F5F9' : '#1A202C'};">🌊 ${res.name}</div>
-        <div style="font-size:0.8rem; color:${dark ? '#94A3B8' : '#4A5568'};">Agua: ${res.storedHm3} hm³ / ${res.capacityHm3} hm³ (${pct}%) • ${status}</div>
+        <div style="font-size:0.8rem; color:${dark ? '#94A3B8' : '#4A5568'};">Agua: ${formatHm3(res.storedHm3)} hm³ / ${formatHm3(res.capacityHm3)} hm³ (${pct}%) • ${status}</div>
         <div class="reservoir-bar-track" style="margin-left:0; height:10px;">
-          <div class="reservoir-bar-fill" style="width:${pct}%;"></div>
+          <div class="reservoir-bar-fill" style="width:${pct}%; background:${barColor};"></div>
         </div>
       </div>
     `;
   }
-  html += `<button class="btn-submit" style="margin-top:6px;" onclick="renderReservoirsProvinces(${commIdx})">← Volver</button>`;
+  const backAction = backToCommunities ? 'renderReservoirsCommunities()' : `renderReservoirsProvinces(${commIdx})`;
+  html += `<button class="btn-submit" style="margin-top:6px;" onclick="${backAction}">← Volver</button>`;
   body.innerHTML = html;
 }
 
