@@ -339,22 +339,8 @@ object LunarCardHelper {
         })
         photoBox.addView(photoHeaderCol)
 
-        // Banner de veredicto rápido + cuenta atrás
+        // Banner de veredicto rápido + próxima ventana
         photoBox.addView(buildPhotoVerdictBanner(context, palette, riseEval, setEval, nextOptimal))
-
-        // Dos pistas visuales: Salida lunar vs Atardecer y Puesta lunar vs Amanecer
-        val bestIsRise = when {
-            riseEval.isAvailable && !setEval.isAvailable -> true
-            !riseEval.isAvailable && setEval.isAvailable -> false
-            else -> riseEval.distanceOutsideMins <= setEval.distanceOutsideMins
-        }
-        if (bestIsRise) {
-            photoBox.addView(buildWindowTrackBlock(context, palette, riseEval, isPrimary = true))
-            photoBox.addView(buildWindowTrackBlock(context, palette, setEval, isPrimary = false))
-        } else {
-            photoBox.addView(buildWindowTrackBlock(context, palette, setEval, isPrimary = true))
-            photoBox.addView(buildWindowTrackBlock(context, palette, riseEval, isPrimary = false))
-        }
 
         body.addView(photoBox)
         cardContainer.addView(body)
@@ -413,7 +399,7 @@ object LunarCardHelper {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(10) }
+            )
         }
 
         if (closest != null && closest.isInside) {
@@ -496,78 +482,6 @@ object LunarCardHelper {
         }
 
         return banner
-    }
-
-    private fun buildWindowTrackBlock(
-        context: Context,
-        palette: AppThemeHelper.AppPalette,
-        ev: WindowEventEval,
-        isPrimary: Boolean
-    ): View {
-        val density = context.resources.displayMetrics.density
-        fun dp(v: Int): Int = (v * density).roundToInt()
-
-        val block = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, if (isPrimary) dp(2) else dp(12), 0, 0)
-        }
-
-        val labelRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        val leftTitle = if (ev.isRise) {
-            "🌇 Salida ${ev.moonTimeStr} · Atard. ${ev.sunTimeStr}"
-        } else {
-            "🌅 Puesta ${ev.moonTimeStr} · Aman. ${ev.sunTimeStr}"
-        }
-        labelRow.addView(TextView(context).apply {
-            text = leftTitle
-            textSize = 11.5f
-            typeface = if (isPrimary) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            setTextColor(palette.textPrimary)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f).apply {
-                marginEnd = dp(8)
-            }
-        })
-
-        val statusTxt: String
-        val statusColor: Int
-        if (!ev.isAvailable) {
-            statusTxt = "Sin cruce hoy"
-            statusColor = palette.textMuted
-        } else if (ev.isInside) {
-            statusTxt = "${formatSignedOffset(ev.diffMins)} · ✅ Dentro"
-            statusColor = palette.greenText
-        } else if (ev.distanceOutsideMins <= 90) {
-            statusTxt = "${formatSignedOffset(ev.diffMins)} · a ${formatDuration(ev.distanceOutsideMins)}"
-            statusColor = palette.amberText
-        } else {
-            statusTxt = "${formatSignedOffset(ev.diffMins)} · a ${formatDuration(ev.distanceOutsideMins)}"
-            statusColor = palette.textMuted
-        }
-
-        labelRow.addView(TextView(context).apply {
-            text = statusTxt
-            textSize = 11f
-            isSingleLine = true
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(statusColor)
-        })
-        block.addView(labelRow)
-
-        if (ev.isAvailable) {
-            val gauge = PhotoWindowGaugeView(context, ev, palette).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(36)
-                ).apply { topMargin = dp(4) }
-            }
-            block.addView(gauge)
-        }
-
-        return block
     }
 
     // =========================================================================
@@ -1297,116 +1211,6 @@ object LunarCardHelper {
 
             boldTextPaint.color = palette.textPrimary
             canvas.drawText(pillText, pillCx, pillTop + pillH * 0.70f, boldTextPaint)
-        }
-    }
-
-    // =========================================================================
-    // VISTA 3: BARRA DE PRECISIÓN «VENTANA FOTO LUNA» (DE UN VISTAZO)
-    // =========================================================================
-    private class PhotoWindowGaugeView(
-        context: Context,
-        private val eval: WindowEventEval,
-        private val palette: AppThemeHelper.AppPalette
-    ) : View(context) {
-
-        private val d = context.resources.displayMetrics.density
-        private fun dpF(v: Float): Float = v * d
-
-        private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val windowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val gapPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = dpF(2.2f)
-        }
-        private val sunTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            strokeWidth = dpF(1.6f)
-        }
-        private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val dotRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = dpF(1.8f)
-        }
-        private val tickTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = dpF(9.5f)
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            if (w <= dpF(40f)) return
-
-            val padX = dpF(8f)
-            val barY = dpF(11f)
-            val barH = dpF(8f)
-            val barW = w - padX * 2f
-
-            // Escala dinámica: ±6h por defecto, o ±12h si la luna o el margen supera 5.5h
-            val maxExtentMins = max(
-                abs(eval.diffMins),
-                max(eval.beforeMarginMins, eval.afterMarginMins)
-            )
-            val halfRangeMins = if (maxExtentMins > 330) 720f else 360f
-            val rangeHoursLbl = if (halfRangeMins > 400f) "12h" else "6h"
-
-            fun xOfMins(m: Float): Float {
-                val frac = ((m + halfRangeMins) / (2f * halfRangeMins)).coerceIn(0f, 1f)
-                return padX + frac * barW
-            }
-
-            // Pista base
-            trackPaint.color = if (palette.isDark) Color.parseColor("#1E293B") else Color.parseColor("#E2E8F0")
-            val barRect = RectF(padX, barY - barH / 2f, w - padX, barY + barH / 2f)
-            canvas.drawRoundRect(barRect, barH / 2f, barH / 2f, trackPaint)
-
-            // Zona VERDE de ventana configurada [-before, +after]
-            val winL = xOfMins(-eval.beforeMarginMins.toFloat())
-            val winR = xOfMins(eval.afterMarginMins.toFloat())
-            windowPaint.color = if (palette.isDark) Color.parseColor("#15803D") else Color.parseColor("#48BB78")
-            val winRect = RectF(winL, barY - barH / 2f, max(winL + dpF(3f), winR), barY + barH / 2f)
-            canvas.drawRoundRect(winRect, barH / 2f, barH / 2f, windowPaint)
-
-            // Línea de brecha hasta el borde más cercano cuando está fuera de ventana
-            val moonX = xOfMins(eval.diffMins.toFloat())
-            val isClose = !eval.isInside && eval.distanceOutsideMins <= 90
-            if (!eval.isInside) {
-                val nearestEdgeX = if (eval.diffMins < -eval.beforeMarginMins) winL else winR
-                gapPaint.color = if (isClose) {
-                    if (palette.isDark) Color.parseColor("#FBBF24") else Color.parseColor("#D69E2E")
-                } else {
-                    if (palette.isDark) Color.parseColor("#60A5FA") else Color.parseColor("#4A5568")
-                }
-                canvas.drawLine(moonX, barY, nearestEdgeX, barY, gapPaint)
-            }
-
-            // Marca central del Sol (0h)
-            val sunX = xOfMins(0f)
-            sunTickPaint.color = if (palette.isDark) Color.parseColor("#FDE047") else Color.parseColor("#DD6B20")
-            canvas.drawLine(sunX, barY - dpF(6f), sunX, barY + dpF(6f), sunTickPaint)
-
-            // Punto de la Luna actual en la pista
-            val dotColor = when {
-                eval.isInside -> if (palette.isDark) Color.parseColor("#4ADE80") else Color.parseColor("#2F855A")
-                isClose -> if (palette.isDark) Color.parseColor("#FBBF24") else Color.parseColor("#D69E2E")
-                else -> if (palette.isDark) Color.parseColor("#93C5FD") else Color.parseColor("#2B6CB0")
-            }
-            dotPaint.color = dotColor
-            dotRingPaint.color = if (palette.isDark) Color.parseColor("#0F172A") else Color.WHITE
-            canvas.drawCircle(moonX, barY, dpF(5.5f), dotPaint)
-            canvas.drawCircle(moonX, barY, dpF(5.5f), dotRingPaint)
-
-            // Etiquetas inferiores (-6h, ☀️ Sol, +6h)
-            val textY = h - dpF(2f)
-            tickTextPaint.color = palette.textMuted
-            tickTextPaint.textAlign = Paint.Align.LEFT
-            canvas.drawText("-$rangeHoursLbl", padX, textY, tickTextPaint)
-
-            tickTextPaint.textAlign = Paint.Align.CENTER
-            val sunLabel = if (eval.isRise) "☀️ Atardecer" else "☀️ Amanecer"
-            canvas.drawText(sunLabel, sunX, textY, tickTextPaint)
-
-            tickTextPaint.textAlign = Paint.Align.RIGHT
-            canvas.drawText("+$rangeHoursLbl", w - padX, textY, tickTextPaint)
         }
     }
 }

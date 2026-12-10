@@ -3895,44 +3895,6 @@ function findNextOptimalWindowWeb(todayStr, nowMinsToday, lat, lon, windowCfg) {
   return null;
 }
 
-function buildPhotoGaugeSvgWeb(ev, isDark) {
-  const W = 340, H = 34, padX = 8, barY = 11, barH = 8, barW = W - padX * 2;
-  const maxExt = Math.max(Math.abs(ev.diffMins), ev.beforeMarginMins, ev.afterMarginMins);
-  const halfRange = maxExt > 330 ? 720 : 360;
-  const rangeLbl = halfRange > 400 ? '12h' : '6h';
-  const xOf = (m) => padX + Math.max(0, Math.min(1, (m + halfRange) / (2 * halfRange))) * barW;
-
-  const trackCol = isDark ? '#1E293B' : '#E2E8F0';
-  const winCol = isDark ? '#15803D' : '#48BB78';
-  const sunCol = isDark ? '#FDE047' : '#DD6B20';
-  const mutedTxt = isDark ? '#94A3B8' : '#718096';
-  const isClose = !ev.isInside && ev.distanceOutsideMins <= 90;
-  const dotCol = ev.isInside
-    ? (isDark ? '#4ADE80' : '#2F855A')
-    : (isClose ? (isDark ? '#FBBF24' : '#D69E2E') : (isDark ? '#93C5FD' : '#2B6CB0'));
-  const gapCol = isClose ? (isDark ? '#FBBF24' : '#D69E2E') : (isDark ? '#60A5FA' : '#4A5568');
-  const ringCol = isDark ? '#0F172A' : '#FFFFFF';
-
-  const winL = xOf(-ev.beforeMarginMins);
-  const winR = xOf(ev.afterMarginMins);
-  const sunX = xOf(0);
-  const moonX = xOf(ev.diffMins);
-  const nearestEdge = ev.diffMins < -ev.beforeMarginMins ? winL : winR;
-  const sunLabel = ev.isRise ? '☀️ Atardecer' : '☀️ Amanecer';
-
-  return `
-    <svg class="moon-gauge-svg" viewBox="0 0 ${W} ${H}">
-      <rect x="${padX}" y="${barY - barH / 2}" width="${barW}" height="${barH}" rx="${barH / 2}" fill="${trackCol}"/>
-      <rect x="${winL.toFixed(1)}" y="${barY - barH / 2}" width="${Math.max(3, winR - winL).toFixed(1)}" height="${barH}" rx="${barH / 2}" fill="${winCol}"/>
-      ${!ev.isInside ? `<line x1="${moonX.toFixed(1)}" y1="${barY}" x2="${nearestEdge.toFixed(1)}" y2="${barY}" stroke="${gapCol}" stroke-width="2.2"/>` : ''}
-      <line x1="${sunX.toFixed(1)}" y1="${barY - 6}" x2="${sunX.toFixed(1)}" y2="${barY + 6}" stroke="${sunCol}" stroke-width="1.6"/>
-      <circle cx="${moonX.toFixed(1)}" cy="${barY}" r="5.5" fill="${dotCol}" stroke="${ringCol}" stroke-width="1.8"/>
-      <text x="${padX}" y="${H - 2}" text-anchor="start" font-size="9.5" fill="${mutedTxt}">-${rangeLbl}</text>
-      <text x="${sunX.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="9.5" fill="${mutedTxt}">${sunLabel}</text>
-      <text x="${W - padX}" y="${H - 2}" text-anchor="end" font-size="9.5" fill="${mutedTxt}">+${rangeLbl}</text>
-    </svg>`;
-}
-
 function renderMoonCard(data) {
   const container = document.getElementById('moonCardContent');
   const previewEl = document.getElementById('moonHeaderPreview');
@@ -4030,32 +3992,6 @@ function renderMoonCard(data) {
     }
   }
 
-  const renderTrack = (ev, isPrimary) => {
-    const title = ev.isRise
-      ? `🌇 Salida ${ev.moonTimeStr} · Atard. ${ev.sunTimeStr}`
-      : `🌅 Puesta ${ev.moonTimeStr} · Aman. ${ev.sunTimeStr}`;
-    let stTxt = 'Sin cruce hoy', stCls = '';
-    if (ev.isAvailable) {
-      if (ev.isInside) { stTxt = `${fmtSignedOffsetWeb(ev.diffMins)} · ✅ Dentro`; stCls = 'good'; }
-      else if (ev.distanceOutsideMins <= 90) { stTxt = `${fmtSignedOffsetWeb(ev.diffMins)} · a ${fmtDurationWeb(ev.distanceOutsideMins)}`; stCls = 'close'; }
-      else { stTxt = `${fmtSignedOffsetWeb(ev.diffMins)} · a ${fmtDurationWeb(ev.distanceOutsideMins)}`; }
-    }
-    return `
-      <div class="moon-track-block">
-        <div class="moon-track-head">
-          <span class="moon-track-name ${isPrimary ? 'primary' : ''}">${title}</span>
-          <span class="moon-track-status ${stCls}">${stTxt}</span>
-        </div>
-        ${ev.isAvailable ? buildPhotoGaugeSvgWeb(ev, isDark) : ''}
-      </div>`;
-  };
-
-  const bestIsRise = (riseEval.isAvailable && !setEval.isAvailable) ||
-    (riseEval.isAvailable && setEval.isAvailable && riseEval.distanceOutsideMins <= setEval.distanceOutsideMins);
-  const tracksHtml = bestIsRise
-    ? renderTrack(riseEval, true) + renderTrack(setEval, false)
-    : renderTrack(setEval, true) + renderTrack(riseEval, false);
-
   const marginLbl = `Margen: 🌅-${fmtHoursCompactWeb(windowCfg.sunriseBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunriseAfterMins)} · 🌇-${fmtHoursCompactWeb(windowCfg.sunsetBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunsetAfterMins)}`;
 
   container.innerHTML = `
@@ -4072,10 +4008,9 @@ function renderMoonCard(data) {
         <span class="moon-section-title" style="margin-bottom:0;">📷 Ventana Foto Luna</span>
         <span class="moon-photo-margin-lbl">${marginLbl}</span>
       </div>
-      <div class="moon-verdict-banner ${bannerClass}">
+      <div class="moon-verdict-banner ${bannerClass}" style="margin-bottom:0;">
         ${bannerRowsHtml}
       </div>
-      ${tracksHtml}
     </div>`;
 }
 
