@@ -1,5 +1,6 @@
 package com.jmgo.minimalweatherwidget
 
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -19,8 +20,12 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Gravity
 import android.view.View
+import android.view.Window
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -171,8 +176,6 @@ object LunarCardHelper {
         // Tarjeta Luna en blanco/neutro unificada en dimensiones y cabecera con el resto de fichas
         val cardBgColor = palette.cardBg
         val cardStrokeColor = palette.cardBorder
-        val innerBoxBg = palette.surfaceMuted
-        val innerBoxBorder = palette.cardBorder
 
         val cardContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -210,7 +213,33 @@ object LunarCardHelper {
             textSize = 15.5f
             setTextColor(palette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(8) }
+        }
+
+        val btnFullscreen = TextView(context).apply {
+            text = "⛶"
+            contentDescription = "Pantalla completa"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.accentBlue)
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            background = GradientDrawable().apply {
+                setColor(palette.accentBlueBg)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), palette.accentBlueBorder)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val headerSpacer = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(1), 1.0f)
         }
 
         val tvHeaderPreview = TextView(context).apply {
@@ -243,19 +272,90 @@ object LunarCardHelper {
         }
 
         headerLayout.addView(tvTitle)
+        headerLayout.addView(btnFullscreen)
+        headerLayout.addView(headerSpacer)
         headerLayout.addView(tvHeaderPreview)
         headerLayout.addView(tvArrow)
         cardContainer.addView(headerLayout)
 
-        // Cuerpo desplegable
+        // Cuerpo desplegable compacto
+        val body = buildMoonBodyContent(
+            context = context,
+            palette = palette,
+            lat = lat,
+            lon = lon,
+            arcData = arcData,
+            illumNow = illumNow,
+            phaseAngleNow = phaseAngleNow,
+            nowAzLabel = nowAzLabel,
+            window = window,
+            riseEval = riseEval,
+            setEval = setEval,
+            nextOptimal = nextOptimal,
+            isFullscreen = false
+        ).apply {
+            visibility = if (isOpen) View.VISIBLE else View.GONE
+            setPadding(0, dp(8), 0, 0)
+        }
+
+        cardContainer.addView(body)
+
+        btnFullscreen.setOnClickListener {
+            showMoonFullscreenDialog(
+                context = context,
+                palette = palette,
+                headerBadge = headerBadge,
+                isInWindow = riseEval.isInside || setEval.isInside,
+                lat = lat,
+                lon = lon,
+                arcData = arcData,
+                illumNow = illumNow,
+                phaseAngleNow = phaseAngleNow,
+                nowAzLabel = nowAzLabel,
+                window = window,
+                riseEval = riseEval,
+                setEval = setEval,
+                nextOptimal = nextOptimal
+            )
+        }
+
+        headerLayout.setOnClickListener {
+            isOpen = !isOpen
+            prefs.edit().putBoolean(prefKey, isOpen).apply()
+            body.visibility = if (isOpen) View.VISIBLE else View.GONE
+            tvArrow.text = if (isOpen) "▼" else "▶"
+        }
+
+        return cardContainer
+    }
+
+    private fun buildMoonBodyContent(
+        context: Context,
+        palette: AppThemeHelper.AppPalette,
+        lat: Double,
+        lon: Double,
+        arcData: MoonArcData,
+        illumNow: Int,
+        phaseAngleNow: Double,
+        nowAzLabel: String,
+        window: MainActivityHelper.LunarPhotoWindow,
+        riseEval: WindowEventEval,
+        setEval: WindowEventEval,
+        nextOptimal: NextOptimalWindow?,
+        isFullscreen: Boolean
+    ): LinearLayout {
+        val density = context.resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * density).roundToInt()
+
+        val innerBoxBg = palette.surfaceMuted
+        val innerBoxBorder = palette.cardBorder
+
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            visibility = if (isOpen) View.VISIBLE else View.GONE
-            setPadding(0, dp(10), 0, 0)
         }
 
         // ============================================================
-        // BLOQUE 1: Gráfico de arco de elevación lunar + Luna a la derecha
+        // BLOQUE 1: Elevación + Brújula en vivo (compacto)
         // ============================================================
         val arcContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -264,23 +364,24 @@ object LunarCardHelper {
                 cornerRadius = dp(12).toFloat()
                 setStroke(dp(1), innerBoxBorder)
             }
-            setPadding(dp(10), dp(10), dp(10), dp(8))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(10) }
+            ).apply { bottomMargin = dp(8) }
         }
 
         val arcHeaderRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), 0, dp(2), dp(4))
+            setPadding(dp(2), 0, dp(2), 0)
         }
         arcHeaderRow.addView(TextView(context).apply {
-            text = "📈 Arco de elevación lunar"
-            textSize = 13.5f
+            text = "📈 Elevación"
+            textSize = 18.5f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.textPrimary)
+            includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f).apply {
                 marginEnd = dp(8)
             }
@@ -293,7 +394,8 @@ object LunarCardHelper {
                 isSouthernHemisphere = lat < 0.0,
                 isDark = palette.isDark
             ).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
+                val discSize = if (isFullscreen) dp(44) else dp(38)
+                layoutParams = LinearLayout.LayoutParams(discSize, discSize)
             }
         )
         arcContainer.addView(arcHeaderRow)
@@ -307,57 +409,50 @@ object LunarCardHelper {
         ).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(206)
+                if (isFullscreen) dp(216) else dp(188)
             )
         }
         arcContainer.addView(arcView)
 
-        // Separador sutil entre el arco de elevación y la brújula lunar
+        // Separador sutil entre elevación y brújula lunar
         arcContainer.addView(View(context).apply {
             setBackgroundColor(innerBoxBorder)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(1)
             ).apply {
-                topMargin = dp(6)
-                bottomMargin = dp(8)
+                topMargin = dp(4)
+                bottomMargin = dp(6)
             }
         })
 
-        // Pill de puntería en vivo (indica hacia dónde apuntas y avisa al alinear con la salida lunar)
+        // Pill de puntería en vivo (brújula siempre activa)
         val tvAimStatus = TextView(context).apply {
             text = "🧭 Activando brújula en vivo..."
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.accentBlue)
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(5), dp(10), dp(5))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
             background = GradientDrawable().apply {
                 setColor(palette.accentBlueBg)
-                cornerRadius = dp(9).toFloat()
+                cornerRadius = dp(8).toFloat()
                 setStroke(dp(1), palette.accentBlueBorder)
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = dp(4)
+                bottomMargin = dp(2)
             }
         }
         arcContainer.addView(tvAimStatus)
 
-        fun updateAimPill(headingDeg: Float?, liveActive: Boolean, sensorAvailable: Boolean) {
+        fun updateAimPill(headingDeg: Float?, sensorAvailable: Boolean) {
             val bg = tvAimStatus.background as? GradientDrawable
             if (!sensorAvailable) {
-                tvAimStatus.text = "🧭 Norte fijo arriba (sin sensor magnético en este dispositivo)"
+                tvAimStatus.text = "🧭 Sin sensor magnético en este dispositivo (Norte arriba)"
                 tvAimStatus.setTextColor(palette.textMuted)
-                bg?.setColor(palette.surfaceMuted)
-                bg?.setStroke(dp(1), palette.cardBorder)
-                return
-            }
-            if (!liveActive) {
-                tvAimStatus.text = "🧭 Modo fijo (Norte arriba) · Activa la brújula para orientarte"
-                tvAimStatus.setTextColor(palette.textSecondary)
                 bg?.setColor(palette.surfaceMuted)
                 bg?.setStroke(dp(1), palette.cardBorder)
                 return
@@ -405,7 +500,7 @@ object LunarCardHelper {
             }
         }
 
-        // Brújula lunar en vivo con Norte real, salida lunar destacada e imagen real de la Luna
+        // Brújula lunar siempre en vivo (sin botón de fijar y sin líneas duplicadas debajo)
         val compassView = MoonCompassView(
             context = context,
             arcData = arcData,
@@ -415,91 +510,50 @@ object LunarCardHelper {
             phaseAngleDeg = phaseAngleNow,
             isSouthernHemisphere = lat < 0.0,
             palette = palette,
-            onHeadingChanged = { hDeg, liveOn, available ->
-                updateAimPill(hDeg, liveOn, available)
+            onHeadingChanged = { hDeg, available ->
+                updateAimPill(hDeg, available)
             }
         ).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(240)
+                if (isFullscreen) dp(276) else dp(218)
             )
         }
         arcContainer.addView(compassView)
-
-        val altRounded = arcData.nowAltDeg.roundToInt()
-        val elevCaption = if (arcData.nowAltDeg >= 0.0) {
-            "Elevación +${altRounded}°"
-        } else {
-            "Bajo horizonte (${altRounded}°)"
+        if (!compassView.hasCompassSensor) {
+            updateAimPill(null, sensorAvailable = false)
         }
-        arcContainer.addView(TextView(context).apply {
-            text = "🌙 Luna ahora: $nowAzLabel · $elevCaption"
-            textSize = 12.5f
+
+        // Botón compacto para ver la guía de calibración de la brújula
+        val btnCalibrate = TextView(context).apply {
+            text = "♾️ Calibrar brújula"
+            textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(palette.textPrimary)
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(4), dp(2), dp(4), dp(2))
-        })
-
-        val riseSetParts = mutableListOf<String>()
-        arcData.riseEvent?.let { ev ->
-            val az = ((ev.azDeg.roundToInt() % 360) + 360) % 360
-            riseSetParts.add("↗ Salida ${MainActivityHelper.azimuthToCardinal(az)} (${ev.timeLabel})")
-        }
-        arcData.setEvent?.let { ev ->
-            val az = ((ev.azDeg.roundToInt() % 360) + 360) % 360
-            riseSetParts.add("↘ Puesta ${MainActivityHelper.azimuthToCardinal(az)} (${ev.timeLabel})")
-        }
-        if (riseSetParts.isNotEmpty()) {
-            arcContainer.addView(TextView(context).apply {
-                text = riseSetParts.joinToString("  ·  ")
-                textSize = 11.5f
-                setTextColor(palette.textMuted)
+            setTextColor(palette.accentBlue)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            background = GradientDrawable().apply {
+                setColor(palette.cardBg)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), palette.cardBorder)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(4), 0, dp(4), dp(4))
-            })
+                topMargin = dp(2)
+            }
+            setOnClickListener {
+                showCompassCalibrationDialog(context, palette)
+            }
         }
-
-        // Botón para activar / fijar la brújula en vivo
-        if (compassView.hasCompassSensor) {
-            val btnToggleCompass = TextView(context).apply {
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(dp(12), dp(6), dp(12), dp(6))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    topMargin = dp(2)
-                    bottomMargin = dp(2)
-                }
-            }
-            fun styleCompassToggle(liveOn: Boolean) {
-                btnToggleCompass.text = if (liveOn) "🧭 Brújula en vivo: ON (Fijar Norte)" else "🧭 Activar brújula en vivo"
-                btnToggleCompass.setTextColor(if (liveOn) palette.greenText else palette.accentBlue)
-                btnToggleCompass.background = GradientDrawable().apply {
-                    setColor(if (liveOn) palette.greenBg else palette.cardBg)
-                    cornerRadius = dp(10).toFloat()
-                    setStroke(dp(1), if (liveOn) palette.greenBorder else palette.cardBorder)
-                }
-            }
-            styleCompassToggle(compassView.isLiveCompassEnabled)
-            btnToggleCompass.setOnClickListener {
-                val next = !compassView.isLiveCompassEnabled
-                compassView.setLiveCompassEnabled(next)
-                styleCompassToggle(next)
-            }
-            arcContainer.addView(btnToggleCompass)
-        } else {
-            updateAimPill(null, liveActive = false, sensorAvailable = false)
-        }
+        arcContainer.addView(btnCalibrate)
 
         body.addView(arcContainer)
 
         // ============================================================
-        // BLOQUE 3: Distancia a la Ventana de Foto Luna (de un vistazo)
+        // BLOQUE 2: Ventana Foto Luna (compacta)
         // ============================================================
         val photoBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -508,7 +562,7 @@ object LunarCardHelper {
                 cornerRadius = dp(12).toFloat()
                 setStroke(dp(1), innerBoxBorder)
             }
-            setPadding(dp(12), dp(10), dp(12), dp(12))
+            setPadding(dp(10), dp(8), dp(10), dp(10))
         }
 
         val photoHeaderCol = LinearLayout(context).apply {
@@ -516,7 +570,7 @@ object LunarCardHelper {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) }
+            ).apply { bottomMargin = dp(6) }
         }
         photoHeaderCol.addView(TextView(context).apply {
             text = "📷 Ventana Foto Luna"
@@ -531,21 +585,233 @@ object LunarCardHelper {
             setPadding(0, dp(2), 0, 0)
         })
         photoBox.addView(photoHeaderCol)
-
-        // Banner de veredicto rápido + próxima ventana
         photoBox.addView(buildPhotoVerdictBanner(context, palette, riseEval, setEval, nextOptimal))
 
         body.addView(photoBox)
-        cardContainer.addView(body)
+        return body
+    }
 
-        headerLayout.setOnClickListener {
-            isOpen = !isOpen
-            prefs.edit().putBoolean(prefKey, isOpen).apply()
-            body.visibility = if (isOpen) View.VISIBLE else View.GONE
-            tvArrow.text = if (isOpen) "▼" else "▶"
+    private fun showMoonFullscreenDialog(
+        context: Context,
+        palette: AppThemeHelper.AppPalette,
+        headerBadge: String,
+        isInWindow: Boolean,
+        lat: Double,
+        lon: Double,
+        arcData: MoonArcData,
+        illumNow: Int,
+        phaseAngleNow: Double,
+        nowAzLabel: String,
+        window: MainActivityHelper.LunarPhotoWindow,
+        riseEval: WindowEventEval,
+        setEval: WindowEventEval,
+        nextOptimal: NextOptimalWindow?
+    ) {
+        val density = context.resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * density).roundToInt()
+
+        val dialog = Dialog(context, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(palette.screenBg)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
 
-        return cardContainer
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(
+                dp(12) + sys.left,
+                dp(12) + sys.top,
+                dp(12) + sys.right,
+                dp(12) + sys.bottom
+            )
+            insets
+        }
+
+        // Cabecera fija de pantalla completa
+        val topBar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(2), dp(4), dp(10))
+        }
+        topBar.addView(TextView(context).apply {
+            text = "🌙 Luna"
+            textSize = 19f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.textPrimary)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(8) }
+        })
+        topBar.addView(TextView(context).apply {
+            text = headerBadge
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(if (isInWindow) palette.greenText else palette.textMuted)
+            setPadding(dp(7), dp(2), dp(7), dp(2))
+            if (isInWindow) {
+                background = GradientDrawable().apply {
+                    setColor(palette.greenBg)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), palette.greenBorder)
+                }
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        })
+        topBar.addView(View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(1), 1.0f)
+        })
+        topBar.addView(TextView(context).apply {
+            text = "✕ Cerrar"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.textPrimary)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            background = GradientDrawable().apply {
+                setColor(palette.cardBg)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), palette.cardBorder)
+            }
+            setOnClickListener { dialog.dismiss() }
+        })
+        root.addView(topBar)
+
+        val scroll = ScrollView(context).apply {
+            isFillViewport = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1.0f
+            )
+        }
+        val content = buildMoonBodyContent(
+            context = context,
+            palette = palette,
+            lat = lat,
+            lon = lon,
+            arcData = arcData,
+            illumNow = illumNow,
+            phaseAngleNow = phaseAngleNow,
+            nowAzLabel = nowAzLabel,
+            window = window,
+            riseEval = riseEval,
+            setEval = setEval,
+            nextOptimal = nextOptimal,
+            isFullscreen = true
+        )
+        scroll.addView(content)
+        root.addView(scroll)
+
+        dialog.setContentView(root)
+        dialog.window?.setLayout(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.MATCH_PARENT
+        )
+        dialog.show()
+    }
+
+    private fun showCompassCalibrationDialog(
+        context: Context,
+        palette: AppThemeHelper.AppPalette
+    ) {
+        val density = context.resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * density).roundToInt()
+
+        val dialog = Dialog(context)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(palette.cardBg)
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), palette.cardBorder)
+            }
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+
+        card.addView(TextView(context).apply {
+            text = "♾️ Cómo calibrar la brújula"
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.textPrimary)
+            setPadding(0, 0, 0, dp(8))
+        })
+
+        // Ilustración del movimiento en forma de 8 (∞)
+        card.addView(CompassCalibrationDiagramView(context, palette).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(96)
+            ).apply { bottomMargin = dp(10) }
+        })
+
+        val steps = listOf(
+            "1. Traza un ocho en el aire (∞)" to "Sujeta el móvil frente a ti y muévelo despacio dibujando un ocho tumbado (∞) unas 2 o 3 veces seguidas.",
+            "2. Gira la muñeca en los 3 ejes" to "Mientras haces el ocho, inclina el teléfono hacia delante y atrás y gíralo suavemente a ambos lados para recalibrar el magnetómetro.",
+            "3. Evita interferencias magnéticas" to "Aléjate de fundas con imán, soportes metálicos, altavoces o cables eléctricos mientras apuntas al horizonte."
+        )
+        for ((title, desc) in steps) {
+            val stepBox = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(palette.surfaceMuted)
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), palette.cardBorder)
+                }
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(7) }
+            }
+            stepBox.addView(TextView(context).apply {
+                text = title
+                textSize = 13.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.textPrimary)
+            })
+            stepBox.addView(TextView(context).apply {
+                text = desc
+                textSize = 12.5f
+                setTextColor(palette.textSecondary)
+                setPadding(0, dp(2), 0, 0)
+            })
+            card.addView(stepBox)
+        }
+
+        val btnOk = TextView(context).apply {
+            text = "Entendido"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = GradientDrawable().apply {
+                setColor(palette.accentBlue)
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) }
+            setOnClickListener { dialog.dismiss() }
+        }
+        card.addView(btnOk)
+
+        dialog.setContentView(card)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout(
+            (context.resources.displayMetrics.widthPixels * 0.90f).roundToInt(),
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        dialog.show()
     }
 
     private fun buildPhotoVerdictBanner(
@@ -1168,16 +1434,16 @@ object LunarCardHelper {
             val h = height.toFloat()
             if (w <= dpF(40f) || h <= dpF(40f) || arcData.points.isEmpty()) return
 
-            val padL = dpF(34f)
-            val padR = dpF(14f)
-            val padT = dpF(32f)
-            val padB = dpF(42f)
+            val padL = dpF(46f)
+            val padR = dpF(12f)
+            val padT = dpF(4f)
+            val padB = dpF(56f)
             val chartW = w - padL - padR
             val chartH = h - padT - padB
 
             val maxPointAlt = arcData.points.maxOf { it.altDeg }
             val minPointAlt = arcData.points.minOf { it.altDeg }
-            val maxAlt = max(48.0, maxPointAlt + 12.0).coerceAtMost(95.0)
+            val maxAlt = max(56.0, maxPointAlt + 22.0).coerceAtMost(98.0)
             val minAlt = min(-18.0, minPointAlt - 8.0).coerceAtLeast(-95.0)
             val spanSec = max(1L, arcData.endSec - arcData.startSec).toDouble()
 
@@ -1201,20 +1467,20 @@ object LunarCardHelper {
             groundPaint.color = if (palette.isDark) Color.parseColor("#0B1120") else Color.parseColor("#EDF2F7")
             canvas.drawRect(padL, yHorizon, w - padR, h - padB, groundPaint)
 
-            // Líneas horizontales de referencia (+30°, +60°)
+            // Líneas horizontales de referencia (+30°, +60°) con textos +50%
             gridPaint.color = if (palette.isDark) Color.argb(60, 148, 163, 184) else Color.argb(70, 100, 116, 139)
-            textPaint.textSize = dpF(12f)
+            textPaint.textSize = dpF(18f)
             textPaint.color = palette.textMuted
             textPaint.textAlign = Paint.Align.RIGHT
             for (deg in listOf(30, 60)) {
                 if (deg < maxAlt - 4.0) {
                     val yg = yOf(deg.toDouble())
                     canvas.drawLine(padL, yg, w - padR, yg, gridPaint)
-                    canvas.drawText("${deg}°", padL - dpF(5f), yg + dpF(4f), textPaint)
+                    canvas.drawText("${deg}°", padL - dpF(5f), yg + dpF(6f), textPaint)
                 }
             }
             // Etiqueta 0°
-            canvas.drawText("0°", padL - dpF(5f), yHorizon + dpF(4f), textPaint)
+            canvas.drawText("0°", padL - dpF(5f), yHorizon + dpF(6f), textPaint)
 
             // Línea de horizonte (0°)
             horizonPaint.color = if (palette.isDark) Color.parseColor("#475569") else Color.parseColor("#94A3B8")
@@ -1285,44 +1551,47 @@ object LunarCardHelper {
                 }
             }
 
-            // Marcadores de Salida, Puesta y Culminación
-            val riseX = arcData.riseEvent?.let { xOf(it.epochSec) }
+            // Marcadores de Salida, Puesta y Culminación (textos +50%)
+            var riseLabelRight = -1f
 
-            boldTextPaint.textSize = dpF(13f)
-            textPaint.textSize = dpF(12f)
+            boldTextPaint.textSize = dpF(19.5f)
+            textPaint.textSize = dpF(18f)
 
             arcData.riseEvent?.let { ev ->
                 val ex = xOf(ev.epochSec)
                 dotPaint.color = if (palette.isDark) Color.parseColor("#34D399") else Color.parseColor("#059669")
-                canvas.drawCircle(ex, yHorizon, dpF(4f), dotPaint)
+                canvas.drawCircle(ex, yHorizon, dpF(4.5f), dotPaint)
                 val azInt = ((ev.azDeg.roundToInt() % 360) + 360) % 360
                 val lbl1 = "↗ ${ev.timeLabel}"
                 val lbl2 = MainActivityHelper.azimuthToCardinal(azInt)
-                val drawX = ex.coerceIn(padL + dpF(38f), w - padR - dpF(40f))
+                val halfW = max(boldTextPaint.measureText(lbl1), textPaint.measureText(lbl2)) / 2f
+                val drawX = ex.coerceIn(padL + halfW, (w - padR - halfW).coerceAtLeast(padL + halfW))
+                riseLabelRight = drawX + halfW
                 boldTextPaint.textAlign = Paint.Align.CENTER
                 boldTextPaint.color = dotPaint.color
-                canvas.drawText(lbl1, drawX, h - padB + dpF(17f), boldTextPaint)
+                canvas.drawText(lbl1, drawX, h - padB + dpF(23f), boldTextPaint)
                 textPaint.textAlign = Paint.Align.CENTER
                 textPaint.color = palette.textMuted
-                canvas.drawText(lbl2, drawX, h - padB + dpF(34f), textPaint)
+                canvas.drawText(lbl2, drawX, h - padB + dpF(46f), textPaint)
             }
 
             arcData.setEvent?.let { ev ->
                 val ex = xOf(ev.epochSec)
-                val tooCloseToRise = riseX != null && abs(ex - riseX) < dpF(78f)
                 dotPaint.color = if (palette.isDark) Color.parseColor("#F87171") else Color.parseColor("#DC2626")
-                canvas.drawCircle(ex, yHorizon, dpF(4f), dotPaint)
-                if (!tooCloseToRise) {
-                    val azInt = ((ev.azDeg.roundToInt() % 360) + 360) % 360
-                    val lbl1 = "↘ ${ev.timeLabel}"
-                    val lbl2 = MainActivityHelper.azimuthToCardinal(azInt)
-                    val drawX = ex.coerceIn(padL + dpF(40f), w - padR - dpF(38f))
+                canvas.drawCircle(ex, yHorizon, dpF(4.5f), dotPaint)
+                val azInt = ((ev.azDeg.roundToInt() % 360) + 360) % 360
+                val lbl1 = "↘ ${ev.timeLabel}"
+                val lbl2 = MainActivityHelper.azimuthToCardinal(azInt)
+                val halfW = max(boldTextPaint.measureText(lbl1), textPaint.measureText(lbl2)) / 2f
+                val drawX = ex.coerceIn(padL + halfW, (w - padR - halfW).coerceAtLeast(padL + halfW))
+                val overlapsRise = riseLabelRight > 0f && (drawX - halfW) < (riseLabelRight + dpF(8f))
+                if (!overlapsRise) {
                     boldTextPaint.textAlign = Paint.Align.CENTER
                     boldTextPaint.color = dotPaint.color
-                    canvas.drawText(lbl1, drawX, h - padB + dpF(17f), boldTextPaint)
+                    canvas.drawText(lbl1, drawX, h - padB + dpF(23f), boldTextPaint)
                     textPaint.textAlign = Paint.Align.CENTER
                     textPaint.color = palette.textMuted
-                    canvas.drawText(lbl2, drawX, h - padB + dpF(34f), textPaint)
+                    canvas.drawText(lbl2, drawX, h - padB + dpF(46f), textPaint)
                 }
             }
 
@@ -1333,15 +1602,16 @@ object LunarCardHelper {
                 val px = xOf(pk.epochSec)
                 val py = yOf(pk.altDeg)
                 dotPaint.color = if (palette.isDark) Color.parseColor("#FDE68A") else Color.parseColor("#B45309")
-                canvas.drawCircle(px, py, dpF(3.2f), dotPaint)
+                canvas.drawCircle(px, py, dpF(3.5f), dotPaint)
                 // Mostrar etiqueta de pico solo si no choca con la pastilla de "Ahora"
-                if (abs(px - nowX) > dpF(84f) || abs(py - nowY) > dpF(34f)) {
-                    textPaint.textSize = dpF(12f)
+                if (abs(px - nowX) > dpF(118f) || abs(py - nowY) > dpF(48f)) {
+                    textPaint.textSize = dpF(18f)
                     textPaint.textAlign = Paint.Align.CENTER
                     textPaint.color = palette.textMuted
                     val pkLbl = String.format(ES_LOCALE, "Máx +%.0f° · %s", pk.altDeg, pk.timeLabel)
-                    val labelX = px.coerceIn(padL + dpF(52f), w - padR - dpF(52f))
-                    canvas.drawText(pkLbl, labelX, max(dpF(15f), py - dpF(8f)), textPaint)
+                    val pkHalfW = textPaint.measureText(pkLbl) / 2f
+                    val labelX = px.coerceIn(padL + pkHalfW, (w - padR - pkHalfW).coerceAtLeast(padL + pkHalfW))
+                    canvas.drawText(pkLbl, labelX, max(padT + dpF(18f), py - dpF(10f)), textPaint)
                 }
             }
 
@@ -1372,7 +1642,7 @@ object LunarCardHelper {
             pillBorderPaint.color = if (arcData.nowAltDeg >= 0.0) Color.parseColor("#F59E0B") else Color.parseColor("#94A3B8")
             canvas.drawCircle(nowX, nowY, moonR, pillBorderPaint)
 
-            // Pastilla flotante «Ahora · Azimut · Elevación»
+            // Pastilla flotante «Ahora · Azimut · Elevación» (+50% de tamaño con ajuste seguro)
             val azInt = ((arcData.nowAzDeg.roundToInt() % 360) + 360) % 360
             val altSign = if (arcData.nowAltDeg >= 0) "+" else ""
             val pillText = String.format(
@@ -1382,14 +1652,22 @@ object LunarCardHelper {
                 altSign,
                 arcData.nowAltDeg
             )
-            boldTextPaint.textSize = dpF(12.5f)
+            var pillTextSize = dpF(18.5f)
+            boldTextPaint.textSize = pillTextSize
             boldTextPaint.textAlign = Paint.Align.CENTER
-            val textW = boldTextPaint.measureText(pillText)
-            val pillW = textW + dpF(18f)
-            val pillH = dpF(24f)
+            var textW = boldTextPaint.measureText(pillText)
+            val maxAllowedPillW = (chartW - dpF(4f)).coerceAtLeast(dpF(120f))
+            if (textW + dpF(20f) > maxAllowedPillW && textW > 0f) {
+                val scale = ((maxAllowedPillW - dpF(20f)) / textW).coerceIn(0.75f, 1f)
+                pillTextSize *= scale
+                boldTextPaint.textSize = pillTextSize
+                textW = boldTextPaint.measureText(pillText)
+            }
+            val pillW = min(maxAllowedPillW, textW + dpF(20f))
+            val pillH = dpF(32f)
 
-            val pillCx = nowX.coerceIn(padL + pillW / 2f, w - padR - pillW / 2f)
-            val placeAbove = nowY - moonR - dpF(7f) - pillH >= dpF(2f)
+            val pillCx = nowX.coerceIn(padL + pillW / 2f, (w - padR - pillW / 2f).coerceAtLeast(padL + pillW / 2f))
+            val placeAbove = nowY - moonR - dpF(7f) - pillH >= padT + dpF(2f)
             val pillTop = if (placeAbove) nowY - moonR - dpF(7f) - pillH else min(h - padB - pillH - dpF(2f), nowY + moonR + dpF(7f))
             val pillRect = RectF(pillCx - pillW / 2f, pillTop, pillCx + pillW / 2f, pillTop + pillH)
 
@@ -1399,11 +1677,13 @@ object LunarCardHelper {
             } else {
                 palette.cardBorder
             }
-            canvas.drawRoundRect(pillRect, dpF(11f), dpF(11f), pillBgPaint)
-            canvas.drawRoundRect(pillRect, dpF(11f), dpF(11f), pillBorderPaint)
+            canvas.drawRoundRect(pillRect, dpF(14f), dpF(14f), pillBgPaint)
+            canvas.drawRoundRect(pillRect, dpF(14f), dpF(14f), pillBorderPaint)
 
             boldTextPaint.color = palette.textPrimary
-            canvas.drawText(pillText, pillCx, pillTop + pillH * 0.70f, boldTextPaint)
+            val fm = boldTextPaint.fontMetrics
+            val baselineY = pillTop + pillH / 2f - (fm.ascent + fm.descent) / 2f
+            canvas.drawText(pillText, pillCx, baselineY, boldTextPaint)
         }
     }
 
@@ -1424,7 +1704,7 @@ object LunarCardHelper {
         private val phaseAngleDeg: Double,
         private val isSouthernHemisphere: Boolean,
         private val palette: AppThemeHelper.AppPalette,
-        private val onHeadingChanged: (headingDeg: Float?, liveActive: Boolean, sensorAvailable: Boolean) -> Unit
+        private val onHeadingChanged: (headingDeg: Float?, sensorAvailable: Boolean) -> Unit
     ) : View(context), SensorEventListener {
 
         private val d = context.resources.displayMetrics.density
@@ -1437,9 +1717,6 @@ object LunarCardHelper {
 
         val hasCompassSensor: Boolean =
             rotationSensor != null || (accelSensor != null && magSensor != null)
-
-        var isLiveCompassEnabled: Boolean = hasCompassSensor
-            private set
 
         private val declinationDeg: Float = try {
             GeomagneticField(lat.toFloat(), lon.toFloat(), 0f, System.currentTimeMillis()).declination
@@ -1528,22 +1805,10 @@ object LunarCardHelper {
         private val moonClipPath = Path()
         private val moonLitPath = Path()
 
-        fun setLiveCompassEnabled(enabled: Boolean) {
-            isLiveCompassEnabled = enabled && hasCompassSensor
-            if (!isLiveCompassEnabled) {
-                hasHeading = false
-                lastReportedHeadingInt = -999
-            }
-            updateSensorRegistration()
-            onHeadingChanged(if (hasHeading) smoothedHeadingDeg else null, isLiveCompassEnabled, hasCompassSensor)
-            invalidate()
-        }
-
         private fun updateSensorRegistration() {
             val shouldRun = isAttachedToWindow &&
                 isShown &&
                 windowVisibility == VISIBLE &&
-                isLiveCompassEnabled &&
                 hasCompassSensor
 
             if (shouldRun && !isRegistered) {
@@ -1555,7 +1820,7 @@ object LunarCardHelper {
                     sm.registerListener(this, magSensor, SensorManager.SENSOR_DELAY_UI)
                 }
                 isRegistered = true
-                onHeadingChanged(if (hasHeading) smoothedHeadingDeg else null, true, true)
+                onHeadingChanged(if (hasHeading) smoothedHeadingDeg else null, true)
             } else if (!shouldRun && isRegistered) {
                 sensorManager?.unregisterListener(this)
                 isRegistered = false
@@ -1590,7 +1855,6 @@ object LunarCardHelper {
         }
 
         override fun onSensorChanged(event: SensorEvent) {
-            if (!isLiveCompassEnabled) return
             val hasMatrix = when (event.sensor.type) {
                 Sensor.TYPE_ROTATION_VECTOR -> {
                     SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
@@ -1639,7 +1903,7 @@ object LunarCardHelper {
             if (hInt != lastReportedHeadingInt && nowMs - lastCallbackMs >= 80L) {
                 lastReportedHeadingInt = hInt
                 lastCallbackMs = nowMs
-                onHeadingChanged(smoothedHeadingDeg, true, true)
+                onHeadingChanged(smoothedHeadingDeg, true)
             }
         }
 
@@ -1666,7 +1930,7 @@ object LunarCardHelper {
             val h = height.toFloat()
             if (w <= dpF(80f) || h <= dpF(80f)) return
 
-            val liveRotating = isLiveCompassEnabled && hasHeading
+            val liveRotating = hasCompassSensor && hasHeading
             val rotDeg = if (liveRotating) -smoothedHeadingDeg else 0f
 
             val cx = w / 2f
@@ -1923,6 +2187,97 @@ object LunarCardHelper {
             canvas.drawCircle(cx, cy, dpF(3.8f), fillPaint)
             fillPaint.color = if (palette.isDark) Color.parseColor("#0F172A") else Color.WHITE
             canvas.drawCircle(cx, cy, dpF(1.6f), fillPaint)
+        }
+    }
+
+    // =========================================================================
+    // VISTA 4: DIAGRAMA DE MOVIMIENTO EN FORMA DE 8 (∞) PARA CALIBRAR BRÚJULA
+    // =========================================================================
+    private class CompassCalibrationDiagramView(
+        context: Context,
+        private val palette: AppThemeHelper.AppPalette
+    ) : View(context) {
+
+        private val d = context.resources.displayMetrics.density
+        private fun dpF(v: Float): Float = v * d
+
+        private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dpF(1f)
+        }
+        private val loopPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dpF(3.2f)
+            strokeCap = Paint.Cap.ROUND
+            pathEffect = DashPathEffect(floatArrayOf(dpF(7f), dpF(5f)), 0f)
+        }
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val phonePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val path = Path()
+        private val arrowPath = Path()
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= dpF(40f) || h <= dpF(40f)) return
+
+            bgPaint.color = palette.accentBlueBg
+            borderPaint.color = palette.accentBlueBorder
+            canvas.drawRoundRect(RectF(dpF(1f), dpF(1f), w - dpF(1f), h - dpF(1f)), dpF(12f), dpF(12f), bgPaint)
+            canvas.drawRoundRect(RectF(dpF(1f), dpF(1f), w - dpF(1f), h - dpF(1f)), dpF(12f), dpF(12f), borderPaint)
+
+            val cx = w / 2f
+            val cy = h / 2f
+            val rx = min(w * 0.34f, dpF(88f))
+            val ry = min(h * 0.34f, dpF(30f))
+
+            // Curva lemniscata (∞)
+            path.reset()
+            val steps = 80
+            for (i in 0..steps) {
+                val t = 2.0 * Math.PI * i / steps
+                val px = cx + rx * sin(t).toFloat()
+                val py = cy + ry * sin(t).toFloat() * cos(t).toFloat() * 1.9f
+                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            loopPaint.color = palette.accentBlue
+            canvas.drawPath(path, loopPaint)
+
+            // Flechas indicando sentido del movimiento en ambos bucles
+            fillPaint.color = palette.accentBlue
+            val leftTopX = cx - rx * 0.72f
+            val leftTopY = cy - ry * 0.92f
+            arrowPath.reset()
+            arrowPath.moveTo(leftTopX + dpF(7f), leftTopY)
+            arrowPath.lineTo(leftTopX - dpF(3f), leftTopY - dpF(5f))
+            arrowPath.lineTo(leftTopX - dpF(3f), leftTopY + dpF(5f))
+            arrowPath.close()
+            canvas.drawPath(arrowPath, fillPaint)
+
+            val rightBotX = cx + rx * 0.72f
+            val rightBotY = cy + ry * 0.92f
+            arrowPath.reset()
+            arrowPath.moveTo(rightBotX - dpF(7f), rightBotY)
+            arrowPath.lineTo(rightBotX + dpF(3f), rightBotY - dpF(5f))
+            arrowPath.lineTo(rightBotX + dpF(3f), rightBotY + dpF(5f))
+            arrowPath.close()
+            canvas.drawPath(arrowPath, fillPaint)
+
+            // Icono estilizado de teléfono en el centro inclinado
+            canvas.save()
+            canvas.translate(cx, cy)
+            canvas.rotate(-18f)
+            val pw = dpF(18f)
+            val ph = dpF(30f)
+            phonePaint.color = palette.textPrimary
+            canvas.drawRoundRect(RectF(-pw / 2f, -ph / 2f, pw / 2f, ph / 2f), dpF(4f), dpF(4f), phonePaint)
+            phonePaint.color = palette.cardBg
+            canvas.drawRoundRect(RectF(-pw / 2f + dpF(2.2f), -ph / 2f + dpF(4f), pw / 2f - dpF(2.2f), ph / 2f - dpF(4.5f)), dpF(2f), dpF(2f), phonePaint)
+            phonePaint.color = palette.accentBlue
+            canvas.drawCircle(0f, 0f, dpF(2.6f), phonePaint)
+            canvas.restore()
         }
     }
 }

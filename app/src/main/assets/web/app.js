@@ -4006,14 +4006,14 @@ function computeMoonArcWeb(nowSec, lat, lon) {
 }
 
 function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
-  const W = 360, H = 212;
-  const padL = 36, padR = 14, padT = 34, padB = 44;
+  const W = 380, H = 200;
+  const padL = 48, padR = 14, padT = 4, padB = 56;
   const cW = W - padL - padR;
   const cH = H - padT - padB;
 
   const maxPt = Math.max(...arc.points.map(p => p.alt));
   const minPt = Math.min(...arc.points.map(p => p.alt));
-  const maxAlt = Math.min(95, Math.max(48, maxPt + 12));
+  const maxAlt = Math.min(98, Math.max(56, maxPt + 22));
   const minAlt = Math.max(-95, Math.min(-18, minPt - 8));
   const span = Math.max(1, arc.endSec - arc.startSec);
 
@@ -4084,29 +4084,34 @@ function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
     if (deg < maxAlt - 4) {
       const yg = yOf(deg);
       gridHtml += `<line x1="${padL}" y1="${yg.toFixed(1)}" x2="${W - padR}" y2="${yg.toFixed(1)}" stroke="${gridCol}" stroke-width="0.9" stroke-dasharray="4 4"/>`;
-      gridHtml += `<text x="${padL - 5}" y="${(yg + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="${mutedTxt}">${deg}°</text>`;
+      gridHtml += `<text x="${padL - 5}" y="${(yg + 6).toFixed(1)}" text-anchor="end" font-size="18" fill="${mutedTxt}">${deg}°</text>`;
     }
   }
 
   let markersHtml = '';
-  const riseX = arc.riseEvent ? xOf(arc.riseEvent.epochSec) : null;
+  let riseLabelRight = -1;
   if (arc.riseEvent) {
-    const ex = riseX;
-    const drawX = Math.max(padL + 38, Math.min(W - padR - 40, ex));
+    const ex = xOf(arc.riseEvent.epochSec);
     const azInt = ((Math.round(arc.riseEvent.az) % 360) + 360) % 360;
-    markersHtml += `<circle cx="${ex.toFixed(1)}" cy="${yH.toFixed(1)}" r="4" fill="${riseCol}"/>`;
-    markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 17}" text-anchor="middle" font-size="13" font-weight="700" fill="${riseCol}">↗ ${arc.riseEvent.timeLabel}</text>`;
-    markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 34}" text-anchor="middle" font-size="12" fill="${mutedTxt}">${azimuthToCardinal(azInt)}</text>`;
+    const azTxt = azimuthToCardinal(azInt);
+    const halfW = Math.max(46, azTxt.length * 5.2);
+    const drawX = Math.max(padL + halfW, Math.min(W - padR - halfW, ex));
+    riseLabelRight = drawX + halfW;
+    markersHtml += `<circle cx="${ex.toFixed(1)}" cy="${yH.toFixed(1)}" r="4.5" fill="${riseCol}"/>`;
+    markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 23}" text-anchor="middle" font-size="19.5" font-weight="700" fill="${riseCol}">↗ ${arc.riseEvent.timeLabel}</text>`;
+    markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 46}" text-anchor="middle" font-size="18" fill="${mutedTxt}">${azTxt}</text>`;
   }
   if (arc.setEvent) {
     const ex = xOf(arc.setEvent.epochSec);
-    const tooClose = riseX !== null && Math.abs(ex - riseX) < 78;
-    markersHtml += `<circle cx="${ex.toFixed(1)}" cy="${yH.toFixed(1)}" r="4" fill="${setCol}"/>`;
-    if (!tooClose) {
-      const drawX = Math.max(padL + 40, Math.min(W - padR - 38, ex));
-      const azInt = ((Math.round(arc.setEvent.az) % 360) + 360) % 360;
-      markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 17}" text-anchor="middle" font-size="13" font-weight="700" fill="${setCol}">↘ ${arc.setEvent.timeLabel}</text>`;
-      markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 34}" text-anchor="middle" font-size="12" fill="${mutedTxt}">${azimuthToCardinal(azInt)}</text>`;
+    const azInt = ((Math.round(arc.setEvent.az) % 360) + 360) % 360;
+    const azTxt = azimuthToCardinal(azInt);
+    const halfW = Math.max(46, azTxt.length * 5.2);
+    const drawX = Math.max(padL + halfW, Math.min(W - padR - halfW, ex));
+    const overlapsRise = riseLabelRight > 0 && (drawX - halfW) < (riseLabelRight + 8);
+    markersHtml += `<circle cx="${ex.toFixed(1)}" cy="${yH.toFixed(1)}" r="4.5" fill="${setCol}"/>`;
+    if (!overlapsRise) {
+      markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 23}" text-anchor="middle" font-size="19.5" font-weight="700" fill="${setCol}">↘ ${arc.setEvent.timeLabel}</text>`;
+      markersHtml += `<text x="${drawX.toFixed(1)}" y="${H - padB + 46}" text-anchor="middle" font-size="18" fill="${mutedTxt}">${azTxt}</text>`;
     }
   }
 
@@ -4116,24 +4121,32 @@ function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
   if (arc.peakEvent) {
     const px = xOf(arc.peakEvent.epochSec);
     const py = yOf(arc.peakEvent.alt);
-    markersHtml += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2" fill="${peakCol}"/>`;
-    if (Math.abs(px - nowX) > 84 || Math.abs(py - nowY) > 34) {
-      const lx = Math.max(padL + 52, Math.min(W - padR - 52, px));
-      const ly = Math.max(15, py - 8);
-      markersHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="12" fill="${mutedTxt}">Máx +${Math.round(arc.peakEvent.alt)}° · ${arc.peakEvent.timeLabel}</text>`;
+    markersHtml += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="${peakCol}"/>`;
+    if (Math.abs(px - nowX) > 118 || Math.abs(py - nowY) > 48) {
+      const pkTxt = `Máx +${Math.round(arc.peakEvent.alt)}° · ${arc.peakEvent.timeLabel}`;
+      const pkHalfW = Math.max(72, pkTxt.length * 5.1);
+      const lx = Math.max(padL + pkHalfW, Math.min(W - padR - pkHalfW, px));
+      const ly = Math.max(padT + 18, py - 10);
+      markersHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="18" fill="${mutedTxt}">${pkTxt}</text>`;
     }
   }
 
-  // Mini luna en posición actual + pastilla flotante
+  // Mini luna en posición actual + pastilla flotante (+50% de tamaño)
   const moonR = 9;
   const miniPts = buildMoonLitPolygonPoints(nowX, nowY, moonR, phaseAngleDeg, isSouthern);
   const nowAzInt = ((Math.round(arc.nowAz) % 360) + 360) % 360;
   const altSign = arc.nowAlt >= 0 ? '+' : '';
   const pillTxt = `Ahora · ${azimuthToCardinal(nowAzInt)} · ${altSign}${Math.round(arc.nowAlt)}°`;
-  const pillW = Math.max(142, pillTxt.length * 7.2 + 20);
-  const pillH = 24;
+  let pillFont = 18.5;
+  let pillW = pillTxt.length * 10.2 + 24;
+  if (pillW > cW - 4) {
+    const scale = Math.max(0.76, (cW - 24) / (pillTxt.length * 10.2));
+    pillFont = +(pillFont * scale).toFixed(1);
+    pillW = cW - 4;
+  }
+  const pillH = 32;
   const pillCx = Math.max(padL + pillW / 2, Math.min(W - padR - pillW / 2, nowX));
-  const placeAbove = (nowY - moonR - 7 - pillH) >= 2;
+  const placeAbove = (nowY - moonR - 7 - pillH) >= (padT + 2);
   const pillTop = placeAbove ? (nowY - moonR - 7 - pillH) : Math.min(H - padB - pillH - 2, nowY + moonR + 7);
   const pillBg = isDark ? '#0F172A' : '#FFFFFF';
   const pillStroke = arc.nowAlt >= 0 ? aboveCol : (isDark ? '#475569' : '#CBD5E0');
@@ -4157,7 +4170,7 @@ function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
       <rect x="${padL}" y="${padT}" width="${cW}" height="${Math.max(0, yH - padT).toFixed(1)}" rx="6" fill="url(#moonSkyGrad)"/>
       <rect x="${padL}" y="${yH.toFixed(1)}" width="${cW}" height="${Math.max(0, H - padB - yH).toFixed(1)}" fill="${groundCol}"/>
       ${gridHtml}
-      <text x="${padL - 5}" y="${(yH + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="${mutedTxt}">0°</text>
+      <text x="${padL - 5}" y="${(yH + 6).toFixed(1)}" text-anchor="end" font-size="18" fill="${mutedTxt}">0°</text>
       <line x1="${padL}" y1="${yH.toFixed(1)}" x2="${W - padR}" y2="${yH.toFixed(1)}" stroke="${horizonCol}" stroke-width="1.3"/>
       ${fillD ? `<path d="${fillD}" fill="url(#moonArcFillGrad)"/>` : ''}
       ${belowD ? `<path d="${belowD}" fill="none" stroke="${belowCol}" stroke-width="1.7" stroke-dasharray="5 4"/>` : ''}
@@ -4168,8 +4181,8 @@ function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
       <circle cx="${nowX.toFixed(1)}" cy="${nowY.toFixed(1)}" r="${moonR}" fill="#1E293B"/>
       <g clip-path="url(#miniMoonClip)"><polygon points="${miniPts}" fill="#FEF3C7"/></g>
       <circle cx="${nowX.toFixed(1)}" cy="${nowY.toFixed(1)}" r="${moonR}" fill="none" stroke="${arc.nowAlt >= 0 ? '#F59E0B' : '#94A3B8'}" stroke-width="1"/>
-      <rect x="${(pillCx - pillW / 2).toFixed(1)}" y="${pillTop.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH}" rx="11" fill="${pillBg}" stroke="${pillStroke}" stroke-width="1"/>
-      <text x="${pillCx.toFixed(1)}" y="${(pillTop + 16.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${primaryTxt}">${pillTxt}</text>
+      <rect x="${(pillCx - pillW / 2).toFixed(1)}" y="${pillTop.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH}" rx="14" fill="${pillBg}" stroke="${pillStroke}" stroke-width="1.1"/>
+      <text x="${pillCx.toFixed(1)}" y="${(pillTop + pillH / 2 + 1).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${pillFont}" font-weight="700" fill="${primaryTxt}">${pillTxt}</text>
     </svg>`;
 }
 
@@ -4356,18 +4369,10 @@ function renderMoonCard(data) {
 
   const marginLbl = `Margen: 🌅-${fmtHoursCompactWeb(windowCfg.sunriseBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunriseAfterMins)} · 🌇-${fmtHoursCompactWeb(windowCfg.sunsetBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunsetAfterMins)}`;
 
-  const altRounded = Math.round(arcData.nowAlt);
-  const elevCaption = arcData.nowAlt >= 0
-    ? `Elevación +${altRounded}°`
-    : `Bajo horizonte (${altRounded}°)`;
-  const riseSetParts = [];
-  if (arcData.riseEvent) {
-    const rAz = ((Math.round(arcData.riseEvent.az) % 360) + 360) % 360;
-    riseSetParts.push(`↗ Salida ${azimuthToCardinal(rAz)} (${arcData.riseEvent.timeLabel})`);
-  }
-  if (arcData.setEvent) {
-    const sAz = ((Math.round(arcData.setEvent.az) % 360) + 360) % 360;
-    riseSetParts.push(`↘ Puesta ${azimuthToCardinal(sAz)} (${arcData.setEvent.timeLabel})`);
+  const fsBadge = document.getElementById('moonFsBadge');
+  if (fsBadge && previewEl) {
+    fsBadge.textContent = previewEl.textContent;
+    fsBadge.classList.toggle('in-window', previewEl.classList.contains('in-window'));
   }
 
   window._moonCompassMeta = {
@@ -4382,17 +4387,15 @@ function renderMoonCard(data) {
   container.innerHTML = `
     <div class="moon-box">
       <div class="moon-arc-header">
-        <div class="moon-section-title" style="margin-bottom:0;">📈 Arco de elevación lunar</div>
+        <div class="moon-section-title moon-elev-title" style="margin-bottom:0;">📈 Elevación</div>
         <div class="moon-disc-mini">${buildMoonDiscSvg(illumNow, phaseAngleNow, currentLat < 0, isDark)}</div>
       </div>
       ${buildMoonArcSvg(arcData, phaseAngleNow, currentLat < 0, isDark)}
       <div class="moon-compass-divider"></div>
-      <div class="moon-compass-wrap">
-        <div class="moon-compass-aim-pill" id="moonCompassAimPill">🧭 Norte arriba · Activa la brújula en vivo para orientarte hacia la salida lunar</div>
+      <div class="moon-compass-wrap" onclick="requestWebMoonCompassFromGesture()">
+        <div class="moon-compass-aim-pill state-live" id="moonCompassAimPill">🧭 Activando brújula en vivo...</div>
         ${buildMoonCompassSvg(arcData, illumNow, phaseAngleNow, currentLat < 0, isDark)}
-        <div class="moon-compass-caption">🌙 Luna ahora: ${nowAzLabel} · ${elevCaption}</div>
-        ${riseSetParts.length ? `<div class="moon-compass-sub">${riseSetParts.join('  ·  ')}</div>` : ''}
-        <button type="button" class="moon-compass-toggle-btn" id="btnMoonCompassToggle" onclick="toggleWebMoonCompass()">🧭 Activar brújula en vivo</button>
+        <button type="button" class="moon-compass-cal-btn" onclick="event.stopPropagation(); openCompassCalibrateModal();">♾️ Calibrar brújula</button>
       </div>
     </div>
 
@@ -4406,14 +4409,49 @@ function renderMoonCard(data) {
       </div>
     </div>`;
 
-  if (webMoonCompassState.active) {
-    syncWebMoonCompassUI();
+  ensureWebMoonCompassAutoStart();
+}
+
+function openMoonFullscreen() {
+  const overlay = document.getElementById('modalMoonFullscreen');
+  const slot = document.getElementById('moonFullscreenSlot');
+  const content = document.getElementById('moonCardContent');
+  const previewEl = document.getElementById('moonHeaderPreview');
+  const fsBadge = document.getElementById('moonFsBadge');
+  if (!overlay || !slot || !content) return;
+
+  if (fsBadge && previewEl) {
+    fsBadge.textContent = previewEl.textContent;
+    fsBadge.classList.toggle('in-window', previewEl.classList.contains('in-window'));
   }
+  slot.appendChild(content);
+  overlay.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  ensureWebMoonCompassAutoStart();
+}
+
+function closeMoonFullscreen() {
+  const overlay = document.getElementById('modalMoonFullscreen');
+  const moonBody = document.getElementById('moonBody');
+  const content = document.getElementById('moonCardContent');
+  if (moonBody && content) {
+    moonBody.appendChild(content);
+  }
+  if (overlay) {
+    overlay.style.display = 'none';
+  }
+  document.body.style.overflow = '';
+}
+
+function openCompassCalibrateModal() {
+  openModal('modalCompassCalibrate');
 }
 
 const webMoonCompassState = {
-  active: false,
+  listening: false,
   hasReading: false,
+  needsPermissionGesture: false,
+  sensorUnsupported: false,
   smoothedHeading: 0,
   lastPillUpdateMs: 0,
   fallbackTimer: null,
@@ -4426,30 +4464,25 @@ function angularDistanceDegWeb(a, b) {
 }
 
 function syncWebMoonCompassUI() {
-  const btn = document.getElementById('btnMoonCompassToggle');
   const pill = document.getElementById('moonCompassAimPill');
   const sightG = document.getElementById('moonCompassSightGroup');
   const dialG = document.getElementById('moonCompassDialGroup');
   const meta = window._moonCompassMeta;
 
-  if (btn) {
-    btn.classList.toggle('active', webMoonCompassState.active);
-    btn.textContent = webMoonCompassState.active
-      ? '🧭 Brújula en vivo: ON (Fijar Norte)'
-      : '🧭 Activar brújula en vivo';
-  }
-
-  if (!webMoonCompassState.active) {
+  if (webMoonCompassState.sensorUnsupported) {
     if (sightG) sightG.style.display = 'none';
-    if (dialG) {
-      dialG.setAttribute('transform', 'rotate(0 140 132)');
-      dialG.querySelectorAll('.mc-upright').forEach(el => {
-        el.setAttribute('transform', `rotate(0 ${el.dataset.x} ${el.dataset.y})`);
-      });
-    }
     if (pill) {
       pill.className = 'moon-compass-aim-pill';
-      pill.textContent = '🧭 Norte arriba · Activa la brújula en vivo para orientarte hacia la salida lunar';
+      pill.textContent = '🧭 Sin sensor magnético en este dispositivo (Norte arriba)';
+    }
+    return;
+  }
+
+  if (webMoonCompassState.needsPermissionGesture && !webMoonCompassState.hasReading) {
+    if (sightG) sightG.style.display = 'none';
+    if (pill) {
+      pill.className = 'moon-compass-aim-pill state-live';
+      pill.textContent = '🧭 Toca la brújula para activar el sensor en vivo';
     }
     return;
   }
@@ -4513,7 +4546,6 @@ function syncWebMoonCompassUI() {
 }
 
 function handleWebCompassEvent(ev, isAbsoluteSource) {
-  if (!webMoonCompassState.active) return;
   let heading = null;
   if (typeof ev.webkitCompassHeading === 'number' && !Number.isNaN(ev.webkitCompassHeading)) {
     heading = ev.webkitCompassHeading;
@@ -4526,6 +4558,8 @@ function handleWebCompassEvent(ev, isAbsoluteSource) {
   if (heading === null) return;
   heading = ((heading % 360) + 360) % 360;
 
+  webMoonCompassState.sensorUnsupported = false;
+  webMoonCompassState.needsPermissionGesture = false;
   if (webMoonCompassState.fallbackTimer) {
     clearTimeout(webMoonCompassState.fallbackTimer);
     webMoonCompassState.fallbackTimer = null;
@@ -4542,73 +4576,54 @@ function handleWebCompassEvent(ev, isAbsoluteSource) {
   syncWebMoonCompassUI();
 }
 
-function stopWebMoonCompass() {
-  webMoonCompassState.active = false;
-  webMoonCompassState.hasReading = false;
-  if (webMoonCompassState.fallbackTimer) {
-    clearTimeout(webMoonCompassState.fallbackTimer);
-    webMoonCompassState.fallbackTimer = null;
-  }
-  if (webMoonCompassState.handlerAbs) {
-    window.removeEventListener('deviceorientationabsolute', webMoonCompassState.handlerAbs, true);
-    webMoonCompassState.handlerAbs = null;
-  }
-  if (webMoonCompassState.handlerStd) {
-    window.removeEventListener('deviceorientation', webMoonCompassState.handlerStd, true);
-    webMoonCompassState.handlerStd = null;
-  }
-  syncWebMoonCompassUI();
-}
-
-async function toggleWebMoonCompass() {
-  if (webMoonCompassState.active) {
-    stopWebMoonCompass();
+function attachWebCompassListeners() {
+  if (webMoonCompassState.listening) {
+    syncWebMoonCompassUI();
     return;
   }
-
-  if (typeof window.DeviceOrientationEvent === 'undefined') {
-    const pill = document.getElementById('moonCompassAimPill');
-    if (pill) {
-      pill.className = 'moon-compass-aim-pill';
-      pill.textContent = '🧭 Tu navegador no dispone de sensor de brújula (Norte fijo arriba)';
-    }
-    return;
-  }
-
-  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-    try {
-      const res = await DeviceOrientationEvent.requestPermission();
-      if (res !== 'granted') {
-        const pill = document.getElementById('moonCompassAimPill');
-        if (pill) {
-          pill.className = 'moon-compass-aim-pill';
-          pill.textContent = '🧭 Permiso de orientación denegado (Norte fijo arriba)';
-        }
-        return;
-      }
-    } catch (_e) {
-      return;
-    }
-  }
-
-  webMoonCompassState.active = true;
-  webMoonCompassState.hasReading = false;
+  webMoonCompassState.listening = true;
   webMoonCompassState.handlerAbs = (e) => handleWebCompassEvent(e, true);
   webMoonCompassState.handlerStd = (e) => handleWebCompassEvent(e, false);
   window.addEventListener('deviceorientationabsolute', webMoonCompassState.handlerAbs, true);
   window.addEventListener('deviceorientation', webMoonCompassState.handlerStd, true);
   syncWebMoonCompassUI();
 
+  if (webMoonCompassState.fallbackTimer) clearTimeout(webMoonCompassState.fallbackTimer);
   webMoonCompassState.fallbackTimer = setTimeout(() => {
-    if (webMoonCompassState.active && !webMoonCompassState.hasReading) {
-      stopWebMoonCompass();
-      const pill = document.getElementById('moonCompassAimPill');
-      if (pill) {
-        pill.className = 'moon-compass-aim-pill';
-        pill.textContent = '🧭 Sensor magnético no detectado en este dispositivo (Norte fijo arriba)';
-      }
+    if (!webMoonCompassState.hasReading) {
+      webMoonCompassState.sensorUnsupported = true;
+      syncWebMoonCompassUI();
     }
-  }, 1800);
+  }, 2200);
+}
+
+function ensureWebMoonCompassAutoStart() {
+  if (typeof window.DeviceOrientationEvent === 'undefined') {
+    webMoonCompassState.sensorUnsupported = true;
+    syncWebMoonCompassUI();
+    return;
+  }
+  if (typeof DeviceOrientationEvent.requestPermission === 'function' && !webMoonCompassState.listening) {
+    webMoonCompassState.needsPermissionGesture = true;
+    syncWebMoonCompassUI();
+    return;
+  }
+  attachWebCompassListeners();
+}
+
+async function requestWebMoonCompassFromGesture() {
+  if (webMoonCompassState.listening) return;
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const res = await DeviceOrientationEvent.requestPermission();
+      if (res === 'granted') {
+        webMoonCompassState.needsPermissionGesture = false;
+        attachWebCompassListeners();
+      }
+    } catch (_e) {}
+  } else {
+    ensureWebMoonCompassAutoStart();
+  }
 }
 
 function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, isDark) {

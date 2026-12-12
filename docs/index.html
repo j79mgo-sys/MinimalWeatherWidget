@@ -143,10 +143,13 @@
           </div>
         </div>
 
-        <!-- 6. TARJETA PLEGABLE: LUNA (Arco de Elevación + Luna y Ventana Foto Luna) -->
+        <!-- 6. TARJETA PLEGABLE: LUNA (Elevación + Brújula en vivo + Ventana Foto Luna) -->
         <div class="collapsible-card card-moon" id="cardMoon">
           <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_moon', 'moonBody', 'moonArrow')">
-            <span class="collapsible-title" id="moonCardTitle">🌙 Luna</span>
+            <div class="moon-title-left">
+              <span class="collapsible-title" id="moonCardTitle">🌙 Luna</span>
+              <button type="button" class="moon-fs-btn" id="btnMoonFullscreen" title="Pantalla completa" aria-label="Pantalla completa" onclick="event.stopPropagation(); openMoonFullscreen();">⛶</button>
+            </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="moon-header-preview" id="moonHeaderPreview"></span>
               <span class="collapsible-arrow" id="moonArrow">▶</span>
@@ -576,6 +579,53 @@
         <button class="btn-secondary" onclick="window.open('https://www.ign.es/web/ign/portal/ultimos-terremotos', '_blank')">🌋 Portal IGN</button>
       </div>
       <button class="btn-secondary" onclick="closeModal('modalQuakeDetail')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA COMPLETA: FICHA LUNA -->
+  <div class="moon-fullscreen-overlay" id="modalMoonFullscreen" style="display:none;">
+    <div class="moon-fs-header">
+      <div class="moon-title-left">
+        <span class="moon-fs-title">🌙 Luna</span>
+        <span class="moon-header-preview" id="moonFsBadge"></span>
+      </div>
+      <button type="button" class="moon-fs-close" onclick="closeMoonFullscreen()">✕ Cerrar</button>
+    </div>
+    <div class="moon-fs-body" id="moonFullscreenSlot"></div>
+  </div>
+
+  <!-- MODAL: CALIBRAR BRÚJULA -->
+  <div class="modal" id="modalCompassCalibrate">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-title">♾️ Cómo calibrar la brújula</span>
+        <button class="close-btn" onclick="closeModal('modalCompassCalibrate')">×</button>
+      </div>
+      <div class="compass-cal-diagram">
+        <svg viewBox="0 0 260 92" width="100%" height="92" aria-hidden="true">
+          <path d="M 130 46 C 102 10, 34 10, 34 46 C 34 82, 102 82, 130 46 C 158 10, 226 10, 226 46 C 226 82, 158 82, 130 46 Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="7 5" stroke-linecap="round"/>
+          <polygon points="75,18 65,13 65,23" fill="currentColor"/>
+          <polygon points="185,74 195,69 195,79" fill="currentColor"/>
+          <g transform="translate(130,46) rotate(-18)">
+            <rect x="-10" y="-16" width="20" height="32" rx="4" fill="#1E293B" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="-7.5" y="-11.5" width="15" height="23" rx="2" fill="#EBF8FF"/>
+            <circle cx="0" cy="0" r="2.8" fill="currentColor"/>
+          </g>
+        </svg>
+      </div>
+      <div class="compass-cal-step">
+        <div class="compass-cal-step-title">1. Traza un ocho en el aire (∞)</div>
+        <div class="compass-cal-step-desc">Sujeta el móvil frente a ti y muévelo despacio dibujando un ocho tumbado (∞) unas 2 o 3 veces seguidas.</div>
+      </div>
+      <div class="compass-cal-step">
+        <div class="compass-cal-step-title">2. Gira la muñeca en los 3 ejes</div>
+        <div class="compass-cal-step-desc">Mientras haces el ocho, inclina el teléfono hacia delante y atrás y gíralo suavemente a ambos lados para recalibrar el magnetómetro.</div>
+      </div>
+      <div class="compass-cal-step">
+        <div class="compass-cal-step-title">3. Evita interferencias magnéticas</div>
+        <div class="compass-cal-step-desc">Aléjate de fundas con imán, soportes metálicos, altavoces o cables eléctricos mientras apuntas al horizonte.</div>
+      </div>
+      <button class="btn-submit" onclick="closeModal('modalCompassCalibrate')">Entendido</button>
     </div>
   </div>
 
