@@ -1494,41 +1494,27 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val filteredItemsList = filterFutureTimelineItems(itemsList)
-                val dailySummaries = when {
-                    fetchedDaysForSummary.isNotEmpty() -> build7DaySummariesFromDays(fetchedDaysForSummary)
-                    WeatherWidgetProvider.isWidgetCacheFreshFor(this@MainActivity, city) -> {
-                        build7DaySummariesFromDays(Weather7DaysWidgetService.loadDaysFromPrefs(this@MainActivity))
-                    }
-                    else -> {
-                        val fallbackData = WeatherWidgetProvider.fetchOpenMeteoDetailed(lat, lon, days = 7, context = this@MainActivity)
-                        if (fallbackData.days.isNotEmpty()) {
-                            WeatherWidgetProvider.saveWidgetDaysCache(
-                                context = this@MainActivity,
-                                locInfo = locData,
-                                openMeteoData = fallbackData,
-                                currentTime = now,
-                                updateTimeStr = updateTimeStr.takeIf { it != "--:--" }
-                                    ?: LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
-                                invalidateHourlyOnMove = false
-                            )
-                            build7DaySummariesFromDays(fallbackData.days)
-                        } else {
-                            build7DaySummariesFromDays(Weather7DaysWidgetService.loadDaysFromPrefs(this@MainActivity))
-                        }
+                if (fetchedDaysForSummary.isEmpty() && !WeatherWidgetProvider.isWidgetCacheFreshFor(this@MainActivity, city)) {
+                    val fallbackData = WeatherWidgetProvider.fetchOpenMeteoDetailed(lat, lon, days = 7, context = this@MainActivity)
+                    if (fallbackData.days.isNotEmpty()) {
+                        WeatherWidgetProvider.saveWidgetDaysCache(
+                            context = this@MainActivity,
+                            locInfo = locData,
+                            openMeteoData = fallbackData,
+                            currentTime = now,
+                            updateTimeStr = updateTimeStr.takeIf { it != "--:--" }
+                                ?: LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
+                            invalidateHourlyOnMove = false
+                        )
                     }
                 }
-
-                // Evaluar avisos AEMET en Dispatchers.IO (con caché de 1 hora) en vez de en el hilo principal
-                val aemetWarnings = WeatherNotificationHelper.fetchAemetMultiDayWarnings(
-                    this@MainActivity, code, lat, lon, dailySummaries, forceRefresh = forceRefresh
-                )
 
                 val shouldRefreshWidget = didFreshDownload || locationChanged
                 lastLoadedItems = filteredItemsList
 
                 withContext(Dispatchers.Main) {
                     stickyTimeView.text = "Act.: $updateTimeStr"
-                    renderTimeline(city, filteredItemsList, sourceUsed, aemetWarnings)
+                    renderTimeline(city, filteredItemsList, sourceUsed, municipioCode = code, forceRefreshWarnings = forceRefresh)
                     if (shouldRefreshWidget) {
                         // La caché del widget ya se acaba de guardar arriba; solo repinta sin volver a descargar
                         notifyWidgetsUpdate()
@@ -1970,58 +1956,6 @@ class MainActivity : ComponentActivity() {
             scrollView.smoothScrollTo(0, targetY)
             updateDayNavHighlight(index + 1)
         }
-    }
-
-    private fun createAemetWarningsCard(warnings: List<WeatherNotificationHelper.AemetDayWarning>): View {
-        val hasWarnings = warnings.isNotEmpty()
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        if (!hasWarnings) {
-            val tvSub = TextView(this).apply {
-                text = "🟢 Sin avisos meteorológicos adversos"
-                textSize = 14f
-                setTextColor(appPalette.greenText)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, 0, 0, dp(4))
-            }
-            val tvDesc = TextView(this).apply {
-                text = "No hay avisos amarillos, naranjas o rojos activos para esta ubicación en la predicción oficial AEMET."
-                textSize = 13f
-                setTextColor(appPalette.textSecondary)
-            }
-            container.addView(tvSub)
-            container.addView(tvDesc)
-        } else {
-            for (w in warnings) {
-                val itemLayout = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(0, dp(4), 0, dp(4))
-                }
-                val tvTitle = TextView(this).apply {
-                    text = "${w.levelEmoji} ${w.dayLabel} - Aviso ${w.levelColor}"
-                    textSize = 13.5f
-                    val textColor = when (w.levelColor) {
-                        "ROJO" -> "#E53E3E"
-                        "NARANJA" -> "#DD6B20"
-                        else -> "#D69E2E"
-                    }
-                    setTextColor(Color.parseColor(textColor))
-                    typeface = Typeface.DEFAULT_BOLD
-                }
-                val tvDesc = TextView(this).apply {
-                    text = w.description
-                    textSize = 13f
-                    setTextColor(appPalette.textSecondary)
-                }
-                itemLayout.addView(tvTitle)
-                itemLayout.addView(tvDesc)
-                container.addView(itemLayout)
-            }
-        }
-
-        return container
     }
 
     private fun parseTempInt(tempStr: String): Int {
@@ -2633,7 +2567,8 @@ class MainActivity : ComponentActivity() {
         city: String,
         list: List<TimelineItem>,
         sourceUsed: String,
-        aemetWarnings: List<WeatherNotificationHelper.AemetDayWarning> = emptyList()
+        municipioCode: String = "",
+        forceRefreshWarnings: Boolean = false
     ) {
         contentLayout.removeAllViews()
 
@@ -2805,32 +2740,20 @@ class MainActivity : ComponentActivity() {
             masterBody.addView(summaryCard)
         }
 
-        // 2. Ficha plegable: ⚠️ Avisos AEMET
-        val innerWarnings = createAemetWarningsCard(aemetWarnings)
-        val hasWarnings = aemetWarnings.isNotEmpty()
-        val hasSevereWarning = aemetWarnings.any {
-            it.levelColor.equals("ROJO", ignoreCase = true) ||
-                it.levelColor.equals("NARANJA", ignoreCase = true)
-        }
-        val warningsSev = when {
-            !hasWarnings -> 0
-            hasSevereWarning -> 2
-            else -> 1
-        }
-        cardSeverities["warnings"] = warningsSev
-        val warningsBg = when (warningsSev) {
-            2 -> appPalette.redBg
-            1 -> appPalette.amberBg
-            else -> appPalette.greenBg
-        }
-        val warningsBorder = when (warningsSev) {
-            2 -> appPalette.redBorder
-            1 -> appPalette.amberBorder
-            else -> appPalette.greenBorder
-        }
-        val warningsCard = makeCardCollapsible(
-            "card_open_warnings", "⚠️ Avisos AEMET", innerWarnings,
-            warningsBg, warningsBorder
+        // 2. Ficha plegable: ⚠️ Avisos AEMET (exclusivamente avisos oficiales de www.aemet.es)
+        val warningsCard = AemetWarningsHelper.createCollapsibleCard(
+            context = this,
+            palette = appPalette,
+            municipioCode = municipioCode,
+            city = city,
+            lat = lat,
+            lon = lon,
+            scope = CoroutineScope(Dispatchers.Main),
+            forceRefresh = forceRefreshWarnings,
+            onSeverityChanged = { sev ->
+                cardSeverities["warnings"] = sev
+                updateMasterCardSeverity()
+            }
         )
         masterBody.addView(warningsCard)
 

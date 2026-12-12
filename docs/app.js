@@ -1126,7 +1126,7 @@ async function refreshData(forceRefresh = false) {
 
     lastWeatherData = data;
     lastMarineData = marineData;
-    renderAllFromData(data, marineData);
+    renderAllFromData(data, marineData, forceRefresh);
     checkImminentRainWeb(data);
   } catch (e) {
     console.error('Error al cargar datos:', e);
@@ -1136,13 +1136,13 @@ async function refreshData(forceRefresh = false) {
   }
 }
 
-function renderAllFromData(data, marineData) {
+function renderAllFromData(data, marineData, forceRefresh = false) {
   document.getElementById('currentCityLabel').textContent = currentCity;
   updateStarIconState();
   rebuildFavChipsBar();
   renderWidgetScrollable(data);
   renderSmartDailySummary(data);
-  renderWarningsCard(data);
+  loadOfficialAemetWarningsCard(forceRefresh);
   renderProvinceReservoirsCard(currentCity);
   loadAirQualityForCurrentLocation(false);
   loadEarthquakesForCurrentLocation(false);
@@ -1673,75 +1673,437 @@ function renderSmartDailySummary(data) {
 }
 
 // =========================================================================
-// 2. TARJETA DE AVISOS METEOROLÓGICOS (Clon de createAemetWarningsCard)
+// 2. TARJETA DE AVISOS OFICIALES AEMET (www.aemet.es - Plan Meteoalerta)
+//    Solo avisos oficiales vigentes (hoy – pasado mañana), sin inventar avisos.
 // =========================================================================
-function renderWarningsCard(data) {
-  const card = document.getElementById('cardWarnings');
-  const body = document.getElementById('warningsBody');
-  if (!card || !body || !data || !data.daily) return;
+const AEMET_WARNINGS_CACHE_TTL_MS = 20 * 60 * 1000;
+let aemetWarningsLoadSeq = 0;
 
-  const daysFull = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-  const warnings = [];
-  const checkDays = Math.min(3, data.daily.time.length);
+const AEMET_PROVINCES_INDEX = [
+  // Andalucía (61)
+  { ine: '04', ccaa: '61', name: 'Almería', lat: 36.84, lon: -2.46 },
+  { ine: '11', ccaa: '61', name: 'Cádiz', lat: 36.53, lon: -5.85 },
+  { ine: '14', ccaa: '61', name: 'Córdoba', lat: 37.88, lon: -4.78 },
+  { ine: '18', ccaa: '61', name: 'Granada', lat: 37.18, lon: -3.60 },
+  { ine: '21', ccaa: '61', name: 'Huelva', lat: 37.26, lon: -6.94 },
+  { ine: '23', ccaa: '61', name: 'Jaén', lat: 37.77, lon: -3.79 },
+  { ine: '29', ccaa: '61', name: 'Málaga', lat: 36.72, lon: -4.42 },
+  { ine: '41', ccaa: '61', name: 'Sevilla', lat: 37.39, lon: -5.98 },
+  // Aragón (62)
+  { ine: '22', ccaa: '62', name: 'Huesca', lat: 42.14, lon: -0.41 },
+  { ine: '44', ccaa: '62', name: 'Teruel', lat: 40.35, lon: -1.11 },
+  { ine: '50', ccaa: '62', name: 'Zaragoza', lat: 41.65, lon: -0.89 },
+  // Asturias (63)
+  { ine: '33', ccaa: '63', name: 'Asturias', lat: 43.36, lon: -5.85 },
+  // Illes Balears (64) -> Feed CCAA
+  { ine: '07', ccaa: '64', name: 'Illes Balears', lat: 39.57, lon: 2.65, useCcaa: true },
+  // Canarias (65) -> Feed CCAA filtrado por isla
+  { ine: '35', ccaa: '65', name: 'Las Palmas', lat: 28.12, lon: -15.43, useCcaa: true, islands: ['gran canaria', 'lanzarote', 'fuerteventura', 'la graciosa', 'las palmas'] },
+  { ine: '38', ccaa: '65', name: 'Santa Cruz de Tenerife', lat: 28.47, lon: -16.25, useCcaa: true, islands: ['tenerife', 'la palma', 'la gomera', 'el hierro'] },
+  // Cantabria (66)
+  { ine: '39', ccaa: '66', name: 'Cantabria', lat: 43.46, lon: -3.81 },
+  // Castilla y León (67)
+  { ine: '05', ccaa: '67', name: 'Ávila', lat: 40.66, lon: -4.70 },
+  { ine: '09', ccaa: '67', name: 'Burgos', lat: 42.34, lon: -3.70 },
+  { ine: '24', ccaa: '67', name: 'León', lat: 42.60, lon: -5.57 },
+  { ine: '34', ccaa: '67', name: 'Palencia', lat: 42.01, lon: -4.53 },
+  { ine: '37', ccaa: '67', name: 'Salamanca', lat: 40.97, lon: -5.66 },
+  { ine: '40', ccaa: '67', name: 'Segovia', lat: 40.95, lon: -4.12 },
+  { ine: '42', ccaa: '67', name: 'Soria', lat: 41.76, lon: -2.47 },
+  { ine: '47', ccaa: '67', name: 'Valladolid', lat: 41.65, lon: -4.72 },
+  { ine: '49', ccaa: '67', name: 'Zamora', lat: 41.50, lon: -5.74 },
+  // Castilla-La Mancha (68)
+  { ine: '02', ccaa: '68', name: 'Albacete', lat: 38.99, lon: -1.86 },
+  { ine: '13', ccaa: '68', name: 'Ciudad Real', lat: 38.99, lon: -3.93 },
+  { ine: '16', ccaa: '68', name: 'Cuenca', lat: 40.07, lon: -2.14 },
+  { ine: '19', ccaa: '68', name: 'Guadalajara', lat: 40.63, lon: -3.16 },
+  { ine: '45', ccaa: '68', name: 'Toledo', lat: 39.86, lon: -4.02 },
+  // Cataluña (69)
+  { ine: '08', ccaa: '69', name: 'Barcelona', lat: 41.39, lon: 2.17 },
+  { ine: '17', ccaa: '69', name: 'Girona', lat: 41.98, lon: 2.82 },
+  { ine: '25', ccaa: '69', name: 'Lleida', lat: 41.62, lon: 0.62 },
+  { ine: '43', ccaa: '69', name: 'Tarragona', lat: 41.12, lon: 1.24 },
+  // Extremadura (70)
+  { ine: '06', ccaa: '70', name: 'Badajoz', lat: 38.88, lon: -6.97 },
+  { ine: '10', ccaa: '70', name: 'Cáceres', lat: 39.48, lon: -6.37 },
+  // Galicia (71)
+  { ine: '15', ccaa: '71', name: 'A Coruña', lat: 43.36, lon: -8.41 },
+  { ine: '27', ccaa: '71', name: 'Lugo', lat: 43.01, lon: -7.56 },
+  { ine: '32', ccaa: '71', name: 'Ourense', lat: 42.34, lon: -7.86 },
+  { ine: '36', ccaa: '71', name: 'Pontevedra', lat: 42.43, lon: -8.64 },
+  // Comunidad de Madrid (72)
+  { ine: '28', ccaa: '72', name: 'Madrid', lat: 40.42, lon: -3.70 },
+  // Región de Murcia (73)
+  { ine: '30', ccaa: '73', name: 'Murcia', lat: 37.99, lon: -1.13 },
+  // Comunidad Foral de Navarra (74)
+  { ine: '31', ccaa: '74', name: 'Navarra', lat: 42.81, lon: -1.64 },
+  // País Vasco (75)
+  { ine: '01', ccaa: '75', name: 'Araba/Álava', lat: 42.85, lon: -2.67 },
+  { ine: '48', ccaa: '75', name: 'Bizkaia', lat: 43.26, lon: -2.93 },
+  { ine: '20', ccaa: '75', name: 'Gipuzkoa', lat: 43.32, lon: -1.98 },
+  // La Rioja (76)
+  { ine: '26', ccaa: '76', name: 'La Rioja', lat: 42.46, lon: -2.45 },
+  // Comunitat Valenciana (77)
+  { ine: '03', ccaa: '77', name: 'Alicante', lat: 38.35, lon: -0.49 },
+  { ine: '12', ccaa: '77', name: 'Castellón', lat: 39.99, lon: -0.05 },
+  { ine: '46', ccaa: '77', name: 'Valencia', lat: 39.47, lon: -0.38 },
+  // Ceuta (78) & Melilla (79) -> Feed CCAA
+  { ine: '51', ccaa: '78', name: 'Ceuta', lat: 35.89, lon: -5.32, useCcaa: true },
+  { ine: '52', ccaa: '79', name: 'Melilla', lat: 35.29, lon: -2.94, useCcaa: true }
+];
 
-  for (let i = 0; i < checkDays; i++) {
-    const dateStr = data.daily.time[i];
-    const { year, month, day } = parseYmd(dateStr);
-    const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-    const label = i === 0 ? 'Hoy' : (i === 1 ? 'Mañana' : `${daysFull[dow]} ${day}`);
+const AEMET_CITY_ALIASES = {
+  'palma': '07', 'mallorca': '07', 'menorca': '07', 'ibiza': '07', 'eivissa': '07', 'formentera': '07', 'baleares': '07',
+  'las palmas': '35', 'gran canaria': '35', 'lanzarote': '35', 'fuerteventura': '35', 'arrecife': '35', 'puerto del rosario': '35',
+  'tenerife': '38', 'santa cruz de tenerife': '38', 'la laguna': '38', 'la palma': '38', 'la gomera': '38', 'el hierro': '38',
+  'oviedo': '33', 'gijon': '33', 'aviles': '33',
+  'santander': '39', 'torrelavega': '39',
+  'pamplona': '31', 'iruna': '31', 'tudela': '31',
+  'logrono': '26', 'calahorra': '26',
+  'bilbao': '48', 'barakaldo': '48', 'getxo': '48', 'vizcaya': '48',
+  'san sebastian': '20', 'donostia': '20', 'irun': '20', 'guipuzcoa': '20',
+  'vitoria': '01', 'gasteiz': '01', 'alava': '01',
+  'vigo': '36', 'santiago de compostela': '15', 'la coruna': '15', 'coruna': '15', 'orense': '32',
+  'gerona': '17', 'lerida': '25', 'alacant': '03', 'castello': '12',
+  'jerez': '11', 'algeciras': '11', 'chiclana': '11', 'san fernando': '11', 'conil': '11', 'tarifa': '11', 'rota': '11',
+  'marbella': '29', 'cartagena': '30', 'elche': '03', 'benidorm': '03'
+};
 
-    const maxT = Math.round(data.daily.temperature_2m_max[i] ?? 20);
-    const minT = Math.round(data.daily.temperature_2m_min[i] ?? 10);
-    const rain = data.daily.precipitation_sum[i] ?? 0;
-    const wind = Math.round(data.daily.wind_speed_10m_max ? (data.daily.wind_speed_10m_max[i] ?? 0) : 0);
-    const gust = Math.round(data.daily.wind_gusts_10m_max ? (data.daily.wind_gusts_10m_max[i] ?? 0) : 0);
-    const code = data.daily.weather_code[i] ?? 0;
+function normalizeAemetText(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
-    const reasons = [];
-    let isSevere = false;
-    if (gust >= 70 || wind >= 50) {
-      reasons.push(`🌬️ Viento fuerte (rachas ${gust || wind} km/h)`);
-      if (gust >= 85 || wind >= 70) isSevere = true;
-    }
-    if (rain >= 20) {
-      reasons.push(`🌧️ Lluvia intensa (${rain.toFixed(1)} l/m²)`);
-      if (rain >= 50) isSevere = true;
-    }
-    if (code >= 95) {
-      reasons.push(`⛈️ Riesgo de tormenta`);
-      if (code >= 96) isSevere = true;
-    }
-    if (maxT >= 38) {
-      reasons.push(`🔥 Calor extremo (${maxT}°C)`);
-      if (maxT >= 41) isSevere = true;
-    }
-    if (minT <= 0) {
-      reasons.push(`❄️ Heladas (${minT}°C)`);
-      if (minT <= -3) isSevere = true;
-    }
-    if (reasons.length >= 2) isSevere = true;
+function isCoordsInSpain(lat, lon) {
+  if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) return false;
+  const inPeninsulaOrBalears = (lat >= 35.0 && lat <= 44.2 && lon >= -10.0 && lon <= 4.8);
+  const inCanarias = (lat >= 27.4 && lat <= 29.6 && lon >= -18.5 && lon <= -13.2);
+  return inPeninsulaOrBalears || inCanarias;
+}
 
-    if (reasons.length > 0) {
-      warnings.push({ label, reasons, isSevere });
+function resolveAemetProvince(city, lat, lon) {
+  if (lat !== null && lon !== null && !isCoordsInSpain(lat, lon)) return null;
+
+  const cleanCity = normalizeAemetText(city);
+  if (cleanCity) {
+    for (const [alias, ine] of Object.entries(AEMET_CITY_ALIASES)) {
+      if (cleanCity === alias || cleanCity.includes(alias)) {
+        const found = AEMET_PROVINCES_INDEX.find(p => p.ine === ine);
+        if (found) return found;
+      }
+    }
+    for (const p of AEMET_PROVINCES_INDEX) {
+      const variants = p.name.split('/').map(v => normalizeAemetText(v)).filter(Boolean);
+      if (variants.some(v => cleanCity === v || cleanCity.includes(v))) {
+        return p;
+      }
     }
   }
 
-  const dark = isAppDarkTheme();
-  if (warnings.length === 0) {
+  if (typeof lat === 'number' && typeof lon === 'number' && !Number.isNaN(lat) && !Number.isNaN(lon)) {
+    let best = null;
+    let bestKm = Infinity;
+    for (const p of AEMET_PROVINCES_INDEX) {
+      const dLat = (lat - p.lat) * 111.0;
+      const dLon = (lon - p.lon) * 111.0 * Math.cos(((lat + p.lat) / 2) * Math.PI / 180);
+      const km = Math.sqrt(dLat * dLat + dLon * dLon);
+      if (km < bestKm) {
+        bestKm = km;
+        best = p;
+      }
+    }
+    if (best && bestKm <= 165) return best;
+  }
+  return null;
+}
+
+function getAemetRssUrl(prov) {
+  return prov.useCcaa
+    ? `https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/rss/CAP_AFAC${prov.ccaa}_RSS.xml`
+    : `https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/rss/CAP_AFAP${prov.ccaa}${prov.ine}_RSS.xml`;
+}
+
+function getAemetWebUrl(prov) {
+  return prov.useCcaa
+    ? `https://www.aemet.es/es/eltiempo/prediccion/avisos?w=hoy&a=a${prov.ccaa}`
+    : `https://www.aemet.es/es/eltiempo/prediccion/avisos?w=hoy&p=${prov.ccaa}${prov.ine}`;
+}
+
+function parseAemetDateTimeRangeMs(description) {
+  // Ej.: "de 00:00 12-12-2026 CET (UTC+1) a 05:59 12-12-2026 CET (UTC+1)."
+  const re = /(\d{2}):(\d{2})\s+(\d{2})-(\d{2})-(\d{4})\s+([A-Z]+)(?:\s*\(UTC([+-]\d+)?\))?/g;
+  const matches = [];
+  let m;
+  while ((m = re.exec(description || '')) !== null) {
+    const hour = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    const day = parseInt(m[3], 10);
+    const month = parseInt(m[4], 10);
+    const year = parseInt(m[5], 10);
+    const tzAbbr = m[6] || '';
+    const utcOffRaw = m[7];
+    let offsetHours = 0;
+    if (utcOffRaw) {
+      offsetHours = parseInt(utcOffRaw, 10) || 0;
+    } else if (tzAbbr === 'CEST') {
+      offsetHours = 2;
+    } else if (tzAbbr === 'CET' || tzAbbr === 'WEST') {
+      offsetHours = 1;
+    } else {
+      offsetHours = 0;
+    }
+    const ms = Date.UTC(year, month - 1, day, hour - offsetHours, min, 0);
+    matches.push(ms);
+  }
+  return {
+    startMs: matches.length >= 1 ? matches[0] : 0,
+    endMs: matches.length >= 2 ? matches[1] : 0
+  };
+}
+
+function formatAemetScheduleLabel(startMs, endMs, timeZone) {
+  if (!startMs || !endMs) return 'Vigente según AEMET';
+  const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const hmFmt = new Intl.DateTimeFormat('es-ES', { timeZone, hour: '2-digit', minute: '2-digit', hour12: false });
+  const weekdayFmt = new Intl.DateTimeFormat('es-ES', { timeZone, weekday: 'short', day: 'numeric' });
+
+  const now = Date.now();
+  const todayStr = dayFmt.format(new Date(now));
+  const tomorrowStr = dayFmt.format(new Date(now + 24 * 3600 * 1000));
+  const dayAfterStr = dayFmt.format(new Date(now + 48 * 3600 * 1000));
+
+  const labelForDay = (ms) => {
+    const ymd = dayFmt.format(new Date(ms));
+    if (ymd === todayStr) return 'Hoy';
+    if (ymd === tomorrowStr) return 'Mañana';
+    if (ymd === dayAfterStr) return 'Pasado mañana';
+    const raw = weekdayFmt.format(new Date(ms));
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  };
+
+  const sDay = dayFmt.format(new Date(startMs));
+  const eDay = dayFmt.format(new Date(endMs));
+  const sHm = hmFmt.format(new Date(startMs));
+  const eHm = hmFmt.format(new Date(endMs));
+
+  if (sDay === eDay) {
+    return `${labelForDay(startMs)} · ${sHm} – ${eHm}`;
+  }
+  return `${labelForDay(startMs)} ${sHm} – ${labelForDay(endMs)} ${eHm}`;
+}
+
+function parseAemetOfficialRssItems(items, prov) {
+  const nowMs = Date.now();
+  const timeZone = prov.ccaa === '65' ? 'Atlantic/Canary' : 'Europe/Madrid';
+  const parsed = [];
+
+  for (const item of (items || [])) {
+    const title = String(item.title || '').trim();
+    const link = String(item.link || '').trim();
+    const rawDesc = String(item.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!title) continue;
+
+    const lowerTitle = normalizeAemetText(title);
+    if (lowerTitle.includes('estado completo') || link.toLowerCase().endsWith('.tar.gz')) {
+      continue;
+    }
+
+    const levelSource = `${lowerTitle} ${normalizeAemetText(rawDesc)}`;
+    let level = null;
+    if (levelSource.includes('nivel rojo')) level = 'ROJO';
+    else if (levelSource.includes('nivel naranja')) level = 'NARANJA';
+    else if (levelSource.includes('nivel amarillo')) level = 'AMARILLO';
+    if (!level) continue;
+
+    const parts = title.split('.').map(s => s.trim()).filter(Boolean);
+    const phenomenon = parts.length >= 3 ? parts[2] : 'Fenómeno adverso';
+    const zone = parts.length >= 4 ? parts.slice(3).join('. ') : prov.name;
+
+    // En Canarias el RSS es autonómico: filtrar por las islas de la provincia
+    if (prov.islands && prov.islands.length > 0) {
+      const hay = normalizeAemetText(`${zone} ${title} ${rawDesc}`);
+      if (!prov.islands.some(k => hay.includes(k))) continue;
+    }
+
+    const { startMs, endMs } = parseAemetDateTimeRangeMs(rawDesc);
+    // Descartar avisos cuya hora oficial de fin ya ha pasado
+    if (endMs > 0 && endMs < nowMs) continue;
+
+    const levelEmoji = level === 'ROJO' ? '🔴' : (level === 'NARANJA' ? '🟠' : '🟡');
+    const isActiveNow = startMs > 0 && endMs > 0 && nowMs >= startMs && nowMs <= endMs;
+
+    parsed.push({
+      level,
+      levelEmoji,
+      phenomenon,
+      zone,
+      description: rawDesc,
+      startMs,
+      endMs,
+      isActiveNow,
+      scheduleLabel: formatAemetScheduleLabel(startMs, endMs, timeZone)
+    });
+  }
+
+  // Deduplicar y ordenar por gravedad, vigencia inmediata y hora de inicio
+  const seen = new Set();
+  const unique = [];
+  for (const w of parsed) {
+    const k = `${w.level}|${w.phenomenon}|${w.zone}|${w.startMs}|${w.endMs}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      unique.push(w);
+    }
+  }
+  const rank = { ROJO: 3, NARANJA: 2, AMARILLO: 1 };
+  unique.sort((a, b) => {
+    const rDiff = (rank[b.level] || 0) - (rank[a.level] || 0);
+    if (rDiff !== 0) return rDiff;
+    if (a.isActiveNow !== b.isActiveNow) return a.isActiveNow ? -1 : 1;
+    return (a.startMs || 0) - (b.startMs || 0);
+  });
+  return unique;
+}
+
+function renderOfficialAemetWarningsUI(prov, warnings, checkedTimeLabel, fetchOk) {
+  const titleEl = document.getElementById('warningsCardTitle');
+  const body = document.getElementById('warningsBody');
+  if (!body) return;
+
+  if (!prov) {
+    if (titleEl) titleEl.textContent = '⚠️ Avisos AEMET';
     setCardStatusColor('cardWarnings', 'ok');
     body.innerHTML = `
-      <div style="font-size:0.88rem; font-weight:700; color:${dark ? '#86EFAC' : '#276749'}; margin-bottom:3px;">🟢 Sin avisos meteorológicos adversos</div>
-      <div style="font-size:0.8rem; color:${dark ? '#CBD5E1' : '#4A5568'};">No se detectan fenómenos adversos destacables para esta ubicación en los próximos días (datos Open-Meteo).</div>
+      <div class="aemet-warning-sub">Los avisos oficiales de AEMET (Plan Meteoalerta) solo están disponibles para ubicaciones de España.</div>
+    `;
+    return;
+  }
+
+  const webUrl = getAemetWebUrl(prov);
+  const nowMs = Date.now();
+  const activeWarnings = (warnings || []).filter(w => !(w.endMs > 0 && w.endMs < nowMs));
+  const timeZone = prov.ccaa === '65' ? 'Atlantic/Canary' : 'Europe/Madrid';
+
+  if (!fetchOk) {
+    if (titleEl) titleEl.textContent = `⚠️ Avisos AEMET (${prov.name})`;
+    setCardStatusColor('cardWarnings', 'ok');
+    body.innerHTML = `
+      <div class="aemet-warning-sub" style="font-weight:700; margin-bottom:4px;">No se ha podido consultar el canal oficial de avisos de AEMET ahora mismo.</div>
+      <div class="aemet-warning-sub">No se muestran avisos estimados para evitar falsas alertas. Puedes reintentar o abrir la web oficial de AEMET.</div>
+      <div class="aemet-warning-footer">
+        <div class="aemet-warning-actions">
+          <a class="aemet-warning-btn" href="${webUrl}" target="_blank" rel="noopener noreferrer">🌐 Ver en aemet.es</a>
+          <button type="button" class="aemet-warning-btn" onclick="loadOfficialAemetWarningsCard(true)">🔄 Reintentar</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const hasSevere = activeWarnings.some(w => w.level === 'ROJO' || w.level === 'NARANJA');
+  const sev = activeWarnings.length === 0 ? 'ok' : (hasSevere ? 'alert' : 'warn');
+  setCardStatusColor('cardWarnings', sev);
+
+  if (titleEl) {
+    const badge = activeWarnings.length > 0
+      ? ` · ${activeWarnings.length} ${activeWarnings.length === 1 ? 'activo' : 'activos'}`
+      : '';
+    titleEl.textContent = `⚠️ Avisos AEMET (${prov.name})${badge}`;
+  }
+
+  let contentHtml = '';
+  if (activeWarnings.length === 0) {
+    contentHtml = `
+      <div class="aemet-warning-ok-title">🟢 Sin avisos oficiales activos en ${escapeHtml(prov.name)}</div>
+      <div class="aemet-warning-sub">No hay avisos amarillos, naranjas ni rojos vigentes publicados por AEMET (hoy – pasado mañana) para esta provincia.</div>
     `;
   } else {
-    const anySevere = warnings.some(w => w.isSevere);
-    setCardStatusColor('cardWarnings', anySevere ? 'alert' : 'warn');
-    body.innerHTML = warnings.map(w => `
-      <div style="margin-bottom:6px;">
-        <div style="font-size:0.86rem; font-weight:700; color:${w.isSevere ? (dark ? '#FCA5A5' : '#C53030') : (dark ? '#FCD34D' : '#9C4221')};">⚠️ ${w.label}</div>
-        <div style="font-size:0.8rem; color:${dark ? '#F1F5F9' : '#2D3748'}; padding-left:10px;">${w.reasons.join('<br/>')}</div>
+    contentHtml = activeWarnings.map(w => {
+      const lvlClass = w.level === 'ROJO' ? 'level-rojo' : (w.level === 'NARANJA' ? 'level-naranja' : 'level-amarillo');
+      const isNow = w.startMs > 0 && w.endMs > 0 && nowMs >= w.startMs && nowMs <= w.endMs;
+      const statusTag = isNow ? ' · EN VIGOR' : '';
+      const sched = formatAemetScheduleLabel(w.startMs, w.endMs, timeZone);
+      return `
+        <div class="aemet-warning-card ${lvlClass}">
+          <div class="aemet-warning-title ${lvlClass}">${w.levelEmoji} ${escapeHtml(w.phenomenon)} · Aviso ${w.level}${statusTag}</div>
+          <div class="aemet-warning-meta">📍 ${escapeHtml(w.zone)} · 🕒 ${escapeHtml(sched)}</div>
+          ${w.description ? `<div class="aemet-warning-desc">${escapeHtml(w.description)}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  body.innerHTML = `
+    ${contentHtml}
+    <div class="aemet-warning-footer">
+      <div class="aemet-warning-source">Fuente oficial: AEMET Meteoalerta (www.aemet.es) · Consultado ${escapeHtml(checkedTimeLabel || '--:--')}</div>
+      <div class="aemet-warning-actions">
+        <a class="aemet-warning-btn" href="${webUrl}" target="_blank" rel="noopener noreferrer">🌐 Ver en aemet.es</a>
+        <button type="button" class="aemet-warning-btn" onclick="loadOfficialAemetWarningsCard(true)">🔄 Actualizar</button>
       </div>
-    `).join('');
+    </div>
+  `;
+}
+
+async function loadOfficialAemetWarningsCard(forceRefresh = false) {
+  const body = document.getElementById('warningsBody');
+  const titleEl = document.getElementById('warningsCardTitle');
+  if (!body) return;
+
+  const mySeq = ++aemetWarningsLoadSeq;
+  const prov = resolveAemetProvince(currentCity, currentLat, currentLon);
+  if (!prov) {
+    renderOfficialAemetWarningsUI(null, [], '', true);
+    return;
+  }
+
+  const cacheKey = `aemet_official_rss_v1_${prov.ccaa}_${prov.ine}`;
+  if (!forceRefresh) {
+    try {
+      const cachedRaw = localStorage.getItem(cacheKey);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (cached && (Date.now() - cached.ts) < AEMET_WARNINGS_CACHE_TTL_MS && Array.isArray(cached.warnings)) {
+          renderOfficialAemetWarningsUI(prov, cached.warnings, cached.checkedTime || '--:--', true);
+          return;
+        }
+      }
+    } catch (_e) {}
+  }
+
+  if (titleEl) titleEl.textContent = `⚠️ Avisos AEMET (${prov.name})`;
+  body.innerHTML = `<div class="aemet-warning-sub">Consultando avisos oficiales de AEMET para ${escapeHtml(prov.name)}...</div>`;
+
+  const rssUrl = getAemetRssUrl(prov);
+  const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+
+  try {
+    const resp = await fetch(proxyUrl, { cache: 'no-cache' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const json = await resp.json();
+    if (!json || json.status !== 'ok' || !Array.isArray(json.items)) {
+      throw new Error('Respuesta RSS inválida');
+    }
+    if (mySeq !== aemetWarningsLoadSeq) return;
+
+    const warnings = parseAemetOfficialRssItems(json.items, prov);
+    const checkedTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({
+        ts: Date.now(),
+        checkedTime,
+        warnings
+      }));
+    } catch (_e) {}
+
+    renderOfficialAemetWarningsUI(prov, warnings, checkedTime, true);
+  } catch (err) {
+    if (mySeq !== aemetWarningsLoadSeq) return;
+    console.warn('Error consultando avisos oficiales AEMET:', err);
+    renderOfficialAemetWarningsUI(prov, [], '', false);
   }
 }
 

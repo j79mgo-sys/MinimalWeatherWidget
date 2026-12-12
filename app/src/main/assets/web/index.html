@@ -90,14 +90,14 @@
           </div>
         </div>
 
-        <!-- 2. TARJETA PLEGABLE: AVISOS METEOROLÓGICOS -->
+        <!-- 2. TARJETA PLEGABLE: AVISOS OFICIALES AEMET -->
         <div class="collapsible-card" id="cardWarnings">
           <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_warnings', 'warningsBody', 'warningsArrow')">
-            <span class="collapsible-title">⚠️ Avisos AEMET</span>
+            <span class="collapsible-title" id="warningsCardTitle">⚠️ Avisos AEMET</span>
             <span class="collapsible-arrow" id="warningsArrow">▶</span>
           </div>
           <div class="collapsible-body" id="warningsBody" style="display:none;">
-            <div style="font-size:0.84rem; color:#4A5568;">Evaluando condiciones meteorológicas...</div>
+            <div style="font-size:0.84rem; color:#4A5568;">Consultando avisos oficiales en www.aemet.es...</div>
           </div>
         </div>
 

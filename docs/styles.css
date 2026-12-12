@@ -1769,4 +1769,112 @@ body.dark-theme .moon-track-status.close {
   color: #FCD34D;
 }
 
+/* ===========================
+   TARJETA PLEGABLE: AVISOS OFICIALES AEMET
+   =========================== */
+.aemet-warning-card {
+  background: #F7FAFC;
+  border: 1px solid #E2E8F0;
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+}
+.aemet-warning-card.level-rojo { border-left-color: #E53E3E; }
+.aemet-warning-card.level-naranja { border-left-color: #DD6B20; }
+.aemet-warning-card.level-amarillo { border-left-color: #D69E2E; }
+
+.aemet-warning-title {
+  font-size: 0.87rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin-bottom: 3px;
+}
+.aemet-warning-title.level-rojo { color: #C53030; }
+.aemet-warning-title.level-naranja { color: #C05621; }
+.aemet-warning-title.level-amarillo { color: #975A16; }
+
+.aemet-warning-meta {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #2D3748;
+  margin-bottom: 3px;
+}
+.aemet-warning-desc {
+  font-size: 0.78rem;
+  color: #4A5568;
+  line-height: 1.35;
+}
+.aemet-warning-ok-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #276749;
+  margin-bottom: 3px;
+}
+.aemet-warning-sub {
+  font-size: 0.79rem;
+  color: #4A5568;
+  line-height: 1.35;
+}
+.aemet-warning-footer {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.aemet-warning-source {
+  font-size: 0.72rem;
+  color: #718096;
+}
+.aemet-warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.aemet-warning-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid #CBD5E0;
+  background: #FFFFFF;
+  color: #2B6CB0;
+  text-decoration: none;
+  cursor: pointer;
+}
+.aemet-warning-btn:hover {
+  background: #EBF8FF;
+}
+
+body.dark-theme .aemet-warning-card {
+  background: #0F172A;
+  border-color: #334155;
+}
+body.dark-theme .aemet-warning-card.level-rojo { border-left-color: #F87171; }
+body.dark-theme .aemet-warning-card.level-naranja { border-left-color: #FB923C; }
+body.dark-theme .aemet-warning-card.level-amarillo { border-left-color: #FBBF24; }
+body.dark-theme .aemet-warning-title.level-rojo { color: #FCA5A5; }
+body.dark-theme .aemet-warning-title.level-naranja { color: #FDBA74; }
+body.dark-theme .aemet-warning-title.level-amarillo { color: #FCD34D; }
+body.dark-theme .aemet-warning-meta { color: #F1F5F9; }
+body.dark-theme .aemet-warning-desc,
+body.dark-theme .aemet-warning-sub { color: #CBD5E1; }
+body.dark-theme .aemet-warning-ok-title { color: #86EFAC; }
+body.dark-theme .aemet-warning-source { color: #94A3B8; }
+body.dark-theme .aemet-warning-btn {
+  background: #1E293B;
+  border-color: #334155;
+  color: #60A5FA;
+}
+body.dark-theme .aemet-warning-btn:hover {
+  background: #334155;
+}
+
+
 
