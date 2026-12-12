@@ -1636,6 +1636,116 @@ body.dark-theme .radar-map-box {
   height: auto;
   display: block;
 }
+.moon-compass-divider {
+  height: 1px;
+  background: #E2E8F0;
+  margin: 8px 0 8px 0;
+}
+.moon-compass-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.moon-compass-svg {
+  width: 100%;
+  max-width: 266px;
+  height: auto;
+  display: block;
+}
+.moon-compass-aim-pill {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 9px;
+  margin-bottom: 4px;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  color: #4A5568;
+}
+.moon-compass-aim-pill.state-live {
+  background: #EBF8FF;
+  border-color: #BEE3F8;
+  color: #2B6CB0;
+}
+.moon-compass-aim-pill.state-rise {
+  background: #F0FFF4;
+  border-color: #C6F6D5;
+  color: #276749;
+}
+.moon-compass-aim-pill.state-moon {
+  background: #FFFAF0;
+  border-color: #FBD38D;
+  color: #9C4221;
+}
+.moon-compass-caption {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1A202C;
+  margin-top: 2px;
+}
+.moon-compass-sub {
+  font-size: 0.72rem;
+  color: #718096;
+  margin-top: 2px;
+}
+.moon-compass-toggle-btn {
+  margin-top: 7px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid #CBD5E0;
+  background: #FFFFFF;
+  color: #2B6CB0;
+  cursor: pointer;
+}
+.moon-compass-toggle-btn.active {
+  background: #F0FFF4;
+  border-color: #9AE6B4;
+  color: #276749;
+}
+body.dark-theme .moon-compass-divider {
+  background: #334155;
+}
+body.dark-theme .moon-compass-aim-pill {
+  background: #1E293B;
+  border-color: #334155;
+  color: #CBD5E1;
+}
+body.dark-theme .moon-compass-aim-pill.state-live {
+  background: #172554;
+  border-color: #1D4ED8;
+  color: #60A5FA;
+}
+body.dark-theme .moon-compass-aim-pill.state-rise {
+  background: #052E16;
+  border-color: #15803D;
+  color: #86EFAC;
+}
+body.dark-theme .moon-compass-aim-pill.state-moon {
+  background: #451A03;
+  border-color: #B45309;
+  color: #FCD34D;
+}
+body.dark-theme .moon-compass-caption {
+  color: #F1F5F9;
+}
+body.dark-theme .moon-compass-sub {
+  color: #94A3B8;
+}
+body.dark-theme .moon-compass-toggle-btn {
+  background: #1E293B;
+  border-color: #334155;
+  color: #60A5FA;
+}
+body.dark-theme .moon-compass-toggle-btn.active {
+  background: #052E16;
+  border-color: #15803D;
+  color: #86EFAC;
+}
 .moon-photo-header {
   display: flex;
   flex-direction: column;
