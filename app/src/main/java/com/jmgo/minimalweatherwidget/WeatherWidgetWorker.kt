@@ -15,14 +15,15 @@ class WeatherWidgetWorker(
             val hasWidgets = LocationUpdateReceiver.hasActiveWidgets(context)
             val hasPersistentNotif = prefs.getBoolean(
                 WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED,
-                false
+                WeatherNotificationHelper.DEFAULT_PERSISTENT_CURRENT_ENABLED
             )
             val hasImminentRainNotif = prefs.getBoolean(
                 WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED,
-                false
+                WeatherNotificationHelper.DEFAULT_IMMINENT_RAIN_ENABLED
             )
             val hasQuakeNotif = EarthquakeHelper.isNotifEnabled(context)
-            if (!hasWidgets && !hasPersistentNotif && !hasImminentRainNotif && !hasQuakeNotif) {
+            val hasAemetNotif = AemetWarningsHelper.isRealtimeNotifEnabled(context)
+            if (!hasWidgets && !hasPersistentNotif && !hasImminentRainNotif && !hasQuakeNotif && !hasAemetNotif) {
                 return Result.success()
             }
 
@@ -39,6 +40,9 @@ class WeatherWidgetWorker(
 
             // Evalúa lluvia inminente (horas configurables) reutilizando la caché recién actualizada (0 red extra)
             WeatherNotificationHelper.checkAndNotifyImminentRain(context)
+
+            // Comprueba avisos oficiales AEMET nuevos y envía alerta push instantánea si corresponde
+            AemetWarningsHelper.checkAndNotifyOfficialWarnings(context, forceRefresh = forceRefresh)
 
             // Comprueba terremotos cercanos y actualiza el indicador discreto del widget
             val quakeBadgeChanged = EarthquakeHelper.refreshAndCheckAlerts(context, forceRefresh = forceRefresh)

@@ -1,15 +1,22 @@
 package com.jmgo.minimalweatherwidget
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,6 +56,151 @@ object AemetWarningsHelper {
     private val MADRID_ZONE: ZoneId = ZoneId.of("Europe/Madrid")
     private val CANARY_ZONE: ZoneId = ZoneId.of("Atlantic/Canary")
     private val ES_LOCALE = Locale("es", "ES")
+
+    const val PREF_AEMET_REALTIME_ENABLED = "notif_aemet_realtime_enabled"
+    const val DEFAULT_AEMET_REALTIME_ENABLED = true
+    const val EXTRA_OPEN_AEMET_WARNINGS = "extra_open_aemet_warnings"
+    private const val AEMET_CHANNEL_ID = "aemet_official_warnings_channel"
+    private const val AEMET_NOTIFICATION_ID = 2005
+    private const val PREF_AEMET_NOTIFIED_KEYS = "aemet_notified_warning_keys"
+
+    fun isRealtimeNotifEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(PREF_AEMET_REALTIME_ENABLED, DEFAULT_AEMET_REALTIME_ENABLED)
+    }
+
+    /**
+     * Comprueba avisos oficiales activos de AEMET para la ubicación actual y envía
+     * una notificación push instantánea si aparece un aviso amarillo, naranja o rojo nuevo.
+     */
+    fun checkAndNotifyOfficialWarnings(context: Context, forceRefresh: Boolean = false) {
+        try {
+            if (!isRealtimeNotifEnabled(context)) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val code = prefs.getString("code", "") ?: ""
+            val city = prefs.getString("city", "") ?: ""
+            val lat = prefs.getFloat("lat", 0f).toDouble()
+            val lon = prefs.getFloat("lon", 0f).toDouble()
+            if (lat == 0.0 && lon == 0.0) return
+
+            val province = resolveProvince(code, city, lat, lon) ?: return
+            val res = fetchOfficialWarnings(context, province, forceRefresh = forceRefresh)
+            if (!res.fetchOk) return
+
+            if (res.warnings.isEmpty()) {
+                prefs.edit().remove(PREF_AEMET_NOTIFIED_KEYS).apply()
+                return
+            }
+
+            val seenRaw = prefs.getStringSet(PREF_AEMET_NOTIFIED_KEYS, emptySet()) ?: emptySet()
+            val currentKeys = LinkedHashMap<String, OfficialWarning>()
+            for (w in res.warnings) {
+                val key = "${province.ineCode}|${w.level}|${w.phenomenon}|${w.zone}|${w.startEpochSec}|${w.endEpochSec}"
+                currentKeys[key] = w
+            }
+
+            val newEntries = currentKeys.filterKeys { it !in seenRaw }
+            if (newEntries.isEmpty()) {
+                // Limpiar claves antiguas expiradas
+                val activeSeen = seenRaw.intersect(currentKeys.keys)
+                if (activeSeen.size != seenRaw.size) {
+                    prefs.edit().putStringSet(PREF_AEMET_NOTIFIED_KEYS, activeSeen).apply()
+                }
+                return
+            }
+
+            val newWarnings = newEntries.values.toList()
+            val hasSevere = newWarnings.any { it.level == "ROJO" || it.level == "NARANJA" }
+            // Respetar horario silencioso para avisos amarillos; naranja/rojo se entregan siempre
+            if (!hasSevere && WeatherNotificationHelper.isInQuietHours(context)) {
+                return
+            }
+
+            val updatedSeen = seenRaw.intersect(currentKeys.keys) + newEntries.keys
+            prefs.edit().putStringSet(PREF_AEMET_NOTIFIED_KEYS, updatedSeen).apply()
+
+            val top = newWarnings.minByOrNull { w ->
+                when (w.level) {
+                    "ROJO" -> 0
+                    "NARANJA" -> 1
+                    else -> 2
+                }
+            } ?: newWarnings.first()
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = NotificationChannel(
+                AEMET_CHANNEL_ID,
+                AppLang.tr(context, "Avisos oficiales AEMET", "Official AEMET Warnings"),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = AppLang.tr(
+                    context,
+                    "Alertas instantáneas cuando AEMET activa un aviso amarillo, naranja o rojo en tu provincia",
+                    "Instant alerts when AEMET activates a yellow, orange, or red warning in your province"
+                )
+            }
+            nm.createNotificationChannel(channel)
+
+            val levelName = when (top.level) {
+                "ROJO" -> AppLang.tr(context, "ROJO", "RED")
+                "NARANJA" -> AppLang.tr(context, "NARANJA", "ORANGE")
+                else -> AppLang.tr(context, "AMARILLO", "YELLOW")
+            }
+            val title = if (newWarnings.size == 1) {
+                AppLang.tr(
+                    context,
+                    "${top.levelEmoji} Aviso $levelName AEMET · ${province.provinceName}",
+                    "${top.levelEmoji} AEMET $levelName Alert · ${province.provinceName}"
+                )
+            } else {
+                AppLang.tr(
+                    context,
+                    "${top.levelEmoji} ${newWarnings.size} avisos AEMET · ${province.provinceName}",
+                    "${top.levelEmoji} ${newWarnings.size} AEMET alerts · ${province.provinceName}"
+                )
+            }
+
+            val shortBody = "${top.phenomenon} (${top.zone}) · ${top.scheduleLabel}"
+            val fullBody = buildString {
+                for ((idx, w) in newWarnings.take(4).withIndex()) {
+                    if (idx > 0) append("\n")
+                    append("${w.levelEmoji} ${w.phenomenon} (${w.zone}) · ${w.scheduleLabel}")
+                    if (idx == 0 && w.description.isNotBlank()) {
+                        append("\n${w.description}")
+                    }
+                }
+            }
+
+            val openIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_OPEN_AEMET_WARNINGS, true)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                AEMET_NOTIFICATION_ID,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notif = NotificationCompat.Builder(context, AEMET_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_weather_status_chip)
+                .setContentTitle(title)
+                .setContentText(shortBody)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(fullBody))
+                .setPriority(if (hasSevere) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+
+            nm.notify(AEMET_NOTIFICATION_ID, notif)
+        } catch (_: Exception) {
+        }
+    }
 
     data class ProvinceAemetMeta(
         val ineCode: String,       // Código INE 2 dígitos (01..52)
@@ -688,7 +840,8 @@ object AemetWarningsHelper {
         }
 
         val titleView = TextView(context).apply {
-            text = if (province != null) "⚠️ Avisos AEMET (${province.provinceName})" else "⚠️ Avisos AEMET"
+            val baseLbl = AppLang.tr(context, "⚠️ Avisos AEMET", "⚠️ AEMET Warnings")
+            text = if (province != null) "$baseLbl (${province.provinceName})" else baseLbl
             textSize = 15.5f
             setTextColor(palette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
@@ -722,7 +875,11 @@ object AemetWarningsHelper {
 
         if (province == null) {
             bodyLayout.addView(TextView(context).apply {
-                text = "Los avisos oficiales de AEMET solo están disponibles para ubicaciones de España."
+                text = AppLang.tr(
+                    context,
+                    "Los avisos oficiales de AEMET solo están disponibles para ubicaciones de España.",
+                    "Official AEMET weather warnings are only available for locations in Spain."
+                )
                 textSize = 12.5f
                 setTextColor(palette.textSecondary)
             })
@@ -748,10 +905,11 @@ object AemetWarningsHelper {
             }
             val suffix = when {
                 warnings.isEmpty() -> ""
-                warnings.size == 1 -> " • 1 aviso"
-                else -> " • ${warnings.size} avisos"
+                warnings.size == 1 -> AppLang.tr(context, " • 1 aviso", " • 1 alert")
+                else -> AppLang.tr(context, " • ${warnings.size} avisos", " • ${warnings.size} alerts")
             }
-            titleView.text = "⚠️ Avisos AEMET (${province.provinceName})$suffix"
+            val baseLbl = AppLang.tr(context, "⚠️ Avisos AEMET", "⚠️ AEMET Warnings")
+            titleView.text = "$baseLbl (${province.provinceName})$suffix"
             onSeverityChanged?.invoke(sev)
         }
 
@@ -762,20 +920,32 @@ object AemetWarningsHelper {
 
             if (!res.fetchOk) {
                 bodyLayout.addView(TextView(context).apply {
-                    text = "No se pudo conectar con los avisos oficiales de AEMET en este momento."
+                    text = AppLang.tr(
+                        context,
+                        "No se pudo conectar con los avisos oficiales de AEMET en este momento.",
+                        "Could not reach official AEMET warnings right now."
+                    )
                     textSize = 12.5f
                     setTextColor(palette.textMuted)
                 })
             } else if (res.warnings.isEmpty()) {
                 bodyLayout.addView(TextView(context).apply {
-                    text = "🟢 Sin avisos oficiales activos en ${res.province.provinceName}"
+                    text = AppLang.tr(
+                        context,
+                        "🟢 Sin avisos oficiales activos en ${res.province.provinceName}",
+                        "🟢 No active official warnings in ${res.province.provinceName}"
+                    )
                     textSize = 14f
                     setTextColor(palette.greenText)
                     typeface = Typeface.DEFAULT_BOLD
                     setPadding(0, 0, 0, dp(4))
                 })
                 bodyLayout.addView(TextView(context).apply {
-                    text = "No hay avisos amarillos, naranjas o rojos vigentes en la web oficial de AEMET (hoy – pasado mañana)."
+                    text = AppLang.tr(
+                        context,
+                        "No hay avisos amarillos, naranjas o rojos vigentes en la web oficial de AEMET (hoy – pasado mañana).",
+                        "No active yellow, orange, or red warnings on the official AEMET website (today – day after tomorrow)."
+                    )
                     textSize = 12.5f
                     setTextColor(palette.textSecondary)
                 })
@@ -801,8 +971,17 @@ object AemetWarningsHelper {
                         else -> if (palette.isDark) Color.parseColor("#FBBF24") else Color.parseColor("#B7791F")
                     }
 
+                    val levelLabel = AppLang.tr(
+                        context,
+                        "Nivel ${w.level.lowercase(ES_LOCALE).replaceFirstChar { it.uppercase(ES_LOCALE) }}",
+                        when (w.level) {
+                            "ROJO" -> "Red Level"
+                            "NARANJA" -> "Orange Level"
+                            else -> "Yellow Level"
+                        }
+                    )
                     itemBox.addView(TextView(context).apply {
-                        text = "${w.levelEmoji} ${w.phenomenon} · Nivel ${w.level.lowercase(ES_LOCALE).replaceFirstChar { it.uppercase(ES_LOCALE) }}"
+                        text = "${w.levelEmoji} ${w.phenomenon} · $levelLabel"
                         textSize = 13.5f
                         setTextColor(levelColorInt)
                         typeface = Typeface.DEFAULT_BOLD
@@ -830,9 +1009,9 @@ object AemetWarningsHelper {
 
             // Pie con hora de consulta oficial + enlace a aemet.es + refresco
             val metaText = buildString {
-                append("Fuente: AEMET oficial")
+                append(AppLang.tr(context, "Fuente: AEMET oficial", "Source: Official AEMET"))
                 if (res.feedUpdatedLabel.isNotBlank()) {
-                    append(" (boletín ${res.feedUpdatedLabel})")
+                    append(AppLang.tr(context, " (boletín ${res.feedUpdatedLabel})", " (bulletin ${res.feedUpdatedLabel})"))
                 } else if (res.checkedTimeLabel.isNotBlank()) {
                     append(" (${res.checkedTimeLabel})")
                 }
@@ -851,7 +1030,7 @@ object AemetWarningsHelper {
             }
 
             val btnWeb = TextView(context).apply {
-                text = "🌐 Ver en aemet.es"
+                text = AppLang.tr(context, "🌐 Ver en aemet.es", "🌐 Open aemet.es")
                 textSize = 12.5f
                 setTextColor(palette.accentBlue)
                 typeface = Typeface.DEFAULT_BOLD
@@ -865,7 +1044,7 @@ object AemetWarningsHelper {
             }
 
             val btnRefresh = TextView(context).apply {
-                text = "🔄 Actualizar"
+                text = AppLang.tr(context, "🔄 Actualizar", "🔄 Refresh")
                 textSize = 12.5f
                 setTextColor(palette.accentBlue)
                 typeface = Typeface.DEFAULT_BOLD
@@ -883,7 +1062,7 @@ object AemetWarningsHelper {
         loadWarnings = { force ->
             bodyLayout.removeAllViews()
             bodyLayout.addView(TextView(context).apply {
-                text = "Consultando avisos oficiales de AEMET..."
+                text = AppLang.tr(context, "Consultando avisos oficiales de AEMET...", "Checking official AEMET warnings...")
                 textSize = 12.5f
                 setTextColor(palette.textMuted)
             })

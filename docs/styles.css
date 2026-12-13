@@ -2103,5 +2103,271 @@ body.dark-theme .aemet-warning-btn:hover {
   background: #334155;
 }
 
+/* ===========================
+   COMPARTIR, COMPARAR Y MEJORAS DE LUNA
+   =========================== */
+.header-row-2-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-share-pill {
+  border: 1px solid #BEE3F8;
+  background: #EBF8FF;
+  color: #2B6CB0;
+  border-radius: 12px;
+  padding: 4px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.btn-share-pill:hover { background: #DBEAFE; }
+body.dark-theme .btn-share-pill {
+  background: #172554;
+  border-color: #1D4ED8;
+  color: #60A5FA;
+}
+
+.fav-chip.compare-chip {
+  background: #EBF8FF;
+  border-color: #BEE3F8;
+  color: #2B6CB0;
+}
+body.dark-theme .fav-chip.compare-chip {
+  background: #172554;
+  border-color: #1D4ED8;
+  color: #60A5FA;
+}
+
+.moon-date-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.moon-date-nav-btn {
+  border: 1px solid #CBD5E0;
+  background: #FFFFFF;
+  color: #2B6CB0;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.moon-date-picker-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #CBD5E0;
+  background: #FFFFFF;
+  color: #1A202C;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+}
+.moon-date-picker-wrap.simulated {
+  background: #EBF8FF;
+  border-color: #BEE3F8;
+  color: #2B6CB0;
+}
+.moon-date-native-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.moon-date-today-btn {
+  border: 1px solid #C6F6D5;
+  background: #F0FFF4;
+  color: #276749;
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.moon-compass-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+.moon-sun-toggle-btn {
+  padding: 5px 11px;
+  border-radius: 10px;
+  border: 1px solid #CBD5E0;
+  background: #FFFFFF;
+  color: #718096;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.moon-sun-toggle-btn.active {
+  background: #FFFAF0;
+  border-color: #FBD38D;
+  color: #9C4221;
+}
+.moon-verdict-banner.clickable {
+  cursor: pointer;
+}
+.moon-verdict-jump {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #2B6CB0;
+  margin-top: 3px;
+}
+
+/* Cielo nocturno / Estrellas */
+.moon-night-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.moon-night-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid #BEE3F8;
+  background: #EBF8FF;
+  color: #2B6CB0;
+}
+.moon-night-card {
+  border-radius: 10px;
+  padding: 8px 10px;
+  border: 1px solid #BEE3F8;
+  background: #EBF8FF;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.moon-night-card.lvl-0, .moon-night-badge.lvl-0 { background: #F0FFF4; border-color: #C6F6D5; color: #276749; }
+.moon-night-card.lvl-1, .moon-night-badge.lvl-1 { background: #EBF8FF; border-color: #BEE3F8; color: #2B6CB0; }
+.moon-night-card.lvl-2, .moon-night-badge.lvl-2 { background: #FFFAF0; border-color: #FBD38D; color: #9C4221; }
+.moon-night-card.lvl-3, .moon-night-badge.lvl-3 { background: #FFF5F5; border-color: #FEB2B2; color: #C53030; }
+.moon-night-headline { font-size: 0.88rem; font-weight: 800; }
+.moon-night-metrics { font-size: 0.79rem; font-weight: 700; color: #1A202C; }
+.moon-night-advice { font-size: 0.77rem; color: #4A5568; line-height: 1.35; }
+
+/* Comparar favoritos y Compartir */
+.compare-tab-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.compare-tab-btn {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid #CBD5E0;
+  background: #F7FAFC;
+  color: #2D3748;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.compare-tab-btn.active {
+  background: #2B6CB0;
+  border-color: #2B6CB0;
+  color: #FFFFFF;
+}
+.compare-city-card {
+  background: #F7FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.compare-city-card.current {
+  background: #EBF8FF;
+  border-color: #BEE3F8;
+}
+.compare-city-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.compare-city-name { font-size: 0.9rem; font-weight: 800; color: #1A202C; }
+.compare-city-now { font-size: 1rem; font-weight: 800; color: #1A202C; }
+.compare-city-meta { font-size: 0.78rem; color: #4A5568; }
+.compare-hint {
+  font-size: 0.74rem;
+  color: #718096;
+  text-align: center;
+  margin-top: 8px;
+}
+.share-option-card {
+  background: #F7FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.share-option-card:hover { background: #EBF8FF; border-color: #BEE3F8; }
+.share-option-title { font-size: 0.9rem; font-weight: 800; color: #1A202C; }
+.share-option-sub { font-size: 0.77rem; color: #4A5568; margin-top: 2px; }
+
+body.dark-theme .moon-date-nav-btn,
+body.dark-theme .moon-date-picker-wrap,
+body.dark-theme .moon-sun-toggle-btn {
+  background: #1E293B;
+  border-color: #334155;
+  color: #E2E8F0;
+}
+body.dark-theme .moon-date-picker-wrap.simulated {
+  background: #172554;
+  border-color: #1D4ED8;
+  color: #60A5FA;
+}
+body.dark-theme .moon-date-today-btn {
+  background: #052E16;
+  border-color: #15803D;
+  color: #86EFAC;
+}
+body.dark-theme .moon-sun-toggle-btn.active {
+  background: #451A03;
+  border-color: #B45309;
+  color: #FCD34D;
+}
+body.dark-theme .moon-verdict-jump { color: #60A5FA; }
+body.dark-theme .moon-night-card.lvl-0, body.dark-theme .moon-night-badge.lvl-0 { background: #052E16; border-color: #15803D; color: #86EFAC; }
+body.dark-theme .moon-night-card.lvl-1, body.dark-theme .moon-night-badge.lvl-1 { background: #172554; border-color: #1D4ED8; color: #60A5FA; }
+body.dark-theme .moon-night-card.lvl-2, body.dark-theme .moon-night-badge.lvl-2 { background: #451A03; border-color: #B45309; color: #FCD34D; }
+body.dark-theme .moon-night-card.lvl-3, body.dark-theme .moon-night-badge.lvl-3 { background: #450A0A; border-color: #B91C1C; color: #FCA5A5; }
+body.dark-theme .moon-night-metrics { color: #F1F5F9; }
+body.dark-theme .moon-night-advice { color: #CBD5E1; }
+body.dark-theme .compare-tab-btn { background: #0F172A; border-color: #334155; color: #CBD5E1; }
+body.dark-theme .compare-tab-btn.active { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
+body.dark-theme .compare-city-card,
+body.dark-theme .share-option-card { background: #0F172A; border-color: #334155; }
+body.dark-theme .compare-city-card.current,
+body.dark-theme .share-option-card:hover { background: #172554; border-color: #1D4ED8; }
+body.dark-theme .compare-city-name,
+body.dark-theme .compare-city-now,
+body.dark-theme .share-option-title { color: #F1F5F9; }
+body.dark-theme .compare-city-meta,
+body.dark-theme .share-option-sub { color: #CBD5E1; }
+body.dark-theme .compare-hint { color: #94A3B8; }
+
+
 
 

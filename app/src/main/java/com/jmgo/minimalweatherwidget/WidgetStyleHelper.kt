@@ -18,6 +18,7 @@ object WidgetStyleHelper {
     const val THEME_SYSTEM = "system"
 
     const val PREF_WIDGET_BG_ALPHA = "widget_bg_alpha_pct" // 0..100
+    const val DEFAULT_WIDGET_BG_ALPHA = 95
 
     const val PREF_WIDGET_ROW4_MODE = "widget_row4_mode"
     const val ROW4_UV = "uv"
@@ -57,7 +58,7 @@ object WidgetStyleHelper {
 
     fun getBackgroundAlphaInt(context: Context): Int {
         val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-        val pct = prefs.getInt(PREF_WIDGET_BG_ALPHA, 100).coerceIn(0, 100)
+        val pct = prefs.getInt(PREF_WIDGET_BG_ALPHA, DEFAULT_WIDGET_BG_ALPHA).coerceIn(0, 100)
         return (pct * 255 / 100).coerceIn(0, 255)
     }
 

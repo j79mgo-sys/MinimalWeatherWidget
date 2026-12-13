@@ -43,10 +43,12 @@ object WeatherNotificationHelper {
 
     const val EXTRA_SHOW_CURRENT_ALERTS = "extra_show_current_alerts"
     const val PREF_PERSISTENT_CURRENT_ENABLED = "notif_persistent_current_enabled"
+    const val DEFAULT_PERSISTENT_CURRENT_ENABLED = true
     const val PREF_WIDGET_SHOW_WIND_GUST = "widget_show_wind_gust"
     const val PREF_IMMINENT_RAIN_ENABLED = "notif_imminent_rain_enabled"
+    const val DEFAULT_IMMINENT_RAIN_ENABLED = true
     const val PREF_IMMINENT_RAIN_HOURS = "notif_imminent_rain_hours"
-    const val DEFAULT_IMMINENT_RAIN_HOURS = 2
+    const val DEFAULT_IMMINENT_RAIN_HOURS = 5
     const val PREF_SCHEDULE_HOUR = "notif_schedule_hour"
     const val PREF_SCHEDULE_MINUTE = "notif_schedule_minute"
     const val PREF_QUIET_HOURS_ENABLED = "notif_quiet_hours_enabled"
@@ -173,7 +175,7 @@ object WeatherNotificationHelper {
             val notificationManager =
                 appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val prefs = appContext.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-            val enabled = prefs.getBoolean(PREF_PERSISTENT_CURRENT_ENABLED, false)
+            val enabled = prefs.getBoolean(PREF_PERSISTENT_CURRENT_ENABLED, DEFAULT_PERSISTENT_CURRENT_ENABLED)
 
             if (!enabled) {
                 notificationManager.cancel(PERSISTENT_NOTIFICATION_ID)
@@ -327,7 +329,7 @@ object WeatherNotificationHelper {
 
     fun checkAndNotifyImminentRain(context: Context) {
         val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(PREF_IMMINENT_RAIN_ENABLED, false)) return
+        if (!prefs.getBoolean(PREF_IMMINENT_RAIN_ENABLED, DEFAULT_IMMINENT_RAIN_ENABLED)) return
         if (isInQuietHours(context)) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

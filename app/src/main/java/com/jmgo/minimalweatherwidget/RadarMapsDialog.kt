@@ -87,7 +87,7 @@ object RadarMapsDialog {
             }
 
             val btnClose = TextView(activity).apply {
-                text = "✕ Cerrar"
+                text = AppLang.tr(activity, "✕ Cerrar", "✕ Close")
                 textSize = 14f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD

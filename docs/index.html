@@ -22,10 +22,13 @@
         <button class="btn-star" id="starIcon" onclick="toggleFavoriteCurrentCity()" title="Guardar / Quitar Favorito">☆</button>
       </div>
 
-      <!-- Fila 2: Hora de actualización + Botón Actualizar -->
+      <!-- Fila 2: Hora de actualización + Compartir + Botón Actualizar -->
       <div class="header-row-2">
         <span class="header-update-time" id="headerTime">Act.: --:--</span>
-        <button class="btn-refresh-pill" id="btnRefreshSticky" onclick="refreshData(true)">🔄 Actualizar</button>
+        <div class="header-row-2-actions">
+          <button class="btn-share-pill" id="btnShareSticky" onclick="openShareForecastModal()" title="Compartir previsión" aria-label="Compartir previsión">📤</button>
+          <button class="btn-refresh-pill" id="btnRefreshSticky" onclick="refreshData(true)">🔄 Actualizar</button>
+        </div>
       </div>
 
       <!-- Fila 3: Barra de botones (mismo orden que la app Android, ⚙️ a la derecha) -->
@@ -207,13 +210,19 @@
       </div>
 
       <!-- SECCIÓN 0: APARIENCIA DE LA APP -->
-      <div class="settings-section-title">🎨 APARIENCIA DE LA APP</div>
+      <div class="settings-section-title" id="secTitleAppAppearance">🎨 APARIENCIA DE LA APP</div>
       <div class="settings-card">
-        <div class="settings-sub-label" style="margin-top:0;">Tema de la aplicación:</div>
+        <div class="settings-sub-label" id="lblCfgAppTheme" style="margin-top:0;">Tema de la aplicación:</div>
         <div class="radio-row-3">
-          <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="light"> Claro</label>
-          <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="dark"> Oscuro</label>
+          <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="light"> <span data-es="Claro" data-en="Light">Claro</span></label>
+          <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="dark"> <span data-es="Oscuro" data-en="Dark">Oscuro</span></label>
           <label class="radio-pill"><input type="radio" name="cfgAppTheme" value="system"> Auto</label>
+        </div>
+        <div class="settings-sub-label" id="lblCfgAppLang">Idioma / Language:</div>
+        <div class="radio-row-3">
+          <label class="radio-pill"><input type="radio" name="cfgAppLang" value="auto"> Auto</label>
+          <label class="radio-pill"><input type="radio" name="cfgAppLang" value="es"> Español</label>
+          <label class="radio-pill"><input type="radio" name="cfgAppLang" value="en"> English</label>
         </div>
       </div>
 
@@ -232,8 +241,8 @@
           <label class="radio-pill"><input type="radio" name="cfgWidgetTheme" value="system"> Auto</label>
         </div>
 
-        <div class="settings-sub-label" id="lblCfgWidgetAlpha">Opacidad del fondo: 100%</div>
-        <input type="range" id="cfgWidgetAlpha" min="0" max="100" value="100" oninput="document.getElementById('lblCfgWidgetAlpha').innerText = 'Opacidad del fondo: ' + this.value + '%'">
+        <div class="settings-sub-label" id="lblCfgWidgetAlpha">Opacidad del fondo: 95%</div>
+        <input type="range" id="cfgWidgetAlpha" min="0" max="100" value="95" oninput="document.getElementById('lblCfgWidgetAlpha').innerText = 'Opacidad del fondo: ' + this.value + '%'">
 
         <div class="settings-sub-label">4.ª fila del widget:</div>
         <div class="radio-col">
@@ -270,11 +279,11 @@
       <div class="settings-card">
         <label class="switch-row">
           <span>☔ Aviso de lluvia inminente</span>
-          <input type="checkbox" id="cfgImminentRain">
+          <input type="checkbox" id="cfgImminentRain" checked>
         </label>
         <div class="inline-pair-row">
           <span>Antelación:</span>
-          <input type="number" step="1" min="1" max="24" id="cfgImminentRainHours" class="num-input-sm">
+          <input type="number" step="1" min="1" max="24" value="5" id="cfgImminentRainHours" class="num-input-sm">
           <span>h (1–24)</span>
         </div>
       </div>
@@ -626,6 +635,33 @@
         <div class="compass-cal-step-desc">Aléjate de fundas con imán, soportes metálicos, altavoces o cables eléctricos mientras apuntas al horizonte.</div>
       </div>
       <button class="btn-submit" onclick="closeModal('modalCompassCalibrate')">Entendido</button>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARAR LOCALIDADES FAVORITAS (📊) -->
+  <div class="modal" id="modalFavCompare">
+    <div class="modal-content modal-tall">
+      <div class="modal-header">
+        <span class="modal-title" id="favCompareModalTitle">📊 Comparar localidades</span>
+        <button class="close-btn" onclick="closeModal('modalFavCompare')">×</button>
+      </div>
+      <div class="compare-tab-row">
+        <button type="button" class="compare-tab-btn active" id="btnCompareTabToday" onclick="setFavCompareTab('today')">☀️ Hoy</button>
+        <button type="button" class="compare-tab-btn" id="btnCompareTabWeekend" onclick="setFavCompareTab('weekend')">🗓️ Fin de semana</button>
+      </div>
+      <div id="favCompareList" class="list-stack"></div>
+      <div class="compare-hint" id="favCompareHint">Toca cualquier localidad para ver su previsión completa.</div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARTIR PREVISIÓN (📤) -->
+  <div class="modal" id="modalShareForecast">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-title" id="shareModalTitle">📤 Compartir previsión</span>
+        <button class="close-btn" onclick="closeModal('modalShareForecast')">×</button>
+      </div>
+      <div id="shareOptionsList" class="list-stack"></div>
     </div>
   </div>
 

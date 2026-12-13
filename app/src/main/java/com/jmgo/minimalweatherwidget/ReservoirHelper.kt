@@ -621,8 +621,9 @@ object ReservoirHelper {
             isFocusable = true
         }
 
+        val resPrefix = AppLang.tr(context, "💧 Embalses", "💧 Reservoirs")
         val titleView = TextView(context).apply {
-            text = "💧 Embalses (${provinceMeta.provinceName})"
+            text = "$resPrefix (${provinceMeta.provinceName})"
             textSize = 15.5f
             setTextColor(palette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
@@ -657,10 +658,10 @@ object ReservoirHelper {
                 cardBg.setStroke(dp(1), palette.greenBorder)
             }
             val pctSuffix = if (data != null) {
-                val pctStr = String.format(Locale("es", "ES"), "%.1f%%", data.percentage)
-                if (sev >= 2) " • Sequía ($pctStr)" else " • $pctStr"
+                val pctStr = String.format(AppLang.locale(context), "%.1f%%", data.percentage)
+                if (sev >= 2) " • ${AppLang.tr(context, "Sequía", "Drought")} ($pctStr)" else " • $pctStr"
             } else ""
-            titleView.text = "💧 Embalses (${provinceMeta.provinceName})$pctSuffix"
+            titleView.text = "$resPrefix (${provinceMeta.provinceName})$pctSuffix"
             onSeverityChanged?.invoke(sev)
         }
 

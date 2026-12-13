@@ -88,12 +88,12 @@ object AppSettingsDialog {
         }
 
         // ==========================================================
-        // SECCIÓN 0: APARIENCIA DE LA APP
+        // SECCIÓN 0: APARIENCIA E IDIOMA
         // ==========================================================
-        addSectionHeader("🎨 APARIENCIA DE LA APP", topMarginDp = 2)
+        addSectionHeader(AppLang.tr(activity, "🎨 APARIENCIA E IDIOMA", "🎨 APPEARANCE & LANGUAGE"), topMarginDp = 2)
         val appThemeBox = createCardBox(bottomMarginDp = 12)
         val lblAppTheme = TextView(activity).apply {
-            text = "Tema de la aplicación:"
+            text = AppLang.tr(activity, "Tema de la aplicación:", "App theme:")
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.textPrimary)
@@ -107,14 +107,14 @@ object AppSettingsDialog {
         }
         val rbAppLight = RadioButton(activity).apply {
             id = View.generateViewId()
-            text = "Claro"
+            text = AppLang.tr(activity, "Claro", "Light")
             textSize = 13f
             setTextColor(palette.textPrimary)
             isChecked = savedAppTheme == AppThemeHelper.THEME_LIGHT
         }
         val rbAppDark = RadioButton(activity).apply {
             id = View.generateViewId()
-            text = "Oscuro"
+            text = AppLang.tr(activity, "Oscuro", "Dark")
             textSize = 13f
             setTextColor(palette.textPrimary)
             isChecked = savedAppTheme == AppThemeHelper.THEME_DARK
@@ -130,6 +130,47 @@ object AppSettingsDialog {
         rgAppTheme.addView(rbAppDark)
         rgAppTheme.addView(rbAppSystem)
         appThemeBox.addView(rgAppTheme)
+
+        // Idioma (Automático / Español / English)
+        val lblAppLang = TextView(activity).apply {
+            text = AppLang.tr(activity, "Idioma / Language:", "Language:")
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.textPrimary)
+            setPadding(0, padSm, 0, padXs)
+        }
+        appThemeBox.addView(lblAppLang)
+
+        val savedAppLang = AppLang.getMode(activity)
+        val rgAppLang = RadioGroup(activity).apply {
+            orientation = RadioGroup.HORIZONTAL
+        }
+        val rbLangAuto = RadioButton(activity).apply {
+            id = View.generateViewId()
+            text = "Auto"
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            isChecked = savedAppLang == AppLang.LANG_AUTO
+        }
+        val rbLangEs = RadioButton(activity).apply {
+            id = View.generateViewId()
+            text = "Español"
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            isChecked = savedAppLang == AppLang.LANG_ES
+        }
+        val rbLangEn = RadioButton(activity).apply {
+            id = View.generateViewId()
+            text = "English"
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            isChecked = savedAppLang == AppLang.LANG_EN
+        }
+        rgAppLang.addView(rbLangAuto)
+        rgAppLang.addView(rbLangEs)
+        rgAppLang.addView(rbLangEn)
+        appThemeBox.addView(rgAppLang)
+
         container.addView(appThemeBox)
 
         // ==========================================================
@@ -139,9 +180,32 @@ object AppSettingsDialog {
 
         val widgetBox = createCardBox(bottomMarginDp = 12)
 
+        // 1.0 Botón 1 toque para añadir el widget a la pantalla de inicio
+        val btnPinWidget = Button(activity).apply {
+            text = AppLang.tr(activity, "➕ Añadir widget a la pantalla de inicio", "➕ Add widget to home screen")
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(palette.chipActiveText)
+            background = GradientDrawable().apply {
+                setColor(palette.accentBlue)
+                cornerRadius = 10 * density
+            }
+            setPadding(padSm, padXs, padSm, padXs)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = padSm
+            }
+            setOnClickListener {
+                WidgetPinHelper.showPinWidgetPicker(activity)
+            }
+        }
+        widgetBox.addView(btnPinWidget)
+
         // 1.1 Viento máximo en el widget (ON/OFF)
         val widgetWindGustSwitch = Switch(activity).apply {
-            text = "💨 Viento máximo en el widget"
+            text = AppLang.tr(activity, "💨 Viento máximo en el widget", "💨 Max wind gusts on widget")
             textSize = 14f
             setTextColor(palette.textPrimary)
             isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_WIDGET_SHOW_WIND_GUST, true)
@@ -151,7 +215,7 @@ object AppSettingsDialog {
 
         // 1.2 Tema del widget (Claro / Oscuro / Automático)
         val lblTheme = TextView(activity).apply {
-            text = "Tema del widget:"
+            text = AppLang.tr(activity, "Tema del widget:", "Widget theme:")
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.textPrimary)
@@ -165,14 +229,14 @@ object AppSettingsDialog {
         }
         val rbLight = RadioButton(activity).apply {
             id = View.generateViewId()
-            text = "Claro"
+            text = AppLang.tr(activity, "Claro", "Light")
             textSize = 13f
             setTextColor(palette.textPrimary)
             isChecked = savedTheme == WidgetStyleHelper.THEME_LIGHT
         }
         val rbDark = RadioButton(activity).apply {
             id = View.generateViewId()
-            text = "Oscuro"
+            text = AppLang.tr(activity, "Oscuro", "Dark")
             textSize = 13f
             setTextColor(palette.textPrimary)
             isChecked = savedTheme == WidgetStyleHelper.THEME_DARK
@@ -190,7 +254,7 @@ object AppSettingsDialog {
         widgetBox.addView(rgTheme)
 
         // 1.3 Opacidad del fondo del widget (0% - 100%)
-        val savedAlphaPct = prefs.getInt(WidgetStyleHelper.PREF_WIDGET_BG_ALPHA, 100).coerceIn(0, 100)
+        val savedAlphaPct = prefs.getInt(WidgetStyleHelper.PREF_WIDGET_BG_ALPHA, WidgetStyleHelper.DEFAULT_WIDGET_BG_ALPHA).coerceIn(0, 100)
         val lblAlpha = TextView(activity).apply {
             text = "Opacidad del fondo: $savedAlphaPct%"
             textSize = 13f
@@ -340,22 +404,35 @@ object AppSettingsDialog {
         // ==========================================================
         // SECCIÓN 3: NOTIFICACIONES EN TIEMPO REAL
         // ==========================================================
-        addSectionHeader("📌 NOTIFICACIONES EN TIEMPO REAL")
+        addSectionHeader(AppLang.tr(activity, "📌 NOTIFICACIONES EN TIEMPO REAL", "📌 REAL-TIME NOTIFICATIONS"))
 
         val liveNotifBox = createCardBox(bottomMarginDp = 12)
         val persistentSwitch = Switch(activity).apply {
-            text = "📌 Notificación permanente (Tª actual y UV ≥ 3)"
+            text = AppLang.tr(activity, "📌 Notificación permanente (Tª actual y UV ≥ 3)", "📌 Ongoing notification (current temp & UV ≥ 3)")
             textSize = 14f
             setTextColor(palette.textPrimary)
-            isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED, false)
+            isChecked = prefs.getBoolean(
+                WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED,
+                WeatherNotificationHelper.DEFAULT_PERSISTENT_CURRENT_ENABLED
+            )
+            setPadding(0, padXs, 0, padSm)
+        }
+        val aemetRealtimeSwitch = Switch(activity).apply {
+            text = AppLang.tr(activity, "⚠️ Avisos oficiales AEMET al instante", "⚠️ Instant official AEMET alerts (Spain)")
+            textSize = 14f
+            setTextColor(palette.textPrimary)
+            isChecked = AemetWarningsHelper.isRealtimeNotifEnabled(activity)
             setPadding(0, padXs, 0, padSm)
         }
         val savedImminentRainHours = WeatherNotificationHelper.getImminentRainHours(activity)
         val imminentRainSwitch = Switch(activity).apply {
-            text = "☔ Aviso de lluvia inminente"
+            text = AppLang.tr(activity, "☔ Aviso de lluvia inminente", "☔ Imminent rain alert")
             textSize = 14f
             setTextColor(palette.textPrimary)
-            isChecked = prefs.getBoolean(WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED, false)
+            isChecked = prefs.getBoolean(
+                WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED,
+                WeatherNotificationHelper.DEFAULT_IMMINENT_RAIN_ENABLED
+            )
             setPadding(0, padXs, 0, padXs)
         }
         val imminentRainHoursRow = LinearLayout(activity).apply {
@@ -364,7 +441,7 @@ object AppSettingsDialog {
             setPadding(0, dp(2), 0, 0)
         }
         val tvImminentRainPrefix = TextView(activity).apply {
-            text = "Antelación:"
+            text = AppLang.tr(activity, "Antelación:", "Lead time:")
             textSize = 12.5f
             maxLines = 1
             setTextColor(palette.textPrimary)
@@ -390,6 +467,7 @@ object AppSettingsDialog {
         imminentRainHoursRow.addView(tvImminentRainSuffix)
 
         liveNotifBox.addView(persistentSwitch)
+        liveNotifBox.addView(aemetRealtimeSwitch)
         liveNotifBox.addView(imminentRainSwitch)
         liveNotifBox.addView(imminentRainHoursRow)
         container.addView(liveNotifBox)
@@ -788,22 +866,29 @@ object AppSettingsDialog {
         // GUARDAR
         // ==========================================================
         AlertDialog.Builder(activity, AppThemeHelper.dialogThemeRes(activity))
-            .setTitle("⚙️ Ajustes")
+            .setTitle(AppLang.tr(activity, "⚙️ Ajustes", "⚙️ Settings"))
             .setView(scrollView)
-            .setPositiveButton("Guardar") { dialog, _ ->
+            .setPositiveButton(AppLang.tr(activity, "Guardar", "Save")) { dialog, _ ->
                 val editor = prefs.edit()
                 val mainEnabled = masterSwitch.isChecked
                 val persistentEnabled = persistentSwitch.isChecked
+                val aemetRealtimeEnabled = aemetRealtimeSwitch.isChecked
                 val imminentRainEnabled = imminentRainSwitch.isChecked
 
-                // Sección Apariencia de la app
+                // Sección Apariencia e Idioma
                 val chosenAppTheme = when (rgAppTheme.checkedRadioButtonId) {
                     rbAppLight.id -> AppThemeHelper.THEME_LIGHT
                     rbAppDark.id -> AppThemeHelper.THEME_DARK
                     else -> AppThemeHelper.THEME_SYSTEM
                 }
-                val appThemeChanged = chosenAppTheme != savedAppTheme
+                val chosenAppLang = when (rgAppLang.checkedRadioButtonId) {
+                    rbLangEs.id -> AppLang.LANG_ES
+                    rbLangEn.id -> AppLang.LANG_EN
+                    else -> AppLang.LANG_AUTO
+                }
+                val appThemeChanged = chosenAppTheme != savedAppTheme || chosenAppLang != savedAppLang
                 editor.putString(AppThemeHelper.PREF_APP_THEME_MODE, chosenAppTheme)
+                editor.putString(AppLang.PREF_APP_LANG, chosenAppLang)
 
                 // Sección Widget
                 val chosenTheme = when (rgTheme.checkedRadioButtonId) {
@@ -848,6 +933,7 @@ object AppSettingsDialog {
                 val newImminentRainHours = (etImminentRainHours.text.toString().toIntOrNull()
                     ?: WeatherNotificationHelper.DEFAULT_IMMINENT_RAIN_HOURS).coerceIn(1, 24)
                 editor.putBoolean(WeatherNotificationHelper.PREF_PERSISTENT_CURRENT_ENABLED, persistentEnabled)
+                editor.putBoolean(AemetWarningsHelper.PREF_AEMET_REALTIME_ENABLED, aemetRealtimeEnabled)
                 editor.putBoolean(WeatherNotificationHelper.PREF_IMMINENT_RAIN_ENABLED, imminentRainEnabled)
                 editor.putInt(WeatherNotificationHelper.PREF_IMMINENT_RAIN_HOURS, newImminentRainHours)
                 if (newImminentRainHours != savedImminentRainHours) {
@@ -902,12 +988,13 @@ object AppSettingsDialog {
                 editor.putBoolean("notif_aemet_warnings_enabled", swAemet.isChecked)
 
                 editor.apply()
+                AppLang.refresh(activity)
 
                 if (quakeChanged && (newQuakeMinMag != savedQuakeMinMag || newQuakeRadius != savedQuakeRadius)) {
                     EarthquakeHelper.clearCache(activity)
                 }
 
-                if (mainEnabled || persistentEnabled || imminentRainEnabled || newQuakeNotif) {
+                if (mainEnabled || persistentEnabled || aemetRealtimeEnabled || imminentRainEnabled || newQuakeNotif) {
                     onRequestPermission?.invoke()
                 }
 
@@ -918,7 +1005,7 @@ object AppSettingsDialog {
                 // Repintar todos los widgets al instante desde caché
                 WeatherWidgetProvider.updateAllWidgetsFromCache(activity)
 
-                Toast.makeText(activity, "Ajustes guardados", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, AppLang.tr(activity, "Ajustes guardados", "Settings saved"), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 if (appThemeChanged) {
                     onAppThemeChanged?.invoke()

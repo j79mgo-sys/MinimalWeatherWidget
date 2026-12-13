@@ -4,7 +4,10 @@
 
 const CACHE_MILLIS = 59 * 60 * 1000;
 const UV_MIN_TO_SHOW = 3;
-const DEFAULT_LUNAR_WINDOW_HOURS = 1.5;
+const DEFAULT_LUNAR_WINDOW_HOURS = 2.5;
+const DEFAULT_WIDGET_BG_ALPHA = 95;
+const DEFAULT_IMMINENT_RAIN_ENABLED = true;
+const DEFAULT_IMMINENT_RAIN_HOURS = 5;
 
 let currentCity = localStorage.getItem('cfg_city') || '';
 let currentLat = parseFloat(localStorage.getItem('cfg_lat'));
@@ -40,6 +43,73 @@ function getBoolCfg(key, defaultVal) {
 function getStrCfg(key, defaultVal) {
   const v = localStorage.getItem(key);
   return v !== null ? v : defaultVal;
+}
+
+// =========================================================================
+// IDIOMA AUTOMÁTICO (ESPAÑOL / INGLÉS) + SELECTOR MANUAL
+// =========================================================================
+function getAppLangMode() {
+  const v = localStorage.getItem('app_lang_mode');
+  return (v === 'es' || v === 'en' || v === 'auto') ? v : 'auto';
+}
+
+function isWebEnglish() {
+  const mode = getAppLangMode();
+  if (mode === 'en') return true;
+  if (mode === 'es') return false;
+  const sysLang = (navigator.language || 'es').toLowerCase();
+  return !sysLang.startsWith('es');
+}
+
+function tr(es, en) {
+  return isWebEnglish() ? en : es;
+}
+
+function getWebLocale() {
+  return isWebEnglish() ? 'en-US' : 'es-ES';
+}
+
+function applyWebStaticLanguage() {
+  const en = isWebEnglish();
+  document.documentElement.lang = en ? 'en' : 'es';
+
+  const setText = (id, esTxt, enTxt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = en ? enTxt : esTxt;
+  };
+  const setSel = (sel, esTxt, enTxt) => {
+    const el = document.querySelector(sel);
+    if (el) el.textContent = en ? enTxt : esTxt;
+  };
+
+  setText('btnRefreshSticky', '🔄 Actualizar', '🔄 Refresh');
+  const shareBtn = document.getElementById('btnShareSticky');
+  if (shareBtn) {
+    shareBtn.title = tr('Compartir previsión', 'Share forecast');
+    shareBtn.setAttribute('aria-label', shareBtn.title);
+  }
+  setText('btnWidgetMode7d', '📅 7 días', '📅 7 days');
+  setText('btnWidgetMode24h', '⏱️ 4 días + 24h', '⏱️ 4 days + 24h');
+  setSel('#cardMasterPanel > .collapsible-header .collapsible-title', '🗂️ Panel de Fichas', '🗂️ Info Cards Panel');
+  setSel('#cardDailySummary .collapsible-title', '📋 Resumen del día', '📋 Daily Summary');
+  setText('moonCardTitle', '🌙 Luna', '🌙 Moon');
+  setSel('.moon-fs-title', '🌙 Luna', '🌙 Moon');
+  setSel('.moon-fs-close', '✕ Cerrar', '✕ Close');
+  setSel('.section-hourly-title > div:first-child', '⏱️ Previsión por Horas', '⏱️ Hourly Forecast');
+  setSel('.section-hourly-subtitle', '(toca una hora para ver detalle)', '(tap an hour for details)');
+  setText('secTitleAppAppearance', '🎨 APARIENCIA DE LA APP', '🎨 APP APPEARANCE');
+  setText('lblCfgAppTheme', 'Tema de la aplicación:', 'App theme:');
+  setText('lblCfgAppLang', 'Idioma / Language:', 'Language / Idioma:');
+  setText('favCompareModalTitle', '📊 Comparar localidades', '📊 Compare locations');
+  setText('btnCompareTabToday', '☀️ Hoy', '☀️ Today');
+  setText('btnCompareTabWeekend', '🗓️ Fin de semana', '🗓️ Weekend');
+  setText('favCompareHint', 'Toca cualquier localidad para ver su previsión completa.', 'Tap any location to view its full forecast.');
+  setText('shareModalTitle', '📤 Compartir previsión', '📤 Share forecast');
+  setSel('#modalSettings .modal-title', '⚙️ Ajustes', '⚙️ Settings');
+
+  document.querySelectorAll('[data-es][data-en]').forEach(el => {
+    el.textContent = en ? el.getAttribute('data-en') : el.getAttribute('data-es');
+  });
 }
 
 function showToast(msg) {
@@ -291,10 +361,48 @@ function calculateAccurateMoonData(dateStr, lat, lon) {
 }
 
 function azimuthToCardinal(az) {
-  const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+  const dirs = isWebEnglish()
+    ? ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+    : ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
   let idx = Math.round((az % 360) / 22.5) % 16;
   if (idx < 0) idx += 16;
   return `${az}° ${dirs[idx]}`;
+}
+
+function getSunAltAzWeb(epochSec, lat, lon) {
+  const d = (epochSec / 86400.0) - 10957.5;
+  const rad = Math.PI / 180.0;
+  const deg = 180.0 / Math.PI;
+  const g = (357.529 + 0.98560028 * d) * rad;
+  const q = 280.459 + 0.98564736 * d;
+  const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2.0 * g)) * rad;
+  const e = (23.439 - 0.00000036 * d) * rad;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmst = (280.46061837 + 360.98564736629 * d) * rad;
+  const H = gmst + lon * rad - ra;
+  const latRad = lat * rad;
+  const sinAlt = Math.sin(latRad) * Math.sin(dec) + Math.cos(latRad) * Math.cos(dec) * Math.cos(H);
+  const alt = Math.asin(Math.max(-1.0, Math.min(1.0, sinAlt))) * deg;
+  const y = Math.sin(H);
+  const x = Math.cos(H) * Math.sin(latRad) - Math.tan(dec) * Math.cos(latRad);
+  const az = ((Math.atan2(y, x) * deg) + 180.0 + 360.0) % 360.0;
+  return { alt, az };
+}
+
+function calculateSunAzimuthsWeb(dateStr, lat, lon) {
+  const sun = calculateSunTimesStatic(dateStr, lat, lon);
+  const { year, month, day } = parseYmd(dateStr);
+  const tzOffset = getMadridOffsetHours(year, month, day);
+  const startSec = Date.UTC(year, month - 1, day, 0, 0, 0) / 1000.0 - tzOffset * 3600.0;
+  const srAz = sun.sunriseTotalMins >= 0 ? getSunAltAzWeb(startSec + sun.sunriseTotalMins * 60, lat, lon).az : null;
+  const ssAz = sun.sunsetTotalMins >= 0 ? getSunAltAzWeb(startSec + sun.sunsetTotalMins * 60, lat, lon).az : null;
+  return {
+    sunriseAzDeg: srAz,
+    sunsetAzDeg: ssAz,
+    sunriseTimeStr: fmtMins(sun.sunriseTotalMins),
+    sunsetTimeStr: fmtMins(sun.sunsetTotalMins)
+  };
 }
 
 // =========================================================================
@@ -1026,6 +1134,7 @@ let initialScrollResetDone = false;
 document.addEventListener('DOMContentLoaded', () => {
   window.scrollTo(0, 0);
   applyAppTheme();
+  applyWebStaticLanguage();
   setWidgetViewMode(currentWidgetViewMode);
   initApp();
   window.addEventListener('scroll', onWindowScrollHighlightDay, { passive: true });
@@ -1159,7 +1268,7 @@ function renderAllFromData(data, marineData, forceRefresh = false) {
 // =========================================================================
 function renderWidgetScrollable(data) {
   const palette = getWidgetPalette();
-  const alphaPct = Math.max(0, Math.min(100, getNumCfg('widget_bg_alpha_pct', 100)));
+  const alphaPct = Math.max(0, Math.min(100, getNumCfg('widget_bg_alpha_pct', DEFAULT_WIDGET_BG_ALPHA)));
   const showWindGust = getBoolCfg('widget_show_wind_gust', true);
   const row4Mode = getStrCfg('widget_row4_mode', 'both');
   const lunarWindow = getLunarPhotoWindow();
@@ -2562,15 +2671,17 @@ function showLunarPhotoDetailModal(dateStr) {
 // 6. AJUSTES UNIFICADOS (⚙️) — Clon 1:1 de AppSettingsDialog.kt
 // =========================================================================
 function openSettingsModal() {
-  // Sección 0: Apariencia de la app
+  // Sección 0: Apariencia e Idioma
   const appTheme = getStrCfg('app_theme_mode', 'system');
   document.querySelectorAll('input[name="cfgAppTheme"]').forEach(r => { r.checked = (r.value === appTheme); });
+  const appLang = getAppLangMode();
+  document.querySelectorAll('input[name="cfgAppLang"]').forEach(r => { r.checked = (r.value === appLang); });
 
   // Sección 1: Widget
   document.getElementById('cfgWidgetWindGust').checked = getBoolCfg('widget_show_wind_gust', true);
   const theme = getStrCfg('widget_theme_mode', 'light');
   document.querySelectorAll('input[name="cfgWidgetTheme"]').forEach(r => { r.checked = (r.value === theme); });
-  const alpha = Math.round(getNumCfg('widget_bg_alpha_pct', 100));
+  const alpha = Math.round(getNumCfg('widget_bg_alpha_pct', DEFAULT_WIDGET_BG_ALPHA));
   document.getElementById('cfgWidgetAlpha').value = alpha;
   document.getElementById('lblCfgWidgetAlpha').textContent = `Opacidad del fondo: ${alpha}%`;
   const row4 = getStrCfg('widget_row4_mode', 'both');
@@ -2583,8 +2694,8 @@ function openSettingsModal() {
   document.getElementById('cfgLunarSsAfter').value = getNumCfg('lunar_sunset_after_hours', DEFAULT_LUNAR_WINDOW_HOURS);
 
   // Sección 3: Tiempo real
-  document.getElementById('cfgImminentRain').checked = getBoolCfg('notif_imminent_rain_enabled', false);
-  document.getElementById('cfgImminentRainHours').value = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', 2))));
+  document.getElementById('cfgImminentRain').checked = getBoolCfg('notif_imminent_rain_enabled', DEFAULT_IMMINENT_RAIN_ENABLED);
+  document.getElementById('cfgImminentRainHours').value = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', DEFAULT_IMMINENT_RAIN_HOURS))));
 
   // Sección 4: Terremotos
   document.getElementById('cfgQuakeNotif').checked = getBoolCfg('notif_quake_enabled', true);
@@ -2623,10 +2734,14 @@ function openSettingsModal() {
 }
 
 function saveSettingsModal() {
-  // Sección 0: Apariencia de la app
+  // Sección 0: Apariencia e Idioma
   const appThemeRadio = document.querySelector('input[name="cfgAppTheme"]:checked');
   localStorage.setItem('app_theme_mode', appThemeRadio ? appThemeRadio.value : 'system');
+  const appLangRadio = document.querySelector('input[name="cfgAppLang"]:checked');
+  localStorage.setItem('app_lang_mode', appLangRadio ? appLangRadio.value : 'auto');
   applyAppTheme();
+  applyWebStaticLanguage();
+  rebuildFavChipsBar();
 
   // Sección 1: Widget
   localStorage.setItem('widget_show_wind_gust', String(document.getElementById('cfgWidgetWindGust').checked));
@@ -2648,9 +2763,9 @@ function saveSettingsModal() {
 
   // Sección 3: Tiempo real
   const imminentRain = document.getElementById('cfgImminentRain').checked;
-  const oldRainHours = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', 2))));
+  const oldRainHours = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', DEFAULT_IMMINENT_RAIN_HOURS))));
   const rawRainH = parseInt(document.getElementById('cfgImminentRainHours').value, 10);
-  const newRainHours = Number.isNaN(rawRainH) ? 2 : Math.max(1, Math.min(24, rawRainH));
+  const newRainHours = Number.isNaN(rawRainH) ? DEFAULT_IMMINENT_RAIN_HOURS : Math.max(1, Math.min(24, rawRainH));
   localStorage.setItem('notif_imminent_rain_enabled', String(imminentRain));
   localStorage.setItem('notif_imminent_rain_hours', String(newRainHours));
   if (newRainHours !== oldRainHours) {
@@ -2803,9 +2918,9 @@ function testTomorrowAlertsNow() {
 }
 
 function checkImminentRainWeb(data) {
-  if (!getBoolCfg('notif_imminent_rain_enabled', false)) return;
+  if (!getBoolCfg('notif_imminent_rain_enabled', DEFAULT_IMMINENT_RAIN_ENABLED)) return;
   if (isInQuietHoursWeb()) return;
-  const hoursAhead = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', 2))));
+  const hoursAhead = Math.max(1, Math.min(24, Math.round(getNumCfg('notif_imminent_rain_hours', DEFAULT_IMMINENT_RAIN_HOURS))));
   const cooldownMs = (hoursAhead <= 1 ? 2 : 3) * 60 * 60 * 1000;
   const lastMs = parseInt(localStorage.getItem('imminent_rain_last_ms') || '0', 10);
   if (Date.now() - lastMs < cooldownMs) return;
@@ -2945,6 +3060,7 @@ function rebuildFavChipsBar() {
   bar.style.display = 'flex';
   const isAuto = localStorage.getItem('cfg_auto_location') !== 'false';
   let html = `<button class="fav-chip ${isAuto ? 'active' : ''}" onclick="triggerGpsLocation(true)">📍 GPS</button>`;
+  html += `<button class="fav-chip compare-chip" onclick="openFavCompareModal()">${tr('📊 Comparar', '📊 Compare')}</button>`;
   for (const fav of favs) {
     const active = !isAuto && currentCity && fav.name.toLowerCase().trim() === currentCity.toLowerCase().trim();
     const objStr = JSON.stringify(fav).replace(/"/g, '&quot;');
@@ -3920,11 +4036,17 @@ function buildMoonDiscSvg(illumPct, phaseAngleDeg, isSouthern, isDark) {
     </svg>`;
 }
 
-function computeMoonArcWeb(nowSec, lat, lon) {
-  const nowPos = getMoonAltAz(nowSec, lat, lon);
+function computeMoonArcWeb(nowSec, selectedDateStr, lat, lon) {
+  const todayStr = getMadridNowParts().dateStr;
+  const isLiveToday = !selectedDateStr || selectedDateStr === todayStr;
+  const { year, month, day } = parseYmd(isLiveToday ? todayStr : selectedDateStr);
+  const tzOffset = getMadridOffsetHours(year, month, day);
+  const dayStartSec = Math.round(Date.UTC(year, month - 1, day, 0, 0, 0) / 1000.0 - tzOffset * 3600.0);
+  const dayEndSec = dayStartSec + 24 * 3600;
+
   const stepSec = 600;
-  const scanStart = nowSec - 16 * 3600;
-  const scanEnd = nowSec + 26 * 3600;
+  const scanStart = isLiveToday ? (nowSec - 16 * 3600) : (dayStartSec - 6 * 3600);
+  const scanEnd = isLiveToday ? (nowSec + 26 * 3600) : (dayStartSec + 36 * 3600);
   const rises = [];
   const sets = [];
   let prevSec = scanStart;
@@ -3950,34 +4072,57 @@ function computeMoonArcWeb(nowSec, lat, lon) {
 
   let selectedRise = null;
   let selectedSet = null;
-  let spanStart, spanEnd;
+  let spanStart, spanEnd, refSec;
 
-  if (nowPos.alt >= 0) {
-    for (const r of rises) if (r.epochSec <= nowSec) selectedRise = r;
-    selectedSet = sets.find(s => s.epochSec >= nowSec) || null;
-    if (selectedRise && selectedSet && selectedSet.epochSec > selectedRise.epochSec) {
-      const pad = Math.max(3600, Math.min(7200, Math.round((selectedSet.epochSec - selectedRise.epochSec) * 0.14)));
-      spanStart = selectedRise.epochSec - pad;
-      spanEnd = selectedSet.epochSec + pad;
-    } else {
-      spanStart = nowSec - 10 * 3600;
-      spanEnd = nowSec + 10 * 3600;
-    }
-  } else {
-    selectedRise = rises.find(r => r.epochSec > nowSec) || null;
-    selectedSet = selectedRise ? (sets.find(s => s.epochSec > selectedRise.epochSec) || null) : null;
-    if (selectedRise && selectedSet) {
-      spanStart = Math.min(nowSec - 3600, selectedRise.epochSec - 5400);
-      spanEnd = selectedSet.epochSec + 3600;
-      if (spanEnd - spanStart > 26 * 3600) {
-        spanStart = nowSec - 1800;
-        spanEnd = Math.min(spanEnd, spanStart + 25 * 3600);
+  if (isLiveToday) {
+    refSec = nowSec;
+    const nowPos = getMoonAltAz(nowSec, lat, lon);
+    if (nowPos.alt >= 0) {
+      for (const r of rises) if (r.epochSec <= refSec) selectedRise = r;
+      selectedSet = sets.find(s => s.epochSec >= refSec) || null;
+      if (selectedRise && selectedSet && selectedSet.epochSec > selectedRise.epochSec) {
+        const pad = Math.max(3600, Math.min(7200, Math.round((selectedSet.epochSec - selectedRise.epochSec) * 0.14)));
+        spanStart = selectedRise.epochSec - pad;
+        spanEnd = selectedSet.epochSec + pad;
+      } else {
+        spanStart = refSec - 10 * 3600;
+        spanEnd = refSec + 10 * 3600;
       }
     } else {
-      spanStart = nowSec - 12 * 3600;
-      spanEnd = nowSec + 12 * 3600;
+      selectedRise = rises.find(r => r.epochSec > refSec) || null;
+      selectedSet = selectedRise ? (sets.find(s => s.epochSec > selectedRise.epochSec) || null) : null;
+      if (selectedRise && selectedSet) {
+        spanStart = Math.min(refSec - 3600, selectedRise.epochSec - 5400);
+        spanEnd = selectedSet.epochSec + 3600;
+        if (spanEnd - spanStart > 26 * 3600) {
+          spanStart = refSec - 1800;
+          spanEnd = Math.min(spanEnd, spanStart + 25 * 3600);
+        }
+      } else {
+        spanStart = refSec - 12 * 3600;
+        spanEnd = refSec + 12 * 3600;
+      }
+    }
+  } else {
+    selectedRise = rises.find(r => r.epochSec >= dayStartSec && r.epochSec <= dayEndSec)
+      || [...rises].reverse().find(r => r.epochSec < dayStartSec) || null;
+    selectedSet = selectedRise
+      ? (sets.find(s => s.epochSec > selectedRise.epochSec) || null)
+      : (sets.find(s => s.epochSec >= dayStartSec && s.epochSec <= dayEndSec) || null);
+    if (selectedRise && selectedSet && selectedSet.epochSec > selectedRise.epochSec) {
+      const pad = Math.max(3600, Math.min(7200, Math.round((selectedSet.epochSec - selectedRise.epochSec) * 0.16)));
+      spanStart = selectedRise.epochSec - pad;
+      spanEnd = selectedSet.epochSec + pad;
+      refSec = Math.min(selectedRise.epochSec + 3600, Math.round((selectedRise.epochSec + selectedSet.epochSec) / 2));
+    } else {
+      spanStart = dayStartSec;
+      spanEnd = dayEndSec;
+      refSec = dayStartSec + 22 * 3600;
     }
   }
+
+  const refPos = getMoonAltAz(refSec, lat, lon);
+  const referenceLabel = isLiveToday ? tr('Ahora', 'Now') : fmtEpochMadridHm(refSec);
 
   const samples = 72;
   const points = [];
@@ -3996,12 +4141,14 @@ function computeMoonArcWeb(nowSec, lat, lon) {
     points,
     startSec: spanStart,
     endSec: spanEnd,
-    nowSec,
-    nowAlt: nowPos.alt,
-    nowAz: nowPos.az,
+    nowSec: refSec,
+    nowAlt: refPos.alt,
+    nowAz: refPos.az,
     riseEvent: selectedRise && selectedRise.epochSec >= spanStart && selectedRise.epochSec <= spanEnd ? selectedRise : null,
     setEvent: selectedSet && selectedSet.epochSec >= spanStart && selectedSet.epochSec <= spanEnd ? selectedSet : null,
-    peakEvent: peak
+    peakEvent: peak,
+    isLiveToday,
+    referenceLabel
   };
 }
 
@@ -4123,7 +4270,7 @@ function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
     const py = yOf(arc.peakEvent.alt);
     markersHtml += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="${peakCol}"/>`;
     if (Math.abs(px - nowX) > 118 || Math.abs(py - nowY) > 48) {
-      const pkTxt = `Máx +${Math.round(arc.peakEvent.alt)}° · ${arc.peakEvent.timeLabel}`;
+      const pkTxt = `${tr('Máx', 'Max')} +${Math.round(arc.peakEvent.alt)}° · ${arc.peakEvent.timeLabel}`;
       const pkHalfW = Math.max(72, pkTxt.length * 5.1);
       const lx = Math.max(padL + pkHalfW, Math.min(W - padR - pkHalfW, px));
       const ly = Math.max(padT + 18, py - 10);
@@ -4131,12 +4278,12 @@ function buildMoonArcSvg(arc, phaseAngleDeg, isSouthern, isDark) {
     }
   }
 
-  // Mini luna en posición actual + pastilla flotante (+50% de tamaño)
+  // Mini luna en posición de referencia + pastilla flotante
   const moonR = 9;
   const miniPts = buildMoonLitPolygonPoints(nowX, nowY, moonR, phaseAngleDeg, isSouthern);
   const nowAzInt = ((Math.round(arc.nowAz) % 360) + 360) % 360;
   const altSign = arc.nowAlt >= 0 ? '+' : '';
-  const pillTxt = `Ahora · ${azimuthToCardinal(nowAzInt)} · ${altSign}${Math.round(arc.nowAlt)}°`;
+  const pillTxt = `${arc.referenceLabel || tr('Ahora', 'Now')} · ${azimuthToCardinal(nowAzInt)} · ${altSign}${Math.round(arc.nowAlt)}°`;
   let pillFont = 18.5;
   let pillW = pillTxt.length * 10.2 + 24;
   if (pillW > cW - 4) {
@@ -4270,6 +4417,149 @@ function findNextOptimalWindowWeb(todayStr, nowMinsToday, lat, lon, windowCfg) {
   return null;
 }
 
+function shiftMoonSelectedDate(deltaDays) {
+  const base = window._moonSelectedDateStr || getMadridNowParts().dateStr;
+  window._moonSelectedDateStr = addDaysYmd(base, deltaDays);
+  renderMoonCard(lastWeatherData);
+}
+
+function setMoonSelectedDate(dateStr) {
+  if (!dateStr) return;
+  window._moonSelectedDateStr = dateStr;
+  renderMoonCard(lastWeatherData);
+}
+
+function toggleMoonCompassSun() {
+  const cur = getBoolCfg('moon_compass_show_sun', true);
+  localStorage.setItem('moon_compass_show_sun', String(!cur));
+  renderMoonCard(lastWeatherData);
+}
+
+function evaluateNightSkyWeb(dateStr, lat, lon, data) {
+  const nextStr = addDaysYmd(dateStr, 1);
+  const nightClouds = [];
+  const nightHigh = [];
+  const nightLow = [];
+  let hasRain = false;
+  let maxRainProb = 0;
+
+  if (data && data.hourly && data.hourly.time) {
+    const times = data.hourly.time;
+    const cc = data.hourly.cloud_cover || [];
+    const ch = data.hourly.cloud_cover_high || [];
+    const cl = data.hourly.cloud_cover_low || [];
+    const pr = data.hourly.precipitation || [];
+    const pp = data.hourly.precipitation_probability || [];
+
+    for (let i = 0; i < times.length; i++) {
+      const t = times[i] || '';
+      const dPart = t.slice(0, 10);
+      const hPart = parseInt(t.slice(11, 13), 10);
+      if ((dPart === dateStr && hPart >= 21) || (dPart === nextStr && hPart <= 5)) {
+        if (cc[i] != null) nightClouds.push(Number(cc[i]));
+        if (ch[i] != null) nightHigh.push(Number(ch[i]));
+        if (cl[i] != null) nightLow.push(Number(cl[i]));
+        const rainMm = Number(pr[i] || 0);
+        const rainP = Number(pp[i] || 0);
+        if (rainP > maxRainProb) maxRainProb = rainP;
+        if (rainMm >= 0.2 || rainP >= 55) hasRain = true;
+      }
+    }
+  }
+
+  const { year, month, day } = parseYmd(dateStr);
+  const tzOffset = getMadridOffsetHours(year, month, day);
+  const nightStartSec = Math.round(Date.UTC(year, month - 1, day, 22, 0, 0) / 1000.0 - tzOffset * 3600.0);
+  const moonAlts = [];
+  for (let i = 0; i <= 6; i++) {
+    moonAlts.push(getMoonAltAz(nightStartSec + i * 3600, lat, lon).alt);
+  }
+  const midnightSec = nightStartSec + 2 * 3600;
+  const { illum: moonIllum } = getMoonIlluminationAndPhase(midnightSec);
+  const maxMoonAlt = Math.max(...moonAlts);
+  const moonAboveCount = moonAlts.filter(a => a > 2).length;
+  const moonAboveAtNight = moonAboveCount > 0;
+
+  const darkSlots = [];
+  moonAlts.forEach((a, idx) => { if (a <= 2) darkSlots.push((22 + idx) % 24); });
+  let darkWindowText = tr('Luna presente toda la noche', 'Moon up all night');
+  if (moonIllum <= 15 || darkSlots.length >= 6) {
+    darkWindowText = tr('Toda la noche oscura', 'Dark all night');
+  } else if (darkSlots.length > 0) {
+    const hS = `${String(darkSlots[0]).padStart(2, '0')}:00`;
+    const hE = `${String((darkSlots[darkSlots.length - 1] + 1) % 24).padStart(2, '0')}:00`;
+    darkWindowText = tr(`Sin Luna: ${hS}–${hE}`, `Moon-free: ${hS}–${hE}`);
+  }
+
+  const avgCloud = nightClouds.length ? Math.round(nightClouds.reduce((a, b) => a + b, 0) / nightClouds.length) : null;
+  const highAvg = nightHigh.length ? Math.round(nightHigh.reduce((a, b) => a + b, 0) / nightHigh.length) : null;
+  const lowAvg = nightLow.length ? Math.round(nightLow.reduce((a, b) => a + b, 0) / nightLow.length) : null;
+
+  let moonPenalty = 0;
+  if (moonAboveAtNight) {
+    const glare = (moonIllum / 100) * 32 * (moonAboveCount / 7);
+    moonPenalty = Math.round(maxMoonAlt > 15 ? glare : glare * 0.65);
+  }
+
+  let score;
+  if (avgCloud !== null) {
+    const rainPen = hasRain ? 35 : (maxRainProb >= 30 ? 12 : 0);
+    score = Math.max(0, Math.min(100, 100 - Math.round(avgCloud * 0.85) - rainPen - moonPenalty));
+  } else {
+    score = Math.max(35, Math.min(100, 100 - moonPenalty));
+  }
+
+  let level = 3;
+  if (!(avgCloud !== null && (avgCloud >= 75 || hasRain))) {
+    if (score >= 74) level = 0;
+    else if (score >= 52) level = 1;
+    else if (score >= 30) level = 2;
+  }
+
+  const badges = [
+    tr('🌌 Excelente', '🌌 Excellent'),
+    tr('✨ Bueno', '✨ Good'),
+    tr('⛅ Regular', '⛅ Fair'),
+    tr('☁️ Desfavorable', '☁️ Poor')
+  ];
+
+  let headline;
+  if (avgCloud === null) {
+    if (moonIllum <= 20 || !moonAboveAtNight) headline = tr('Oscuridad lunar ideal para Vía Láctea', 'Ideal dark Moon phase for Milky Way');
+    else if (moonIllum <= 55) headline = tr('Buena fase lunar para estrellas', 'Good lunar phase for stargazing');
+    else headline = tr(`Luna brillante esa noche (${moonIllum}%)`, `Bright Moon that night (${moonIllum}%)`);
+  } else if (level === 0) {
+    headline = tr('Cielo limpio y oscuro · Ideal para Vía Láctea', 'Clear dark sky · Ideal for Milky Way');
+  } else if (level === 1) {
+    headline = tr('Buen cielo para estrellas y constelaciones', 'Good sky for stars & constellations');
+  } else if (level === 2) {
+    headline = tr('Nubes parciales o brillo lunar moderado', 'Partial clouds or moderate moonlight');
+  } else {
+    headline = hasRain
+      ? tr('Lluvia o cielo cubierto esta noche', 'Rain or overcast sky tonight')
+      : tr('Cielo muy cubierto esta noche', 'Heavily overcast sky tonight');
+  }
+
+  let advice;
+  if (avgCloud === null) {
+    advice = tr(`La previsión de nubes está disponible hasta 7 días vista. ${darkWindowText}.`, `Cloud cover forecast is available within 7 days. ${darkWindowText}.`);
+  } else if (hasRain) {
+    advice = tr(`Posibilidad de precipitación nocturna (máx. ${Math.round(maxRainProb)}%). No recomendado para equipo óptico.`, `Chance of overnight rain (max ${Math.round(maxRainProb)}%). Not recommended for optics.`);
+  } else if (highAvg !== null && lowAvg !== null && highAvg >= 45 && lowAvg <= 20 && avgCloud <= 55) {
+    advice = tr(`Predominan nubes altas (${highAvg}%): las estrellas brillantes serán visibles entre velos.`, `Mostly high cirrus clouds (${highAvg}%): bright stars will peek through thin haze.`);
+  } else if (level === 0) {
+    advice = tr(`Condiciones óptimas para astrofotografía y cielo profundo. ${darkWindowText}.`, `Optimal conditions for astrophotography and deep sky. ${darkWindowText}.`);
+  } else if (level === 1 && moonIllum >= 50 && moonAboveAtNight) {
+    advice = tr(`Cielo despejado, pero la Luna (${moonIllum}%) lavará la Vía Láctea. ${darkWindowText}.`, `Clear sky, but moonlight (${moonIllum}%) will wash out the Milky Way. ${darkWindowText}.`);
+  } else if (level === 1) {
+    advice = tr(`Aléjate de luces urbanas para aprovechar los claros. ${darkWindowText}.`, `Head away from city lights to enjoy clear intervals. ${darkWindowText}.`);
+  } else {
+    advice = tr(`Media nocturna de ${avgCloud}% de nubes. ${darkWindowText}.`, `Night average cloud cover ${avgCloud}%. ${darkWindowText}.`);
+  }
+
+  return { level, badge: badges[level], headline, avgCloud, moonIllum, advice };
+}
+
 function renderMoonCard(data) {
   const container = document.getElementById('moonCardContent');
   const previewEl = document.getElementById('moonHeaderPreview');
@@ -4281,93 +4571,146 @@ function renderMoonCard(data) {
   const todayStr = nowParts.dateStr;
   const nowMinsToday = nowParts.hour * 60 + nowParts.minute;
 
+  const selectedDateStr = window._moonSelectedDateStr || todayStr;
+  const isToday = selectedDateStr === todayStr;
+  const showSun = getBoolCfg('moon_compass_show_sun', true);
+
   const nowPos = getMoonAltAz(nowSec, currentLat, currentLon);
-  const { illum: illumNow, phaseAngle: phaseAngleNow } = getMoonIlluminationAndPhase(nowSec);
+  const { illum: illumNow } = getMoonIlluminationAndPhase(nowSec);
   const todayMoon = calculateAccurateMoonData(todayStr, currentLat, currentLon);
   const todaySun = calculateSunTimesStatic(todayStr, currentLat, currentLon);
   const windowCfg = getLunarPhotoWindow();
-  const arcData = computeMoonArcWeb(nowSec, currentLat, currentLon);
+
+  const arcData = computeMoonArcWeb(nowSec, selectedDateStr, currentLat, currentLon);
+  const { illum: selIllum, phaseAngle: selPhaseAngle } = getMoonIlluminationAndPhase(arcData.nowSec);
+  const selMoon = isToday ? todayMoon : calculateAccurateMoonData(selectedDateStr, currentLat, currentLon);
+  const selSun = isToday ? todaySun : calculateSunTimesStatic(selectedDateStr, currentLat, currentLon);
+  const sunAz = calculateSunAzimuthsWeb(selectedDateStr, currentLat, currentLon);
 
   const nowAzInt = ((Math.round(nowPos.az) % 360) + 360) % 360;
   const nowAzLabel = azimuthToCardinal(nowAzInt);
+  const selAzInt = ((Math.round(arcData.nowAz) % 360) + 360) % 360;
+  const selAzLabel = azimuthToCardinal(selAzInt);
 
-  const findHourlyCloud = (hour) => {
+  const findHourlyCloud = (dStr, hour) => {
     if (!data || !data.hourly || !data.hourly.time || !data.hourly.cloud_cover) return -1;
-    const prefix = `${todayStr}T${String(hour).padStart(2, '0')}`;
+    const prefix = `${dStr}T${String(hour).padStart(2, '0')}`;
     const idx = data.hourly.time.findIndex(t => t && t.startsWith(prefix));
     return idx >= 0 && data.hourly.cloud_cover[idx] != null ? Math.round(data.hourly.cloud_cover[idx]) : -1;
   };
 
-  const riseCloud = todayMoon.riseTotalMins >= 0 ? findHourlyCloud(todayMoon.riseHour) : -1;
-  const setCloud = todayMoon.setTotalMins >= 0 ? findHourlyCloud(todayMoon.setHour) : -1;
-
-  const riseEval = evaluateWindowEventWeb(
+  const todayRiseEval = evaluateWindowEventWeb(
     true, todayMoon.riseTotalMins, todayMoon.riseTimeStr,
     todaySun.sunsetTotalMins, fmtMins(todaySun.sunsetTotalMins),
-    windowCfg.sunsetBeforeMins, windowCfg.sunsetAfterMins, riseCloud
+    windowCfg.sunsetBeforeMins, windowCfg.sunsetAfterMins,
+    todayMoon.riseTotalMins >= 0 ? findHourlyCloud(todayStr, todayMoon.riseHour) : -1
   );
-  const setEval = evaluateWindowEventWeb(
+  const todaySetEval = evaluateWindowEventWeb(
     false, todayMoon.setTotalMins, todayMoon.setTimeStr,
     todaySun.sunriseTotalMins, fmtMins(todaySun.sunriseTotalMins),
-    windowCfg.sunriseBeforeMins, windowCfg.sunriseAfterMins, setCloud
+    windowCfg.sunriseBeforeMins, windowCfg.sunriseAfterMins,
+    todayMoon.setTotalMins >= 0 ? findHourlyCloud(todayStr, todayMoon.setHour) : -1
+  );
+
+  const riseEval = isToday ? todayRiseEval : evaluateWindowEventWeb(
+    true, selMoon.riseTotalMins, selMoon.riseTimeStr,
+    selSun.sunsetTotalMins, fmtMins(selSun.sunsetTotalMins),
+    windowCfg.sunsetBeforeMins, windowCfg.sunsetAfterMins,
+    selMoon.riseTotalMins >= 0 ? findHourlyCloud(selectedDateStr, selMoon.riseHour) : -1
+  );
+  const setEval = isToday ? todaySetEval : evaluateWindowEventWeb(
+    false, selMoon.setTotalMins, selMoon.setTimeStr,
+    selSun.sunriseTotalMins, fmtMins(selSun.sunriseTotalMins),
+    windowCfg.sunriseBeforeMins, windowCfg.sunriseAfterMins,
+    selMoon.setTotalMins >= 0 ? findHourlyCloud(selectedDateStr, selMoon.setHour) : -1
   );
 
   const nextOptimal = findNextOptimalWindowWeb(todayStr, nowMinsToday, currentLat, currentLon, windowCfg);
 
   if (previewEl) {
-    const inWin = riseEval.isInside || setEval.isInside;
+    const inWin = todayRiseEval.isInside || todaySetEval.isInside;
     previewEl.classList.toggle('in-window', inWin);
     previewEl.textContent = inWin
-      ? '📷 En ventana'
-      : (nextOptimal && nextOptimal.daysAhead === 1 ? '📷 Mañana' : `${illumNow}% · ${nowAzLabel}`);
+      ? tr('📷 En ventana', '📷 In window')
+      : (nextOptimal && nextOptimal.daysAhead === 1 ? tr('📷 Mañana', '📷 Tomorrow') : `${illumNow}% · ${nowAzLabel}`);
   }
+
+  const fmtDateShort = (dStr) => {
+    const { year, month, day } = parseYmd(dStr);
+    const dt = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+    const s = dt.toLocaleDateString(getWebLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+  const selDateDisplay = isToday
+    ? `${tr('Hoy', 'Today')} · ${fmtDateShort(selectedDateStr)}`
+    : (selectedDateStr === addDaysYmd(todayStr, 1)
+      ? `${tr('Mañana', 'Tomorrow')} · ${fmtDateShort(selectedDateStr)}`
+      : fmtDateShort(selectedDateStr));
 
   const avail = [riseEval, setEval].filter(e => e.isAvailable);
   avail.sort((a, b) => a.distanceOutsideMins - b.distanceOutsideMins);
   const closest = avail[0] || null;
 
   let bannerClass = '';
+  let bannerClickAttr = '';
   let bannerRowsHtml = '';
   if (closest && closest.isInside) {
     bannerClass = 'status-good';
-    const cdBit = (nextOptimal && nextOptimal.daysAhead === 0 && nextOptimal.minutesUntilEvent > 0)
-      ? ` · En ${fmtDurationWeb(nextOptimal.minutesUntilEvent)}` : '';
-    const evIcon = closest.isRise ? '🌇 Salida lunar' : '🌅 Puesta lunar';
-    const sunName = closest.isRise ? 'atardecer' : 'amanecer';
+    const cdBit = (isToday && nextOptimal && nextOptimal.daysAhead === 0 && nextOptimal.minutesUntilEvent > 0)
+      ? ` · ${tr('En', 'In')} ${fmtDurationWeb(nextOptimal.minutesUntilEvent)}` : '';
+    const evIcon = closest.isRise ? tr('🌇 Salida lunar', '🌇 Moonrise') : tr('🌅 Puesta lunar', '🌅 Moonset');
+    const sunName = closest.isRise ? tr('atardecer', 'sunset') : tr('amanecer', 'sunrise');
     let cloudRow = '';
-    if (closest.cloudCover >= 0 && closest.cloudCover <= 34) cloudRow = `<div class="moon-verdict-sub">☀️ ${closest.cloudCover}% nubes (cielo despejado)</div>`;
-    else if (closest.cloudCover >= 35 && closest.cloudCover <= 64) cloudRow = `<div class="moon-verdict-sub">⛅ ${closest.cloudCover}% nubes (aprovechable)</div>`;
-    else if (closest.cloudCover >= 65) cloudRow = `<div class="moon-verdict-sub">☁️ ${closest.cloudCover}% nubes (muy nuboso)</div>`;
+    if (closest.cloudCover >= 0 && closest.cloudCover <= 34) cloudRow = `<div class="moon-verdict-sub">☀️ ${closest.cloudCover}% ${tr('nubes (cielo despejado)', 'clouds (clear sky)')}</div>`;
+    else if (closest.cloudCover >= 35 && closest.cloudCover <= 64) cloudRow = `<div class="moon-verdict-sub">⛅ ${closest.cloudCover}% ${tr('nubes (aprovechable)', 'clouds (partly cloudy)')}</div>`;
+    else if (closest.cloudCover >= 65) cloudRow = `<div class="moon-verdict-sub">☁️ ${closest.cloudCover}% ${tr('nubes (muy nuboso)', 'clouds (mostly cloudy)')}</div>`;
+    const winHead = isToday
+      ? tr('✅ ¡En ventana hoy!', '✅ In photo window today!')
+      : tr(`✅ ¡En ventana (${fmtDateShort(selectedDateStr)})!`, `✅ In window (${fmtDateShort(selectedDateStr)})!`);
     bannerRowsHtml = `
-      <div class="moon-verdict-title">✅ ¡En ventana hoy!${cdBit}</div>
+      <div class="moon-verdict-title">${winHead}${cdBit}</div>
       <div class="moon-verdict-row">${evIcon} ${closest.moonTimeStr} (${fmtSignedOffsetWeb(closest.diffMins)} vs ${sunName})</div>
       ${cloudRow}`;
   } else {
     if (closest && closest.distanceOutsideMins <= 90) bannerClass = 'status-close';
     if (nextOptimal) {
-      let whenHeadline = `📅 Próxima ventana: En ${nextOptimal.daysAhead} días`;
-      if (nextOptimal.daysAhead === 0) whenHeadline = '📅 Próxima ventana: Hoy';
-      else if (nextOptimal.daysAhead === 1) whenHeadline = '📅 Próxima ventana: Mañana';
+      let whenHeadline = tr(`📅 Próxima ventana: En ${nextOptimal.daysAhead} días`, `📅 Next window: In ${nextOptimal.daysAhead} days`);
+      if (nextOptimal.daysAhead === 0) whenHeadline = tr('📅 Próxima ventana: Hoy', '📅 Next window: Today');
+      else if (nextOptimal.daysAhead === 1) whenHeadline = tr('📅 Próxima ventana: Mañana', '📅 Next window: Tomorrow');
 
-      const { year, month, day } = parseYmd(nextOptimal.dateStr);
-      const dt = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
-      const fmt = dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-      const dateStr = fmt.charAt(0).toUpperCase() + fmt.slice(1);
-      const evIcon = nextOptimal.isRise ? '🌇 Salida' : '🌅 Puesta';
-      const sunName = nextOptimal.isRise ? 'atardecer' : 'amanecer';
+      const dateStr = fmtDateShort(nextOptimal.dateStr);
+      const evIcon = nextOptimal.isRise ? tr('🌇 Salida', '🌇 Rise') : tr('🌅 Puesta', '🌅 Set');
+      const sunName = nextOptimal.isRise ? tr('atardecer', 'sunset') : tr('amanecer', 'sunrise');
+      const jumpHtml = nextOptimal.dateStr !== selectedDateStr
+        ? `<div class="moon-verdict-jump">${tr('🧭 Toca aquí para simular la brújula ese día →', '🧭 Tap here to preview compass for that day →')}</div>`
+        : '';
+      if (nextOptimal.dateStr !== selectedDateStr) {
+        bannerClass += ' clickable';
+        bannerClickAttr = `onclick="setMoonSelectedDate('${nextOptimal.dateStr}')"`;
+      }
 
       bannerRowsHtml = `
         <div class="moon-verdict-title">${whenHeadline}</div>
         <div class="moon-verdict-row">📆 ${dateStr} &nbsp;·&nbsp; ${nextOptimal.phaseEmoji} ${nextOptimal.illumination}%</div>
-        <div class="moon-verdict-sub">${evIcon} ${nextOptimal.moonTimeStr} (${fmtSignedOffsetWeb(nextOptimal.diffMins)} vs ${sunName})</div>`;
+        <div class="moon-verdict-sub">${evIcon} ${nextOptimal.moonTimeStr} (${fmtSignedOffsetWeb(nextOptimal.diffMins)} vs ${sunName})</div>
+        ${jumpHtml}`;
     } else {
       bannerRowsHtml = `
-        <div class="moon-verdict-title">📅 Sin ventana en los próximos 30 días</div>
-        <div class="moon-verdict-sub">Puedes ampliar el margen en ⚙️ Ajustes.</div>`;
+        <div class="moon-verdict-title">${tr('📅 Sin ventana en los próximos 30 días', '📅 No window in the next 30 days')}</div>
+        <div class="moon-verdict-sub">${tr('Puedes ampliar el margen en ⚙️ Ajustes.', 'You can widen the margin in ⚙️ Settings.')}</div>`;
     }
   }
 
-  const marginLbl = `Margen: 🌅-${fmtHoursCompactWeb(windowCfg.sunriseBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunriseAfterMins)} · 🌇-${fmtHoursCompactWeb(windowCfg.sunsetBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunsetAfterMins)}`;
+  const nightEval = evaluateNightSkyWeb(selectedDateStr, currentLat, currentLon, data);
+  const nightTitle = isToday
+    ? tr('🌌 Cielo nocturno / Estrellas', '🌌 Night Sky / Stargazing')
+    : tr(`🌌 Estrellas (${fmtDateShort(selectedDateStr)})`, `🌌 Stargazing (${fmtDateShort(selectedDateStr)})`);
+  const nightCloudTxt = nightEval.avgCloud !== null
+    ? tr(`☁️ Nubes noche: ${nightEval.avgCloud}%`, `☁️ Night clouds: ${nightEval.avgCloud}%`)
+    : tr('☁️ Nubes: >7 días', '☁️ Clouds: >7 days');
+  const nightMoonTxt = tr(`🌙 Luna: ${nightEval.moonIllum}%`, `🌙 Moon: ${nightEval.moonIllum}%`);
+
+  const marginLbl = `${tr('Margen', 'Margin')}: 🌅-${fmtHoursCompactWeb(windowCfg.sunriseBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunriseAfterMins)} · 🌇-${fmtHoursCompactWeb(windowCfg.sunsetBeforeMins)}/+${fmtHoursCompactWeb(windowCfg.sunsetAfterMins)}`;
 
   const fsBadge = document.getElementById('moonFsBadge');
   if (fsBadge && previewEl) {
@@ -4378,34 +4721,67 @@ function renderMoonCard(data) {
   window._moonCompassMeta = {
     nowAz: arcData.nowAz,
     nowAlt: arcData.nowAlt,
-    nowAzLabel,
+    nowAzLabel: selAzLabel,
     riseAz: arcData.riseEvent ? arcData.riseEvent.az : null,
     riseTime: arcData.riseEvent ? arcData.riseEvent.timeLabel : '',
     isDark
   };
 
+  const selPhase = classifyMoonPhaseFull(selIllum, selPhaseAngle);
+  const todayBtnHtml = !isToday
+    ? `<button type="button" class="moon-date-today-btn" onclick="setMoonSelectedDate('${todayStr}')">${tr('Hoy', 'Today')}</button>`
+    : '';
+
   container.innerHTML = `
     <div class="moon-box">
-      <div class="moon-arc-header">
-        <div class="moon-section-title moon-elev-title" style="margin-bottom:0;">📈 Elevación</div>
-        <div class="moon-disc-mini">${buildMoonDiscSvg(illumNow, phaseAngleNow, currentLat < 0, isDark)}</div>
+      <div class="moon-date-bar">
+        <button type="button" class="moon-date-nav-btn" onclick="shiftMoonSelectedDate(-1)" aria-label="Previous day">◀</button>
+        <label class="moon-date-picker-wrap ${isToday ? '' : 'simulated'}">
+          <span>📅 ${selDateDisplay}</span>
+          <input type="date" class="moon-date-native-input" value="${selectedDateStr}" onchange="if(this.value) setMoonSelectedDate(this.value)">
+        </label>
+        <button type="button" class="moon-date-nav-btn" onclick="shiftMoonSelectedDate(1)" aria-label="Next day">▶</button>
+        ${todayBtnHtml}
       </div>
-      ${buildMoonArcSvg(arcData, phaseAngleNow, currentLat < 0, isDark)}
+
+      <div class="moon-arc-header">
+        <div>
+          <div class="moon-section-title moon-elev-title" style="margin-bottom:0;">${tr('📈 Elevación', '📈 Elevation')}</div>
+          <div style="font-size:0.74rem; color:#718096;">${selPhase.emoji} ${selIllum}%</div>
+        </div>
+        <div class="moon-disc-mini">${buildMoonDiscSvg(selIllum, selPhaseAngle, currentLat < 0, isDark)}</div>
+      </div>
+      ${buildMoonArcSvg(arcData, selPhaseAngle, currentLat < 0, isDark)}
       <div class="moon-compass-divider"></div>
       <div class="moon-compass-wrap" onclick="requestWebMoonCompassFromGesture()">
-        <div class="moon-compass-aim-pill state-live" id="moonCompassAimPill">🧭 Activando brújula en vivo...</div>
-        ${buildMoonCompassSvg(arcData, illumNow, phaseAngleNow, currentLat < 0, isDark)}
-        <button type="button" class="moon-compass-cal-btn" onclick="event.stopPropagation(); openCompassCalibrateModal();">♾️ Calibrar brújula</button>
+        <div class="moon-compass-aim-pill state-live" id="moonCompassAimPill">${tr('🧭 Activando brújula en vivo...', '🧭 Activating live compass...')}</div>
+        ${buildMoonCompassSvg(arcData, selIllum, selPhaseAngle, currentLat < 0, isDark, sunAz, showSun)}
+        <div class="moon-compass-actions">
+          <button type="button" class="moon-sun-toggle-btn ${showSun ? 'active' : ''}" onclick="event.stopPropagation(); toggleMoonCompassSun();">${showSun ? tr('☀️ Sol: Sí', '☀️ Sun: On') : tr('☀️ Sol: No', '☀️ Sun: Off')}</button>
+          <button type="button" class="moon-compass-cal-btn" onclick="event.stopPropagation(); openCompassCalibrateModal();">${tr('♾️ Calibrar brújula', '♾️ Calibrate compass')}</button>
+        </div>
       </div>
     </div>
 
     <div class="moon-box">
       <div class="moon-photo-header">
-        <span class="moon-section-title" style="margin-bottom:0;">📷 Ventana Foto Luna</span>
+        <span class="moon-section-title" style="margin-bottom:0;">${tr('📷 Ventana Foto Luna', '📷 Moon Photo Window')}</span>
         <span class="moon-photo-margin-lbl">${marginLbl}</span>
       </div>
-      <div class="moon-verdict-banner ${bannerClass}" style="margin-bottom:0;">
+      <div class="moon-verdict-banner ${bannerClass}" ${bannerClickAttr} style="margin-bottom:0;">
         ${bannerRowsHtml}
+      </div>
+    </div>
+
+    <div class="moon-box" style="margin-bottom:0;">
+      <div class="moon-night-header">
+        <span class="moon-section-title" style="margin-bottom:0;">${nightTitle}</span>
+        <span class="moon-night-badge lvl-${nightEval.level}">${nightEval.badge}</span>
+      </div>
+      <div class="moon-night-card lvl-${nightEval.level}">
+        <div class="moon-night-headline">${nightEval.headline}</div>
+        <div class="moon-night-metrics">${nightCloudTxt} &nbsp;·&nbsp; ${nightMoonTxt}</div>
+        <div class="moon-night-advice">${nightEval.advice}</div>
       </div>
     </div>`;
 
@@ -4473,7 +4849,7 @@ function syncWebMoonCompassUI() {
     if (sightG) sightG.style.display = 'none';
     if (pill) {
       pill.className = 'moon-compass-aim-pill';
-      pill.textContent = '🧭 Sin sensor magnético en este dispositivo (Norte arriba)';
+      pill.textContent = tr('🧭 Sin sensor magnético en este dispositivo (Norte arriba)', '🧭 No magnetic sensor on this device (North up)');
     }
     return;
   }
@@ -4482,7 +4858,7 @@ function syncWebMoonCompassUI() {
     if (sightG) sightG.style.display = 'none';
     if (pill) {
       pill.className = 'moon-compass-aim-pill state-live';
-      pill.textContent = '🧭 Toca la brújula para activar el sensor en vivo';
+      pill.textContent = tr('🧭 Toca la brújula para activar el sensor en vivo', '🧭 Tap the compass to enable live sensor');
     }
     return;
   }
@@ -4490,7 +4866,7 @@ function syncWebMoonCompassUI() {
   if (!webMoonCompassState.hasReading) {
     if (pill) {
       pill.className = 'moon-compass-aim-pill state-live';
-      pill.textContent = '🧭 Calibrando brújula... mueve suavemente el móvil';
+      pill.textContent = tr('🧭 Calibrando brújula... mueve suavemente el móvil', '🧭 Calibrating compass... gently move device');
     }
     return;
   }
@@ -4531,16 +4907,25 @@ function syncWebMoonCompassUI() {
     if (alignedRise) {
       const rInt = ((Math.round(meta.riseAz) % 360) + 360) % 360;
       pill.className = 'moon-compass-aim-pill state-rise';
-      pill.textContent = `🎯 ¡Apuntas a la salida lunar! (${azimuthToCardinal(rInt)} · ${meta.riseTime})`;
+      pill.textContent = tr(
+        `🎯 ¡Apuntas a la salida lunar! (${azimuthToCardinal(rInt)} · ${meta.riseTime})`,
+        `🎯 Aiming at moonrise! (${azimuthToCardinal(rInt)} · ${meta.riseTime})`
+      );
     } else if (alignedMoon) {
       pill.className = 'moon-compass-aim-pill state-moon';
-      pill.textContent = `🎯 ¡Apuntas a la Luna! (${meta.nowAzLabel})`;
+      pill.textContent = tr(
+        `🎯 ¡Apuntas a la Luna! (${meta.nowAzLabel})`,
+        `🎯 Aiming at the Moon! (${meta.nowAzLabel})`
+      );
     } else if (meta && meta.riseAz !== null) {
       pill.className = 'moon-compass-aim-pill state-live';
-      pill.textContent = `📱 Apuntas: ${hLabel} · Gira hacia ↗ Salida (${meta.riseTime})`;
+      pill.textContent = tr(
+        `📱 Apuntas: ${hLabel} · Gira hacia ↗ Salida (${meta.riseTime})`,
+        `📱 Aiming: ${hLabel} · Turn toward ↗ Rise (${meta.riseTime})`
+      );
     } else {
       pill.className = 'moon-compass-aim-pill state-live';
-      pill.textContent = `📱 Apuntas: ${hLabel}`;
+      pill.textContent = tr(`📱 Apuntas: ${hLabel}`, `📱 Aiming: ${hLabel}`);
     }
   }
 }
@@ -4626,7 +5011,7 @@ async function requestWebMoonCompassFromGesture() {
   }
 }
 
-function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, isDark) {
+function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, isDark, sunAz, showSun) {
   const W = 280, H = 250;
   const cx = W / 2;
   const cy = H / 2 + 7;
@@ -4661,11 +5046,50 @@ function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, is
 
   let interHtml = '';
   const interR = R + 13.5;
-  for (const [deg, lbl] of [[45, 'NE'], [135, 'SE'], [225, 'SO'], [315, 'NO']]) {
+  const interPairs = isWebEnglish()
+    ? [[45, 'NE'], [135, 'SE'], [225, 'SW'], [315, 'NW']]
+    : [[45, 'NE'], [135, 'SE'], [225, 'SO'], [315, 'NO']];
+  for (const [deg, lbl] of interPairs) {
     const rad = ((deg - 90) * Math.PI) / 180;
     const ix = (cx + interR * Math.cos(rad)).toFixed(1);
     const iy = (cy + interR * Math.sin(rad)).toFixed(1);
     interHtml += `<text class="mc-upright" data-x="${ix}" data-y="${iy}" x="${ix}" y="${iy}" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="${mutedTxt}">${lbl}</text>`;
+  }
+
+  let sunHtml = '';
+  if (showSun && sunAz) {
+    if (sunAz.sunriseAzDeg != null) {
+      const srCol = isDark ? '#FBBF24' : '#D97706';
+      const srBg = isDark ? 'rgba(120,53,15,0.88)' : 'rgba(254,243,199,0.92)';
+      const rad = ((sunAz.sunriseAzDeg - 90) * Math.PI) / 180;
+      const sx = cx + R * Math.cos(rad);
+      const sy = cy + R * Math.sin(rad);
+      const lx = (cx + R * 0.56 * Math.cos(rad)).toFixed(1);
+      const ly = (cy + R * 0.56 * Math.sin(rad)).toFixed(1);
+      sunHtml += `
+        <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${isDark ? 'rgba(251,191,36,0.48)' : 'rgba(217,119,6,0.48)'}" stroke-width="1.5" stroke-dasharray="3.5 3.5"/>
+        <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.4" fill="${srCol}"/>
+        <g class="mc-upright" data-x="${lx}" data-y="${ly}">
+          <rect x="${(Number(lx) - 24).toFixed(1)}" y="${(Number(ly) - 7.5).toFixed(1)}" width="48" height="15" rx="7" fill="${srBg}"/>
+          <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="800" fill="${srCol}">🌅 ${sunAz.sunriseTimeStr}</text>
+        </g>`;
+    }
+    if (sunAz.sunsetAzDeg != null) {
+      const ssCol = isDark ? '#FB923C' : '#EA580C';
+      const ssBg = isDark ? 'rgba(124,45,18,0.88)' : 'rgba(255,237,213,0.92)';
+      const rad = ((sunAz.sunsetAzDeg - 90) * Math.PI) / 180;
+      const sx = cx + R * Math.cos(rad);
+      const sy = cy + R * Math.sin(rad);
+      const lx = (cx + R * 0.56 * Math.cos(rad)).toFixed(1);
+      const ly = (cy + R * 0.56 * Math.sin(rad)).toFixed(1);
+      sunHtml += `
+        <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${isDark ? 'rgba(251,146,60,0.48)' : 'rgba(234,88,12,0.48)'}" stroke-width="1.5" stroke-dasharray="3.5 3.5"/>
+        <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.4" fill="${ssCol}"/>
+        <g class="mc-upright" data-x="${lx}" data-y="${ly}">
+          <rect x="${(Number(lx) - 24).toFixed(1)}" y="${(Number(ly) - 7.5).toFixed(1)}" width="48" height="15" rx="7" fill="${ssBg}"/>
+          <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="800" fill="${ssCol}">🌇 ${sunAz.sunsetTimeStr}</text>
+        </g>`;
+    }
   }
 
   let riseHtml = '';
@@ -4675,13 +5099,14 @@ function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, is
     const ry = cy + R * Math.sin(rRad);
     const lx = (cx + R * 0.72 * Math.cos(rRad)).toFixed(1);
     const ly = (cy + R * 0.72 * Math.sin(rRad)).toFixed(1);
+    const riseLbl = tr('↗ Salida', '↗ Rise');
     riseHtml = `
       <line x1="${cx}" y1="${cy}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="${riseCol}" stroke-width="2.2" stroke-dasharray="5 3.5" stroke-linecap="round"/>
       <circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="8" fill="${isDark ? 'rgba(52,211,153,0.28)' : 'rgba(5,150,105,0.24)'}"/>
       <circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4.8" fill="${riseCol}"/>
       <g class="mc-upright" data-x="${lx}" data-y="${ly}">
         <rect x="${(Number(lx) - 27).toFixed(1)}" y="${(Number(ly) - 8.5).toFixed(1)}" width="54" height="17" rx="8" fill="${riseBg}"/>
-        <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="${riseCol}">↗ Salida</text>
+        <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="${riseCol}">${riseLbl}</text>
       </g>`;
   }
 
@@ -4730,6 +5155,7 @@ function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, is
   const tipY = cy - R - 30;
   const sightTri = `${cx},${tipY.toFixed(1)} ${(cx - 6).toFixed(1)},${(tipY + 9).toFixed(1)} ${(cx + 6).toFixed(1)},${(tipY + 9).toFixed(1)}`;
   const cardR = R + 15;
+  const westChar = isWebEnglish() ? 'W' : 'O';
 
   return `
     <svg class="moon-compass-svg" viewBox="0 0 ${W} ${H}">
@@ -4761,9 +5187,10 @@ function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, is
         <text class="mc-upright" data-x="${cx}" data-y="${(cy - cardR).toFixed(1)}" x="${cx}" y="${(cy - cardR).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="800" fill="${northRed}">N</text>
         <text class="mc-upright" data-x="${cx}" data-y="${(cy + cardR).toFixed(1)}" x="${cx}" y="${(cy + cardR).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="800" fill="${primaryTxt}">S</text>
         <text class="mc-upright" data-x="${(cx + cardR).toFixed(1)}" data-y="${cy}" x="${(cx + cardR).toFixed(1)}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="800" fill="${primaryTxt}">E</text>
-        <text class="mc-upright" data-x="${(cx - cardR).toFixed(1)}" data-y="${cy}" x="${(cx - cardR).toFixed(1)}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="800" fill="${primaryTxt}">O</text>
+        <text class="mc-upright" data-x="${(cx - cardR).toFixed(1)}" data-y="${cy}" x="${(cx - cardR).toFixed(1)}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="800" fill="${primaryTxt}">${westChar}</text>
         ${interHtml}
 
+        ${sunHtml}
         ${riseHtml}
         ${setHtml}
 
@@ -4786,6 +5213,274 @@ function buildMoonCompassSvg(arc, illuminationPct, phaseAngleDeg, isSouthern, is
       <circle cx="${cx}" cy="${cy}" r="3.8" fill="${accentBlue}"/>
       <circle cx="${cx}" cy="${cy}" r="1.6" fill="${isDark ? '#0F172A' : '#FFFFFF'}"/>
     </svg>`;
+}
+
+// =========================================================================
+// VISTA COMPARATIVA DE LOCALIDADES FAVORITAS (📊)
+// =========================================================================
+const _favCompareCache = {};
+let _favCompareMode = 'today';
+let _favCompareResults = [];
+
+function _wmoCodeToEmojiShort(code) {
+  if (code === 0) return '☀️';
+  if (code === 1 || code === 2) return '⛅';
+  if (code === 3) return '☁️';
+  if (code === 45 || code === 48) return '🌫️';
+  if ([51, 53, 55, 56, 57].includes(code)) return '🌦️';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return '🌧️';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return '❄️';
+  if ([95, 96, 99].includes(code)) return '⛈️';
+  return '🌤️';
+}
+
+function _getUpcomingSaturdayYmd() {
+  const todayStr = getMadridNowParts().dateStr;
+  for (let i = 0; i < 7; i++) {
+    const dStr = addDaysYmd(todayStr, i);
+    const { year, month, day } = parseYmd(dStr);
+    const dow = new Date(Date.UTC(year, month - 1, day, 12, 0, 0)).getUTCDay();
+    if (dow === 6) return dStr;
+  }
+  return todayStr;
+}
+
+async function _fetchCompareSnapWeb(lat, lon) {
+  const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+  const now = Date.now();
+  if (_favCompareCache[key] && (now - _favCompareCache[key].fetchedAtMs) < 10 * 60 * 1000) {
+    return _favCompareCache[key];
+  }
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=8`;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const j = await resp.json();
+    const d = j.daily || {};
+    const times = d.time || [];
+    const days = times.map((iso, i) => ({
+      dateIso: iso,
+      code: (d.weather_code || [])[i] || 0,
+      tMax: Math.round((d.temperature_2m_max || [])[i] || 0),
+      tMin: Math.round((d.temperature_2m_min || [])[i] || 0),
+      precipMm: Number((d.precipitation_sum || [])[i] || 0),
+      precipProb: Math.round((d.precipitation_probability_max || [])[i] || 0),
+      windMax: Math.round((d.wind_speed_10m_max || [])[i] || 0)
+    }));
+    const snap = {
+      fetchedAtMs: now,
+      curTemp: Math.round(j.current && j.current.temperature_2m != null ? j.current.temperature_2m : (days[0] ? days[0].tMax : 0)),
+      curCode: j.current && j.current.weather_code != null ? j.current.weather_code : (days[0] ? days[0].code : 0),
+      days
+    };
+    _favCompareCache[key] = snap;
+    return snap;
+  } catch (_e) {
+    return null;
+  }
+}
+
+function setFavCompareTab(mode) {
+  _favCompareMode = mode;
+  const bT = document.getElementById('btnCompareTabToday');
+  const bW = document.getElementById('btnCompareTabWeekend');
+  if (bT) bT.classList.toggle('active', mode === 'today');
+  if (bW) bW.classList.toggle('active', mode === 'weekend');
+  renderFavCompareRows();
+}
+
+function renderFavCompareRows() {
+  const listEl = document.getElementById('favCompareList');
+  if (!listEl) return;
+  if (!_favCompareResults.length) {
+    listEl.innerHTML = `<div style="text-align:center; padding:18px; font-size:0.84rem; color:#718096;">${tr('⏳ Cargando previsión de tus localidades...', '⏳ Loading your locations\' forecasts...')}</div>`;
+    return;
+  }
+  const satIso = _getUpcomingSaturdayYmd();
+  const sunIso = addDaysYmd(satIso, 1);
+  const satLbl = tr('Sáb', 'Sat');
+  const sunLbl = tr('Dom', 'Sun');
+
+  listEl.innerHTML = _favCompareResults.map(({ target, snap }) => {
+    const isCurrent = currentCity && target.name.toLowerCase().trim() === currentCity.toLowerCase().trim();
+    const prefix = target.isGps ? '📍 ' : '★ ';
+    const clickFn = target.isGps
+      ? `closeModal('modalFavCompare'); triggerGpsLocation(true);`
+      : `closeModal('modalFavCompare'); selectTown(${JSON.stringify({ name: target.name, lat: target.lat, lon: target.lon }).replace(/"/g, '&quot;')});`;
+
+    if (!snap) {
+      return `<div class="compare-city-card ${isCurrent ? 'current' : ''}" onclick="${clickFn}">
+        <div class="compare-city-top"><span class="compare-city-name">${prefix}${escapeHtml(target.name)}</span><span class="compare-city-meta">${tr('Sin datos', 'No data')}</span></div>
+      </div>`;
+    }
+
+    if (_favCompareMode === 'today') {
+      const todayD = snap.days[0];
+      const em = _wmoCodeToEmojiShort(snap.curCode);
+      const rainStr = todayD && (todayD.precipMm >= 0.1 || todayD.precipProb >= 20)
+        ? `💧 ${todayD.precipMm.toFixed(1)} mm (${todayD.precipProb}%)`
+        : '💧 0 mm';
+      const meta = todayD ? `⬆️ ${todayD.tMax}° ⬇️ ${todayD.tMin}° &nbsp;·&nbsp; ${rainStr} &nbsp;·&nbsp; 💨 ${todayD.windMax} km/h` : '';
+      return `<div class="compare-city-card ${isCurrent ? 'current' : ''}" onclick="${clickFn}">
+        <div class="compare-city-top">
+          <span class="compare-city-name">${prefix}${escapeHtml(target.name)}</span>
+          <span class="compare-city-now">${em} ${snap.curTemp}°</span>
+        </div>
+        <div class="compare-city-meta">${meta}</div>
+      </div>`;
+    } else {
+      const satD = snap.days.find(d => d.dateIso === satIso);
+      const sunD = snap.days.find(d => d.dateIso === sunIso);
+      const fmtD = (lbl, d) => {
+        if (!d) return `${lbl}: --`;
+        const em = _wmoCodeToEmojiShort(d.code);
+        const r = d.precipMm >= 0.2 ? ` 💧${Math.round(d.precipMm)}mm` : '';
+        return `${lbl} ${em} ${d.tMax}°/${d.tMin}°${r}`;
+      };
+      return `<div class="compare-city-card ${isCurrent ? 'current' : ''}" onclick="${clickFn}">
+        <div class="compare-city-top"><span class="compare-city-name">${prefix}${escapeHtml(target.name)}</span></div>
+        <div class="compare-city-meta">${fmtD(satLbl, satD)} &nbsp;·&nbsp; ${fmtD(sunLbl, sunD)}</div>
+      </div>`;
+    }
+  }).join('');
+}
+
+async function openFavCompareModal() {
+  const favs = getFavoriteTowns();
+  const isAuto = localStorage.getItem('cfg_auto_location') !== 'false';
+  const targets = [];
+  if (isAuto && currentCity && currentLat !== null && currentLon !== null) {
+    targets.push({ name: currentCity, lat: currentLat, lon: currentLon, isGps: true });
+  }
+  for (const f of favs) {
+    if (!targets.some(t => t.name.toLowerCase().trim() === f.name.toLowerCase().trim())) {
+      targets.push({ name: f.name, lat: f.lat, lon: f.lon, isGps: false });
+    }
+  }
+  if (!isAuto && currentCity && currentLat !== null && currentLon !== null &&
+    !targets.some(t => t.name.toLowerCase().trim() === currentCity.toLowerCase().trim())) {
+    targets.unshift({ name: currentCity, lat: currentLat, lon: currentLon, isGps: false });
+  }
+
+  _favCompareResults = [];
+  setFavCompareTab('today');
+  openModal('modalFavCompare');
+
+  const snaps = await Promise.all(targets.map(async t => ({ target: t, snap: await _fetchCompareSnapWeb(t.lat, t.lon) })));
+  _favCompareResults = snaps;
+  renderFavCompareRows();
+}
+
+// =========================================================================
+// COMPARTIR PREVISIÓN (📤)
+// =========================================================================
+function openShareForecastModal() {
+  const listEl = document.getElementById('shareOptionsList');
+  if (!listEl) return;
+  const city = currentCity || 'Medina Sidonia';
+  listEl.innerHTML = `
+    <button type="button" class="share-option-card" onclick="shareWebForecastType('today')">
+      <div class="share-option-title">${tr('☀️ Resumen de hoy', '☀️ Today\'s summary')}</div>
+      <div class="share-option-sub">${tr(`Temperatura actual, máx/mín, lluvia, viento y sol en ${escapeHtml(city)}`, `Current temp, high/low, rain, wind & sun in ${escapeHtml(city)}`)}</div>
+    </button>
+    <button type="button" class="share-option-card" onclick="shareWebForecastType('weekend')">
+      <div class="share-option-title">${tr('🗓️ Previsión del fin de semana', '🗓️ Weekend forecast')}</div>
+      <div class="share-option-sub">${tr(`Sábado y domingo resumidos para ${escapeHtml(city)}`, `Saturday & Sunday summary for ${escapeHtml(city)}`)}</div>
+    </button>
+    <button type="button" class="share-option-card" onclick="shareWebForecastType('moon')">
+      <div class="share-option-title">${tr('🌙 Ficha Luna y Foto lunar', '🌙 Moon & Lunar Photo')}</div>
+      <div class="share-option-sub">${tr('Fase, iluminación, salida/puesta, azimut y ventana fotográfica', 'Phase, illumination, rise/set, azimuth & photo window')}</div>
+    </button>`;
+  openModal('modalShareForecast');
+}
+
+function _buildShareTextWeb(kind) {
+  const city = currentCity || 'Medina Sidonia';
+  const todayStr = getMadridNowParts().dateStr;
+  const fmtD = (dStr) => {
+    const { year, month, day } = parseYmd(dStr);
+    const dt = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+    const s = dt.toLocaleDateString(getWebLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+
+  if (kind === 'moon') {
+    const moon = calculateAccurateMoonData(todayStr, currentLat, currentLon);
+    const sun = calculateSunTimesStatic(todayStr, currentLat, currentLon);
+    const win = getLunarPhotoWindow();
+    const { year, month, day } = parseYmd(todayStr);
+    const tzOffset = getMadridOffsetHours(year, month, day);
+    const dayStartSec = Math.round(Date.UTC(year, month - 1, day, 0, 0, 0) / 1000.0 - tzOffset * 3600.0);
+    const rAz = moon.riseTotalMins >= 0 ? ` (${azimuthToCardinal(((Math.round(getMoonAltAz(dayStartSec + moon.riseTotalMins * 60, currentLat, currentLon).az) % 360) + 360) % 360)})` : '';
+    const sAz = moon.setTotalMins >= 0 ? ` (${azimuthToCardinal(((Math.round(getMoonAltAz(dayStartSec + moon.setTotalMins * 60, currentLat, currentLon).az) % 360) + 360) % 360)})` : '';
+    const good = (moon.riseTotalMins >= 0 && win.isMoonriseGood(moon.riseTotalMins, sun.sunsetTotalMins))
+      || (moon.setTotalMins >= 0 && win.isMoonsetGood(moon.setTotalMins, sun.sunriseTotalMins));
+    let txt = `🌙 ${tr('Luna en', 'Moon in')} ${city} (${fmtD(todayStr)})\n`;
+    txt += `${moon.phaseEmoji} ${moon.phaseName} (${moon.illumination}%)\n`;
+    txt += `↗ ${tr('Salida lunar', 'Moonrise')}: ${moon.riseTimeStr}${rAz}\n`;
+    txt += `↘ ${tr('Puesta lunar', 'Moonset')}: ${moon.setTimeStr}${sAz}\n`;
+    txt += `🌅 ${tr('Amanecer', 'Sunrise')}: ${fmtMins(sun.sunriseTotalMins)} · 🌇 ${tr('Atardecer', 'Sunset')}: ${fmtMins(sun.sunsetTotalMins)}\n`;
+    if (good) txt += `📷 ${tr('¡Hoy en ventana óptima para Foto Luna!', 'Today is in an optimal Moon Photo window!')}\n`;
+    return txt + '— Minimal Weather Widget';
+  }
+
+  const d = lastWeatherData && lastWeatherData.daily ? lastWeatherData.daily : null;
+  if (kind === 'weekend') {
+    const satIso = _getUpcomingSaturdayYmd();
+    const sunIso = addDaysYmd(satIso, 1);
+    const lineFor = (iso) => {
+      const idx = d && d.time ? d.time.indexOf(iso) : -1;
+      if (idx < 0) return `• ${fmtD(iso)}: ${tr('sin datos', 'no data')}`;
+      const em = _wmoCodeToEmojiShort((d.weather_code || [])[idx] || 0);
+      const tMax = Math.round((d.temperature_2m_max || [])[idx] || 0);
+      const tMin = Math.round((d.temperature_2m_min || [])[idx] || 0);
+      const pSum = Number((d.precipitation_sum || [])[idx] || 0);
+      const pProb = Math.round((d.precipitation_probability_max || [])[idx] || 0);
+      const wMax = Math.round((d.wind_speed_10m_max || [])[idx] || 0);
+      const rain = (pSum >= 0.1 || pProb >= 20) ? `💧 ${pSum.toFixed(1)} mm (${pProb}%)` : '💧 0 mm';
+      return `• ${fmtD(iso)}: ${em} ${tMax}°/${tMin}° · ${rain} · 💨 ${wMax} km/h`;
+    };
+    return `🗓️ ${tr('Fin de semana en', 'Weekend in')} ${city}\n${lineFor(satIso)}\n${lineFor(sunIso)}\n— Minimal Weather Widget`;
+  }
+
+  const cur = lastWeatherData && lastWeatherData.current ? lastWeatherData.current : null;
+  const sun = calculateSunTimesStatic(todayStr, currentLat, currentLon);
+  const idx0 = d && d.time ? Math.max(0, d.time.indexOf(todayStr)) : 0;
+  let txt = `🌤️ ${tr('El tiempo en', 'Weather in')} ${city} (${fmtD(todayStr)})\n`;
+  if (cur && cur.temperature_2m != null) {
+    txt += `${_wmoCodeToEmojiShort(cur.weather_code || 0)} ${tr('Ahora', 'Now')}: ${Math.round(cur.temperature_2m)}°C\n`;
+  }
+  if (d && d.temperature_2m_max && d.temperature_2m_max[idx0] != null) {
+    txt += `🌡️ ${tr('Máx/Mín', 'High/Low')}: ${Math.round(d.temperature_2m_max[idx0])}° / ${Math.round(d.temperature_2m_min[idx0])}°\n`;
+    const pSum = Number((d.precipitation_sum || [])[idx0] || 0);
+    const pProb = Math.round((d.precipitation_probability_max || [])[idx0] || 0);
+    txt += `💧 ${tr('Lluvia', 'Rain')}: ${(pSum >= 0.1 || pProb >= 20) ? `${pSum.toFixed(1)} mm (${pProb}%)` : tr('Sin lluvia (0 mm)', 'No rain (0 mm)')}\n`;
+    const wMax = Math.round((d.wind_speed_10m_max || [])[idx0] || 0);
+    if (wMax > 0) txt += `💨 ${tr('Viento máx.', 'Max wind')}: ${wMax} km/h\n`;
+    const uvMax = Math.round((d.uv_index_max || [])[idx0] || 0);
+    if (uvMax > 0) txt += `☀️ UV máx.: ${uvMax}\n`;
+  }
+  txt += `🌅 ${fmtMins(sun.sunriseTotalMins)} · 🌇 ${fmtMins(sun.sunsetTotalMins)}\n`;
+  return txt + '— Minimal Weather Widget';
+}
+
+async function shareWebForecastType(kind) {
+  closeModal('modalShareForecast');
+  const text = _buildShareTextWeb(kind);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `Minimal Weather Widget — ${currentCity || ''}`, text });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(tr('📋 Previsión copiada al portapapeles', '📋 Forecast copied to clipboard'));
+  } catch (_e) {
+    window.prompt(tr('Copia la previsión:', 'Copy forecast:'), text);
+  }
 }
 
 

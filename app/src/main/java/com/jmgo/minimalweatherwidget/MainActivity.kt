@@ -128,6 +128,37 @@ class MainActivity : ComponentActivity() {
         pendingForceRefresh = false
         LocationUpdateReceiver.syncLocationUpdates(this)
         checkCacheAndLoadData(forceRefresh = force)
+        maybeRequestInitialNotificationPermission()
+    }
+
+    private fun maybeRequestInitialNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("asked_initial_notifications_v1", false)) return
+        prefs.edit().putBoolean("asked_initial_notifications_v1", true).apply()
+
+        scrollView.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return@postDelayed
+            AlertDialog.Builder(this)
+                .setTitle(AppLang.tr(this, "🔔 Activar notificaciones", "🔔 Enable notifications"))
+                .setMessage(
+                    AppLang.tr(
+                        this,
+                        "Permite las notificaciones para ver la temperatura actual en la barra de estado y recibir avisos de lluvia próxima, alertas oficiales AEMET y terremotos cercanos.\n\nPuedes personalizarlas o desactivarlas cuando quieras en Ajustes.",
+                        "Allow notifications to see the current temperature in the status bar and receive upcoming rain alerts, official AEMET warnings, and nearby earthquakes.\n\nYou can customize or disable them anytime in Settings."
+                    )
+                )
+                .setPositiveButton(AppLang.tr(this, "Permitir", "Allow")) { d, _ ->
+                    d.dismiss()
+                    checkAndRequestNotificationPermission()
+                }
+                .setNegativeButton(AppLang.tr(this, "Ahora no", "Not now")) { d, _ ->
+                    d.dismiss()
+                }
+                .show()
+        }, 700L)
     }
 
     private fun hasForegroundLocationPermission(): Boolean {
@@ -301,6 +332,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        AppLang.refresh(this)
         appPalette = AppThemeHelper.getPalette(this)
         AppThemeHelper.applySystemBars(this)
         wasBgLocationGranted = hasBackgroundLocationPermission()
@@ -325,6 +357,14 @@ class MainActivity : ComponentActivity() {
                     .edit()
                     .putBoolean("card_open_master_panel", true)
                     .putBoolean("card_open_earthquakes", true)
+                    .apply()
+            } else if (intent?.getBooleanExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS, false) == true) {
+                pendingScrollToTop = true
+                intent?.removeExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS)
+                getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("card_open_master_panel", true)
+                    .putBoolean("card_open_warnings", true)
                     .apply()
             } else {
                 pendingScrollToTop = true
@@ -426,7 +466,7 @@ class MainActivity : ComponentActivity() {
 
         stickyTitle = TextView(this).apply {
             id = android.R.id.text1
-            text = "Cargando..."
+            text = AppLang.tr(this@MainActivity, "Cargando...", "Loading...")
             textSize = 19f
             setTextColor(appPalette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
@@ -451,7 +491,7 @@ class MainActivity : ComponentActivity() {
         row1.addView(stickyTitle)
         row1.addView(btnStarSticky)
 
-        // Fila 2 (Intermedia): Hora de actualización + botón de refresco manual
+        // Fila 2 (Intermedia): Hora de actualización + botón compartir + botón de refresco manual
         val row2 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -474,8 +514,42 @@ class MainActivity : ComponentActivity() {
             )
         }
 
+        val btnShareSticky = TextView(this).apply {
+            text = "📤"
+            contentDescription = AppLang.tr(this@MainActivity, "Compartir previsión", "Share forecast")
+            textSize = 13f
+            setTextColor(appPalette.accentBlue)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(4), dp(9), dp(4))
+            background = GradientDrawable().apply {
+                setColor(appPalette.accentBlueBg)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), appPalette.accentBlueBorder)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(6) }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val p = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                val lat = p.getFloat("lat", 36.4578f).toDouble()
+                val lon = p.getFloat("lon", -5.9272f).toDouble()
+                val city = currentCityName.ifBlank { p.getString("city", "Medina Sidonia") ?: "Medina Sidonia" }
+                FavoritesCompareAndShareHelper.showShareForecastDialog(
+                    activity = this@MainActivity,
+                    palette = appPalette,
+                    city = city,
+                    lat = lat,
+                    lon = lon,
+                    hourlyItems = lastLoadedItems
+                )
+            }
+        }
+
         btnRefreshSticky = TextView(this).apply {
-            text = "🔄 Actualizar"
+            text = AppLang.tr(this@MainActivity, "🔄 Actualizar", "🔄 Refresh")
             textSize = 12f
             setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
@@ -496,6 +570,7 @@ class MainActivity : ComponentActivity() {
         }
 
         row2.addView(stickyTimeView)
+        row2.addView(btnShareSticky)
         row2.addView(btnRefreshSticky)
 
         // Fila 3 (Inferior): Todos los botones juntos empezando por Ubicación
@@ -632,6 +707,22 @@ class MainActivity : ComponentActivity() {
             } else {
                 pendingOpenEarthquakes = true
                 pendingScrollToTop = false
+            }
+        } else if (intent.getBooleanExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS, false)) {
+            intent.removeExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS)
+            getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("card_open_master_panel", true)
+                .putBoolean("card_open_warnings", true)
+                .apply()
+            masterPanelExpandAction?.invoke()
+            pendingScrollToTop = true
+            scrollView.post {
+                scrollView.scrollTo(0, 0)
+                updateStickyHeader(0)
+            }
+            if (permissionFlowDone) {
+                checkCacheAndLoadData(forceRefresh = true)
             }
         } else {
             // Al abrir la app desde cualquier parte del widget o el icono, situarla arriba del todo
@@ -822,6 +913,61 @@ class MainActivity : ComponentActivity() {
                 checkCacheAndLoadData(forceRefresh = true)
             }
         }
+
+        // Botón comparativo de todas las localidades (GPS + favoritos)
+        val compareChip = TextView(this).apply {
+            text = AppLang.tr(this@MainActivity, "📊 Comparar", "📊 Compare")
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            isSingleLine = true
+            setTextColor(appPalette.accentBlue)
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            background = GradientDrawable().apply {
+                setColor(appPalette.accentBlueBg)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), appPalette.accentBlueBorder)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(6) }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val curLat = prefs.getFloat("lat", 36.4578f).toDouble()
+                val curLon = prefs.getFloat("lon", -5.9272f).toDouble()
+                FavoritesCompareAndShareHelper.showFavoritesComparisonDialog(
+                    activity = this@MainActivity,
+                    palette = appPalette,
+                    currentCity = currentCityName,
+                    currentLat = curLat,
+                    currentLon = curLon,
+                    isManualLocation = isManual,
+                    favorites = favs,
+                    onSelectTown = { target ->
+                        if (target.isGps) {
+                            requestGpsModeWithDisclosure {
+                                prefs.edit().putBoolean("manual_location", false).apply()
+                                LocationUpdateReceiver.syncLocationUpdates(this@MainActivity)
+                                checkCacheAndLoadData(forceRefresh = true)
+                            }
+                        } else {
+                            prefs.edit()
+                                .putBoolean("manual_location", true)
+                                .putString("city", target.name)
+                                .putString("code", target.code)
+                                .putFloat("lat", target.lat.toFloat())
+                                .putFloat("lon", target.lon.toFloat())
+                                .apply()
+                            LocationUpdateReceiver.stopLocationUpdates(this@MainActivity)
+                            WeatherWidgetProvider.syncHeaderFromApp(this@MainActivity, target.name, "--", 0, "--")
+                            checkCacheAndLoadData(forceRefresh = true)
+                        }
+                    }
+                )
+            }
+        }
+        favChipsBar.addView(compareChip)
 
         for (fav in favs) {
             val active = isManual && currentCityName.equals(fav.name, ignoreCase = true)
@@ -1391,7 +1537,7 @@ class MainActivity : ComponentActivity() {
 
         if (::btnRefreshSticky.isInitialized && forceRefresh) {
             btnRefreshSticky.post {
-                btnRefreshSticky.text = "⏳ Actualizando..."
+                btnRefreshSticky.text = AppLang.tr(this, "⏳ Actualizando...", "⏳ Updating...")
                 btnRefreshSticky.isEnabled = false
                 btnRefreshSticky.alpha = 0.7f
             }
@@ -1513,7 +1659,7 @@ class MainActivity : ComponentActivity() {
                 lastLoadedItems = filteredItemsList
 
                 withContext(Dispatchers.Main) {
-                    stickyTimeView.text = "Act.: $updateTimeStr"
+                    stickyTimeView.text = "${AppLang.tr(this@MainActivity, "Act.:", "Upd.:")} $updateTimeStr"
                     renderTimeline(city, filteredItemsList, sourceUsed, municipioCode = code, forceRefreshWarnings = forceRefresh)
                     if (shouldRefreshWidget) {
                         // La caché del widget ya se acaba de guardar arriba; solo repinta sin volver a descargar
@@ -1524,7 +1670,7 @@ class MainActivity : ComponentActivity() {
                 isLoading = false
                 if (::btnRefreshSticky.isInitialized) {
                     btnRefreshSticky.post {
-                        btnRefreshSticky.text = "🔄 Actualizar"
+                        btnRefreshSticky.text = AppLang.tr(this@MainActivity, "🔄 Actualizar", "🔄 Refresh")
                         btnRefreshSticky.isEnabled = true
                         btnRefreshSticky.alpha = 1.0f
                     }
@@ -2646,7 +2792,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val tvMasterTitle = TextView(this).apply {
-            text = "🗂️ Panel de Fichas"
+            text = AppLang.tr(this@MainActivity, "🗂️ Panel de Fichas", "🗂️ Info Cards Panel")
             textSize = 16f
             setTextColor(appPalette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
@@ -2690,7 +2836,7 @@ class MainActivity : ComponentActivity() {
                 2 -> {
                     masterCardBg.setColor(appPalette.redBg)
                     masterCardBg.setStroke(dp(1), appPalette.redBorder)
-                    tvMasterBadge.text = "🔴 Alerta"
+                    tvMasterBadge.text = AppLang.tr(this@MainActivity, "🔴 Alerta", "🔴 Alert")
                     tvMasterBadge.setTextColor(appPalette.redText)
                     tvMasterBadge.background = GradientDrawable().apply {
                         setColor(if (appPalette.isDark) Color.parseColor("#7F1D1D") else Color.parseColor("#FED7D7"))
@@ -2701,7 +2847,7 @@ class MainActivity : ComponentActivity() {
                 1 -> {
                     masterCardBg.setColor(appPalette.amberBg)
                     masterCardBg.setStroke(dp(1), appPalette.amberBorder)
-                    tvMasterBadge.text = "🟡 Aviso"
+                    tvMasterBadge.text = AppLang.tr(this@MainActivity, "🟡 Aviso", "🟡 Warning")
                     tvMasterBadge.setTextColor(appPalette.amberText)
                     tvMasterBadge.background = GradientDrawable().apply {
                         setColor(if (appPalette.isDark) Color.parseColor("#78350F") else Color.parseColor("#FEEBC8"))
@@ -2732,7 +2878,7 @@ class MainActivity : ComponentActivity() {
             cardSeverities["summary"] = summaryData.severity
             val summaryCard = makeCardCollapsible(
                 "card_open_daily_summary",
-                "📋 Resumen del día",
+                AppLang.tr(this@MainActivity, "📋 Resumen del día", "📋 Daily Summary"),
                 summaryData.contentView,
                 summaryData.bgColor,
                 summaryData.borderColor
@@ -2807,6 +2953,9 @@ class MainActivity : ComponentActivity() {
         masterBody.addView(moonCard)
 
         updateMasterCardSeverity()
+        WidgetPinHelper.createInlinePinBannerIfNeeded(this, appPalette)?.let { pinBanner ->
+            contentLayout.addView(pinBanner)
+        }
         contentLayout.addView(masterContainer)
 
         dayHeadersInfo.clear()
@@ -2814,7 +2963,11 @@ class MainActivity : ComponentActivity() {
         if (list.isEmpty()) {
             dayNavBar.visibility = View.GONE
             val err = TextView(this).apply {
-                text = "No se pudieron cargar los datos. Comprueba tu conexión."
+                text = AppLang.tr(
+                    this@MainActivity,
+                    "No se pudieron cargar los datos. Comprueba tu conexión.",
+                    "Could not load forecast data. Please check your connection."
+                )
                 textSize = 16f
                 setTextColor(appPalette.textSecondary)
             }
@@ -2828,13 +2981,17 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(4), dp(10), dp(4), dp(2))
         }
         hourlyTitleBox.addView(TextView(this).apply {
-            text = "⏱️ Previsión por Horas"
+            text = AppLang.tr(this@MainActivity, "⏱️ Previsión por Horas", "⏱️ Hourly Forecast")
             textSize = 15f
             setTextColor(appPalette.accentBlue)
             typeface = Typeface.DEFAULT_BOLD
         })
         hourlyTitleBox.addView(TextView(this).apply {
-            text = "(toca una hora para ver detalle)"
+            text = AppLang.tr(
+                this@MainActivity,
+                "(toca una hora para ver detalle)",
+                "(tap an hour for details)"
+            )
             textSize = 12f
             setTextColor(appPalette.textMuted)
             setPadding(0, dp(1), 0, 0)
@@ -3217,8 +3374,9 @@ class MainActivity : ComponentActivity() {
             isFocusable = true
         }
 
+        val quakeLabel = AppLang.tr(this@MainActivity, "🌋 Terremotos", "🌋 Earthquakes")
         val tvTitle = TextView(this).apply {
-            text = "🌋 Terremotos"
+            text = quakeLabel
             textSize = 15.5f
             setTextColor(appPalette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
@@ -3326,10 +3484,13 @@ class MainActivity : ComponentActivity() {
                             .filter { it.magnitude >= minMag && it.distanceKm <= radiusKm && (nowMs - it.timeMillis) <= 24L * 3600L * 1000L }
                             .maxByOrNull { it.magnitude }
                         if (topRecent != null) {
+                            val atWord = AppLang.tr(this@MainActivity, "a", "at")
                             tvTitle.text = String.format(
                                 Locale.US,
-                                "🌋 Terremotos (M%.1f a %d km)",
+                                "%s (M%.1f %s %d km)",
+                                quakeLabel,
                                 topRecent.magnitude,
+                                atWord,
                                 topRecent.distanceKm.roundToInt()
                             )
                             val isStrong = topRecent.magnitude >= 4.5
@@ -3337,19 +3498,19 @@ class MainActivity : ComponentActivity() {
                             cardBg.setStroke(dp(1), if (isStrong) appPalette.redBorder else appPalette.amberBorder)
                             onSeverityChanged?.invoke(if (isStrong) 2 else 1)
                         } else {
-                            tvTitle.text = "🌋 Terremotos"
+                            tvTitle.text = quakeLabel
                             cardBg.setColor(appPalette.greenBg)
                             cardBg.setStroke(dp(1), appPalette.greenBorder)
                             onSeverityChanged?.invoke(0)
                         }
                     } else if (activeBadge != null) {
-                        tvTitle.text = "🌋 Terremotos (${activeBadge.first})"
+                        tvTitle.text = "$quakeLabel (${activeBadge.first})"
                         val isStrong = activeBadge.second >= 4.5
                         cardBg.setColor(if (isStrong) appPalette.redBg else appPalette.amberBg)
                         cardBg.setStroke(dp(1), if (isStrong) appPalette.redBorder else appPalette.amberBorder)
                         onSeverityChanged?.invoke(if (isStrong) 2 else 1)
                     } else {
-                        tvTitle.text = "🌋 Terremotos"
+                        tvTitle.text = quakeLabel
                         cardBg.setColor(appPalette.greenBg)
                         cardBg.setStroke(dp(1), appPalette.greenBorder)
                         onSeverityChanged?.invoke(0)
@@ -4220,7 +4381,7 @@ object MainActivityHelper {
     const val PREF_LUNAR_SUNRISE_AFTER_H = "lunar_sunrise_after_hours"
     const val PREF_LUNAR_SUNSET_BEFORE_H = "lunar_sunset_before_hours"
     const val PREF_LUNAR_SUNSET_AFTER_H = "lunar_sunset_after_hours"
-    const val DEFAULT_LUNAR_WINDOW_HOURS = 1.5f
+    const val DEFAULT_LUNAR_WINDOW_HOURS = 2.5f
 
     data class LunarPhotoWindow(
         val sunriseBeforeMins: Int,
@@ -4353,15 +4514,16 @@ object MainActivityHelper {
 
         val midDay = startOfDay.plusHours(12)
         val (illum, phaseAngle) = getMoonIlluminationAndPhase(midDay)
+        val en = AppLang.isEnglish()
         val (name, emoji) = when {
-            illum < 3 -> Pair("Nueva", "🌑")
-            phaseAngle < 180.0 && illum < 45 -> Pair("Creciente", "🌒")
-            phaseAngle < 180.0 && illum in 45..55 -> Pair("Cuarto Creciente", "🌓")
-            phaseAngle < 180.0 -> Pair("Gibosa Creciente", "🌔")
-            illum > 97 -> Pair("Llena", "🌕")
-            phaseAngle >= 180.0 && illum > 55 -> Pair("Gibosa Menguante", "🌖")
-            phaseAngle >= 180.0 && illum in 45..55 -> Pair("Cuarto Menguante", "🌗")
-            else -> Pair("Menguante", "🌘")
+            illum < 3 -> Pair(if (en) "New Moon" else "Nueva", "🌑")
+            phaseAngle < 180.0 && illum < 45 -> Pair(if (en) "Waxing Crescent" else "Creciente", "🌒")
+            phaseAngle < 180.0 && illum in 45..55 -> Pair(if (en) "First Quarter" else "Cuarto Creciente", "🌓")
+            phaseAngle < 180.0 -> Pair(if (en) "Waxing Gibbous" else "Gibosa Creciente", "🌔")
+            illum > 97 -> Pair(if (en) "Full Moon" else "Llena", "🌕")
+            phaseAngle >= 180.0 && illum > 55 -> Pair(if (en) "Waning Gibbous" else "Gibosa Menguante", "🌖")
+            phaseAngle >= 180.0 && illum in 45..55 -> Pair(if (en) "Last Quarter" else "Cuarto Menguante", "🌗")
+            else -> Pair(if (en) "Waning Crescent" else "Menguante", "🌘")
         }
 
         val rH = if (riseMins >= 0) (riseMins / 60).coerceIn(0, 23) else 0
@@ -4388,6 +4550,56 @@ object MainActivityHelper {
     private fun toDaysJ2000(zdt: ZonedDateTime): Double {
         val epochSec = zdt.toEpochSecond()
         return (epochSec - 946728000.0) / 86400.0
+    }
+
+    /**
+     * Calcula la altura (°) y acimut (° desde Norte en sentido horario) del Sol.
+     */
+    fun getSunAltAz(zdt: ZonedDateTime, lat: Double, lon: Double): Pair<Double, Double> {
+        val d = toDaysJ2000(zdt)
+        val g = Math.toRadians((357.529 + 0.98560028 * d) % 360.0)
+        val q = (280.459 + 0.98564736 * d) % 360.0
+        val L = Math.toRadians((q + 1.915 * sin(g) + 0.020 * sin(2.0 * g)) % 360.0)
+        val e = Math.toRadians(23.439 - 0.00000036 * d)
+
+        val ra = atan2(cos(e) * sin(L), cos(L))
+        val dec = asin((sin(e) * sin(L)).coerceIn(-1.0, 1.0))
+
+        val gmst = (280.46061837 + 360.98564736629 * d) % 360.0
+        val lst = Math.toRadians((gmst + lon + 360.0) % 360.0)
+        val ha = lst - ra
+
+        val latRad = Math.toRadians(lat)
+        val sinAlt = sin(latRad) * sin(dec) + cos(latRad) * cos(dec) * cos(ha)
+        val alt = Math.toDegrees(asin(sinAlt.coerceIn(-1.0, 1.0)))
+
+        val y = sin(ha)
+        val x = cos(ha) * sin(latRad) - tan(dec) * cos(latRad)
+        val az = (Math.toDegrees(atan2(y, x)) + 180.0 + 360.0) % 360.0
+
+        return Pair(alt, az)
+    }
+
+    data class SunAzimuthInfo(
+        val sunriseAzDeg: Double,
+        val sunsetAzDeg: Double,
+        val sunriseTimeStr: String,
+        val sunsetTimeStr: String
+    )
+
+    fun calculateSunAzimuths(date: LocalDate, lat: Double, lon: Double): SunAzimuthInfo {
+        val sun = calculateSunTimesStatic(date, lat, lon)
+        val zone = ZoneId.of("Europe/Madrid")
+        val srZdt = date.atStartOfDay(zone).plusMinutes(sun.sunriseTotalMins.toLong())
+        val ssZdt = date.atStartOfDay(zone).plusMinutes(sun.sunsetTotalMins.toLong())
+        val srAz = getSunAltAz(srZdt, lat, lon).second
+        val ssAz = getSunAltAz(ssZdt, lat, lon).second
+        return SunAzimuthInfo(
+            sunriseAzDeg = srAz,
+            sunsetAzDeg = ssAz,
+            sunriseTimeStr = String.format("%02d:%02d", sun.sunriseHour, sun.sunriseMin),
+            sunsetTimeStr = String.format("%02d:%02d", sun.sunsetHour, sun.sunsetMin)
+        )
     }
 
     fun getMoonAltAz(zdt: ZonedDateTime, lat: Double, lon: Double): Pair<Double, Double> {
@@ -4436,7 +4648,11 @@ object MainActivityHelper {
     }
 
     fun azimuthToCardinal(az: Int): String {
-        val dirs = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")
+        val dirs = if (AppLang.isEnglish()) {
+            arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
+        } else {
+            arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")
+        }
         val idx = (((az % 360) + 360) % 360 / 22.5).roundToInt() % 16
         return "${((az % 360) + 360) % 360}° ${dirs[idx]}"
     }

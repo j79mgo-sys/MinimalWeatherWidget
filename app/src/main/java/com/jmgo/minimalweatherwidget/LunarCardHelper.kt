@@ -1,5 +1,6 @@
 package com.jmgo.minimalweatherwidget
 
+import android.app.DatePickerDialog
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
@@ -77,7 +78,22 @@ object LunarCardHelper {
         val nowAzDeg: Double,
         val riseEvent: ArcEvent?,
         val setEvent: ArcEvent?,
-        val peakEvent: ArcEvent?
+        val peakEvent: ArcEvent?,
+        val isLiveToday: Boolean = true,
+        val referenceLabel: String = "Ahora"
+    )
+
+    data class NightSkyEval(
+        val score: Int,
+        val level: Int, // 0=Excelente, 1=Bueno, 2=Regular, 3=Desfavorable
+        val badgeText: String,
+        val headlineText: String,
+        val avgCloudPct: Int?, // null if >7d outside forecast
+        val highCloudPct: Int?,
+        val moonIllumPct: Int,
+        val moonAboveAtNight: Boolean,
+        val darkWindowText: String,
+        val adviceText: String
     )
 
     data class WindowEventEval(
@@ -125,20 +141,17 @@ object LunarCardHelper {
         val nowZdt = ZonedDateTime.now(MADRID_ZONE)
         val today = nowZdt.toLocalDate()
         val (_, nowAz) = MainActivityHelper.getMoonAltAz(nowZdt, lat, lon)
-        val (illumNow, phaseAngleNow) = MainActivityHelper.getMoonIlluminationAndPhase(nowZdt)
+        val (illumNow, _) = MainActivityHelper.getMoonIlluminationAndPhase(nowZdt)
         val todayMoon = MainActivityHelper.calculateAccurateMoonData(today, lat, lon)
         val todaySun = MainActivityHelper.calculateSunTimesStatic(today, lat, lon)
         val window = MainActivityHelper.getLunarPhotoWindow(context)
-        val arcData = computeMoonArc(nowZdt, lat, lon)
 
         val nowAzInt = ((nowAz.roundToInt() % 360) + 360) % 360
-        val nowAzLabel = MainActivityHelper.azimuthToCardinal(nowAzInt)
+        val nowAzLabel = AppLang.azimuthToCardinal(nowAzInt, context)
 
-        // Evaluar los 2 eventos de hoy (Salida lunar vs Atardecer y Puesta lunar vs Amanecer)
         val todayIso = today.toString()
         val riseCloud = if (todayMoon.riseTotalMins >= 0) findCloudCover(hourlyItems, todayIso, todayMoon.riseHour) else -1
         val setCloud = if (todayMoon.setTotalMins >= 0) findCloudCover(hourlyItems, todayIso, todayMoon.setHour) else -1
-
         val riseAz = if (todayMoon.riseTotalMins >= 0) {
             val z = today.atStartOfDay(MADRID_ZONE).plusMinutes(todayMoon.riseTotalMins.toLong())
             ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
@@ -148,7 +161,7 @@ object LunarCardHelper {
             ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
         } else 270
 
-        val riseEval = evaluateWindowEvent(
+        val riseEvalToday = evaluateWindowEvent(
             isRise = true,
             moonMins = todayMoon.riseTotalMins,
             moonTimeStr = todayMoon.riseTimeStr,
@@ -159,7 +172,7 @@ object LunarCardHelper {
             cloudCover = riseCloud,
             moonAzDeg = riseAz
         )
-        val setEval = evaluateWindowEvent(
+        val setEvalToday = evaluateWindowEvent(
             isRise = false,
             moonMins = todayMoon.setTotalMins,
             moonTimeStr = todayMoon.setTimeStr,
@@ -173,7 +186,6 @@ object LunarCardHelper {
 
         val nextOptimal = findNextOptimalWindow(today, nowZdt, lat, lon, window)
 
-        // Tarjeta Luna en blanco/neutro unificada en dimensiones y cabecera con el resto de fichas
         val cardBgColor = palette.cardBg
         val cardStrokeColor = palette.cardBorder
 
@@ -193,7 +205,6 @@ object LunarCardHelper {
             }
         }
 
-        // Cabecera plegable con altura y alineación idéntica al resto de fichas
         val headerLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -202,14 +213,15 @@ object LunarCardHelper {
             isFocusable = true
         }
 
+        val isInWindowToday = riseEvalToday.isInside || setEvalToday.isInside
         val headerBadge = when {
-            riseEval.isInside || setEval.isInside -> "📷 En ventana"
-            nextOptimal != null && nextOptimal.daysAhead == 1 -> "📷 Mañana"
+            isInWindowToday -> AppLang.tr(context, "📷 En ventana", "📷 In window")
+            nextOptimal != null && nextOptimal.daysAhead == 1 -> AppLang.tr(context, "📷 Mañana", "📷 Tomorrow")
             else -> "$illumNow% · $nowAzLabel"
         }
 
         val tvTitle = TextView(context).apply {
-            text = "🌙 Luna"
+            text = AppLang.tr(context, "🌙 Luna", "🌙 Moon")
             textSize = 15.5f
             setTextColor(palette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
@@ -221,7 +233,7 @@ object LunarCardHelper {
 
         val btnFullscreen = TextView(context).apply {
             text = "⛶"
-            contentDescription = "Pantalla completa"
+            contentDescription = AppLang.tr(context, "Pantalla completa", "Full screen")
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.accentBlue)
@@ -247,11 +259,11 @@ object LunarCardHelper {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(
-                if (riseEval.isInside || setEval.isInside) palette.greenText
+                if (isInWindowToday) palette.greenText
                 else palette.textMuted
             )
             setPadding(dp(6), dp(1), dp(6), dp(1))
-            if (riseEval.isInside || setEval.isInside) {
+            if (isInWindowToday) {
                 background = GradientDrawable().apply {
                     setColor(palette.greenBg)
                     cornerRadius = dp(8).toFloat()
@@ -278,20 +290,18 @@ object LunarCardHelper {
         headerLayout.addView(tvArrow)
         cardContainer.addView(headerLayout)
 
-        // Cuerpo desplegable compacto
+        var currentSelectedDate = today
+
         val body = buildMoonBodyContent(
             context = context,
             palette = palette,
             lat = lat,
             lon = lon,
-            arcData = arcData,
-            illumNow = illumNow,
-            phaseAngleNow = phaseAngleNow,
-            nowAzLabel = nowAzLabel,
+            hourlyItems = hourlyItems,
             window = window,
-            riseEval = riseEval,
-            setEval = setEval,
             nextOptimal = nextOptimal,
+            initialDate = currentSelectedDate,
+            onDateSelected = { currentSelectedDate = it },
             isFullscreen = false
         ).apply {
             visibility = if (isOpen) View.VISIBLE else View.GONE
@@ -305,17 +315,13 @@ object LunarCardHelper {
                 context = context,
                 palette = palette,
                 headerBadge = headerBadge,
-                isInWindow = riseEval.isInside || setEval.isInside,
+                isInWindow = isInWindowToday,
                 lat = lat,
                 lon = lon,
-                arcData = arcData,
-                illumNow = illumNow,
-                phaseAngleNow = phaseAngleNow,
-                nowAzLabel = nowAzLabel,
+                hourlyItems = hourlyItems,
                 window = window,
-                riseEval = riseEval,
-                setEval = setEval,
-                nextOptimal = nextOptimal
+                nextOptimal = nextOptimal,
+                initialDate = currentSelectedDate
             )
         }
 
@@ -334,260 +340,520 @@ object LunarCardHelper {
         palette: AppThemeHelper.AppPalette,
         lat: Double,
         lon: Double,
-        arcData: MoonArcData,
-        illumNow: Int,
-        phaseAngleNow: Double,
-        nowAzLabel: String,
+        hourlyItems: List<MainActivity.TimelineItem>,
         window: MainActivityHelper.LunarPhotoWindow,
-        riseEval: WindowEventEval,
-        setEval: WindowEventEval,
         nextOptimal: NextOptimalWindow?,
+        initialDate: LocalDate,
+        onDateSelected: ((LocalDate) -> Unit)? = null,
         isFullscreen: Boolean
     ): LinearLayout {
         val density = context.resources.displayMetrics.density
         fun dp(v: Int): Int = (v * density).roundToInt()
 
+        val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val innerBoxBg = palette.surfaceMuted
         val innerBoxBorder = palette.cardBorder
+        val today = ZonedDateTime.now(MADRID_ZONE).toLocalDate()
+
+        var selectedDate = initialDate
+        var showSun = prefs.getBoolean("moon_compass_show_sun", true)
 
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
         }
 
-        // ============================================================
-        // BLOQUE 1: Elevación + Brújula en vivo (compacto)
-        // ============================================================
-        val arcContainer = LinearLayout(context).apply {
+        // Contenedores dinámicos para re-renderizar limpiamente al cambiar de fecha
+        val block1Slot = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(innerBoxBg)
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), innerBoxBorder)
-            }
-            setPadding(dp(8), dp(8), dp(8), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(8) }
         }
-
-        val arcHeaderRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), 0, dp(2), 0)
+        val block2Slot = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
         }
-        arcHeaderRow.addView(TextView(context).apply {
-            text = "📈 Elevación"
-            textSize = 18.5f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(palette.textPrimary)
-            includeFontPadding = false
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f).apply {
-                marginEnd = dp(8)
+        val block3Slot = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        body.addView(block1Slot)
+        body.addView(block2Slot)
+        body.addView(block3Slot)
+
+        fun formatSelectorDateLabel(date: LocalDate): String {
+            val loc = AppLang.locale(context)
+            val fmt = DateTimeFormatter.ofPattern("EEE d MMM", loc)
+            val formatted = date.format(fmt).replaceFirstChar { it.uppercase() }
+            return when (date) {
+                today -> "${AppLang.tr(context, "Hoy", "Today")} · $formatted"
+                today.plusDays(1) -> "${AppLang.tr(context, "Mañana", "Tomorrow")} · $formatted"
+                today.minusDays(1) -> "${AppLang.tr(context, "Ayer", "Yesterday")} · $formatted"
+                else -> formatted
             }
-        })
-        arcHeaderRow.addView(
-            MoonPhaseDiscView(
+        }
+
+        fun renderForDate(date: LocalDate) {
+            selectedDate = date
+            onDateSelected?.invoke(date)
+
+            val nowZdt = ZonedDateTime.now(MADRID_ZONE)
+            val isToday = date == today
+            val selArc = computeMoonArc(context, nowZdt, date, lat, lon)
+            val refZdt = Instant.ofEpochSecond(selArc.nowSec).atZone(MADRID_ZONE)
+            val (selIllum, selPhaseAngle) = MainActivityHelper.getMoonIlluminationAndPhase(refZdt)
+            val selAzInt = ((selArc.nowAzDeg.roundToInt() % 360) + 360) % 360
+            val selAzLabel = AppLang.azimuthToCardinal(selAzInt, context)
+            val sunAz = MainActivityHelper.calculateSunAzimuths(date, lat, lon)
+
+            val selMoon = MainActivityHelper.calculateAccurateMoonData(date, lat, lon)
+            val selSun = MainActivityHelper.calculateSunTimesStatic(date, lat, lon)
+            val selIso = date.toString()
+            val riseCloud = if (selMoon.riseTotalMins >= 0) findCloudCover(hourlyItems, selIso, selMoon.riseHour) else -1
+            val setCloud = if (selMoon.setTotalMins >= 0) findCloudCover(hourlyItems, selIso, selMoon.setHour) else -1
+            val riseAz = if (selMoon.riseTotalMins >= 0) {
+                val z = date.atStartOfDay(MADRID_ZONE).plusMinutes(selMoon.riseTotalMins.toLong())
+                ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
+            } else 90
+            val setAz = if (selMoon.setTotalMins >= 0) {
+                val z = date.atStartOfDay(MADRID_ZONE).plusMinutes(selMoon.setTotalMins.toLong())
+                ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
+            } else 270
+
+            val riseEval = evaluateWindowEvent(
+                isRise = true,
+                moonMins = selMoon.riseTotalMins,
+                moonTimeStr = selMoon.riseTimeStr,
+                sunMins = selSun.sunsetTotalMins,
+                sunTimeStr = formatMins(selSun.sunsetTotalMins),
+                beforeMins = window.sunsetBeforeMins,
+                afterMins = window.sunsetAfterMins,
+                cloudCover = riseCloud,
+                moonAzDeg = riseAz
+            )
+            val setEval = evaluateWindowEvent(
+                isRise = false,
+                moonMins = selMoon.setTotalMins,
+                moonTimeStr = selMoon.setTimeStr,
+                sunMins = selSun.sunriseTotalMins,
+                sunTimeStr = formatMins(selSun.sunriseTotalMins),
+                beforeMins = window.sunriseBeforeMins,
+                afterMins = window.sunriseAfterMins,
+                cloudCover = setCloud,
+                moonAzDeg = setAz
+            )
+
+            // ============================================================
+            // BLOQUE 1: Selector de fecha + Elevación + Brújula en vivo
+            // ============================================================
+            block1Slot.removeAllViews()
+            val arcContainer = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(innerBoxBg)
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), innerBoxBorder)
+                }
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }
+
+            // Selector de fecha compacto: ◀  [📅 fecha]  ▶  [Hoy]
+            val dateBar = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(6) }
+            }
+
+            fun makeNavBtn(label: String, onClick: () -> Unit): TextView = TextView(context).apply {
+                text = label
+                textSize = 13.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.accentBlue)
+                gravity = Gravity.CENTER
+                setPadding(dp(11), dp(5), dp(11), dp(5))
+                background = GradientDrawable().apply {
+                    setColor(palette.cardBg)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), palette.cardBorder)
+                }
+                setOnClickListener { onClick() }
+            }
+
+            val btnPrevDay = makeNavBtn("◀") { renderForDate(date.minusDays(1)) }
+            val btnNextDay = makeNavBtn("▶") { renderForDate(date.plusDays(1)) }
+
+            val btnPickDate = TextView(context).apply {
+                text = "📅 ${formatSelectorDateLabel(date)}"
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(if (isToday) palette.textPrimary else palette.accentBlue)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+                background = GradientDrawable().apply {
+                    setColor(if (isToday) palette.cardBg else palette.accentBlueBg)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), if (isToday) palette.cardBorder else palette.accentBlueBorder)
+                }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f).apply {
+                    marginStart = dp(6)
+                    marginEnd = dp(6)
+                }
+                setOnClickListener {
+                    DatePickerDialog(
+                        context,
+                        { _, year, month, dayOfMonth ->
+                            renderForDate(LocalDate.of(year, month + 1, dayOfMonth))
+                        },
+                        date.year,
+                        date.monthValue - 1,
+                        date.dayOfMonth
+                    ).show()
+                }
+            }
+
+            dateBar.addView(btnPrevDay)
+            dateBar.addView(btnPickDate)
+            dateBar.addView(btnNextDay)
+
+            if (!isToday) {
+                dateBar.addView(TextView(context).apply {
+                    text = AppLang.tr(context, "Hoy", "Today")
+                    textSize = 12f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(palette.greenText)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(9), dp(5), dp(9), dp(5))
+                    background = GradientDrawable().apply {
+                        setColor(palette.greenBg)
+                        cornerRadius = dp(8).toFloat()
+                        setStroke(dp(1), palette.greenBorder)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = dp(6) }
+                    setOnClickListener { renderForDate(today) }
+                })
+            }
+            arcContainer.addView(dateBar)
+
+            val arcHeaderRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(2), 0, dp(2), 0)
+            }
+            val titleCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f).apply {
+                    marginEnd = dp(8)
+                }
+            }
+            titleCol.addView(TextView(context).apply {
+                text = AppLang.tr(context, "📈 Elevación", "📈 Elevation")
+                textSize = 18.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.textPrimary)
+                includeFontPadding = false
+            })
+            val (phaseNameSel, phaseEmojiSel) = classifyMoonPhase(context, selIllum, selPhaseAngle)
+            titleCol.addView(TextView(context).apply {
+                text = "$phaseEmojiSel $phaseNameSel · $selIllum%"
+                textSize = 11.5f
+                setTextColor(palette.textMuted)
+            })
+            arcHeaderRow.addView(titleCol)
+            arcHeaderRow.addView(
+                MoonPhaseDiscView(
+                    context = context,
+                    illuminationPct = selIllum,
+                    phaseAngleDeg = selPhaseAngle,
+                    isSouthernHemisphere = lat < 0.0,
+                    isDark = palette.isDark
+                ).apply {
+                    val discSize = if (isFullscreen) dp(44) else dp(38)
+                    layoutParams = LinearLayout.LayoutParams(discSize, discSize)
+                }
+            )
+            arcContainer.addView(arcHeaderRow)
+
+            val arcView = MoonElevationArcView(
                 context = context,
-                illuminationPct = illumNow,
-                phaseAngleDeg = phaseAngleNow,
+                arcData = selArc,
+                phaseAngleDeg = selPhaseAngle,
                 isSouthernHemisphere = lat < 0.0,
-                isDark = palette.isDark
+                palette = palette
             ).apply {
-                val discSize = if (isFullscreen) dp(44) else dp(38)
-                layoutParams = LinearLayout.LayoutParams(discSize, discSize)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    if (isFullscreen) dp(216) else dp(188)
+                )
             }
-        )
-        arcContainer.addView(arcHeaderRow)
+            arcContainer.addView(arcView)
 
-        val arcView = MoonElevationArcView(
-            context = context,
-            arcData = arcData,
-            phaseAngleDeg = phaseAngleNow,
-            isSouthernHemisphere = lat < 0.0,
-            palette = palette
-        ).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                if (isFullscreen) dp(216) else dp(188)
-            )
-        }
-        arcContainer.addView(arcView)
-
-        // Separador sutil entre elevación y brújula lunar
-        arcContainer.addView(View(context).apply {
-            setBackgroundColor(innerBoxBorder)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(1)
-            ).apply {
-                topMargin = dp(4)
-                bottomMargin = dp(6)
-            }
-        })
-
-        // Pill de puntería en vivo (brújula siempre activa)
-        val tvAimStatus = TextView(context).apply {
-            text = "🧭 Activando brújula en vivo..."
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(palette.accentBlue)
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            background = GradientDrawable().apply {
-                setColor(palette.accentBlueBg)
-                cornerRadius = dp(8).toFloat()
-                setStroke(dp(1), palette.accentBlueBorder)
-            }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = dp(2)
-            }
-        }
-        arcContainer.addView(tvAimStatus)
-
-        fun updateAimPill(headingDeg: Float?, sensorAvailable: Boolean) {
-            val bg = tvAimStatus.background as? GradientDrawable
-            if (!sensorAvailable) {
-                tvAimStatus.text = "🧭 Sin sensor magnético en este dispositivo (Norte arriba)"
-                tvAimStatus.setTextColor(palette.textMuted)
-                bg?.setColor(palette.surfaceMuted)
-                bg?.setStroke(dp(1), palette.cardBorder)
-                return
-            }
-            if (headingDeg == null) {
-                tvAimStatus.text = "🧭 Calibrando brújula... mueve suavemente el móvil"
-                tvAimStatus.setTextColor(palette.accentBlue)
-                bg?.setColor(palette.accentBlueBg)
-                bg?.setStroke(dp(1), palette.accentBlueBorder)
-                return
-            }
-
-            val hInt = ((headingDeg.roundToInt() % 360) + 360) % 360
-            val hLabel = MainActivityHelper.azimuthToCardinal(hInt)
-            val riseEv = arcData.riseEvent
-            val riseDelta = riseEv?.let { angularDistanceDeg(headingDeg.toDouble(), it.azDeg) }
-            val moonDelta = angularDistanceDeg(headingDeg.toDouble(), arcData.nowAzDeg)
-
-            when {
-                riseEv != null && riseDelta != null && riseDelta <= 8.0 -> {
-                    val rAzInt = ((riseEv.azDeg.roundToInt() % 360) + 360) % 360
-                    tvAimStatus.text = "🎯 ¡Apuntas a la salida lunar! (${MainActivityHelper.azimuthToCardinal(rAzInt)} · ${riseEv.timeLabel})"
-                    tvAimStatus.setTextColor(palette.greenText)
-                    bg?.setColor(palette.greenBg)
-                    bg?.setStroke(dp(1), palette.greenBorder)
+            // Separador sutil entre elevación y brújula lunar
+            arcContainer.addView(View(context).apply {
+                setBackgroundColor(innerBoxBorder)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(1)
+                ).apply {
+                    topMargin = dp(4)
+                    bottomMargin = dp(6)
                 }
-                arcData.nowAltDeg >= 0.0 && moonDelta <= 8.0 -> {
-                    tvAimStatus.text = "🎯 ¡Apuntas a la Luna! ($nowAzLabel)"
-                    tvAimStatus.setTextColor(palette.amberText)
-                    bg?.setColor(palette.amberBg)
-                    bg?.setStroke(dp(1), palette.amberBorder)
+            })
+
+            val tvAimStatus = TextView(context).apply {
+                text = AppLang.tr(context, "🧭 Activando brújula en vivo...", "🧭 Activating live compass...")
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.accentBlue)
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                background = GradientDrawable().apply {
+                    setColor(palette.accentBlueBg)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), palette.accentBlueBorder)
                 }
-                riseEv != null -> {
-                    tvAimStatus.text = "📱 Apuntas: $hLabel · Gira hacia ↗ Salida (${riseEv.timeLabel})"
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(2)
+                }
+            }
+            arcContainer.addView(tvAimStatus)
+
+            fun updateAimPill(headingDeg: Float?, sensorAvailable: Boolean) {
+                val bg = tvAimStatus.background as? GradientDrawable
+                if (!sensorAvailable) {
+                    tvAimStatus.text = AppLang.tr(
+                        context,
+                        "🧭 Sin sensor magnético en este dispositivo (Norte arriba)",
+                        "🧭 No magnetic sensor on this device (North up)"
+                    )
+                    tvAimStatus.setTextColor(palette.textMuted)
+                    bg?.setColor(palette.surfaceMuted)
+                    bg?.setStroke(dp(1), palette.cardBorder)
+                    return
+                }
+                if (headingDeg == null) {
+                    tvAimStatus.text = AppLang.tr(
+                        context,
+                        "🧭 Calibrando brújula... mueve suavemente el móvil",
+                        "🧭 Calibrating compass... move phone gently"
+                    )
                     tvAimStatus.setTextColor(palette.accentBlue)
                     bg?.setColor(palette.accentBlueBg)
                     bg?.setStroke(dp(1), palette.accentBlueBorder)
+                    return
                 }
-                else -> {
-                    tvAimStatus.text = "📱 Apuntas: $hLabel"
-                    tvAimStatus.setTextColor(palette.accentBlue)
-                    bg?.setColor(palette.accentBlueBg)
-                    bg?.setStroke(dp(1), palette.accentBlueBorder)
+
+                val hInt = ((headingDeg.roundToInt() % 360) + 360) % 360
+                val hLabel = AppLang.azimuthToCardinal(hInt, context)
+                val riseEv = selArc.riseEvent
+                val riseDelta = riseEv?.let { angularDistanceDeg(headingDeg.toDouble(), it.azDeg) }
+                val moonDelta = angularDistanceDeg(headingDeg.toDouble(), selArc.nowAzDeg)
+
+                when {
+                    riseEv != null && riseDelta != null && riseDelta <= 8.0 -> {
+                        val rAzInt = ((riseEv.azDeg.roundToInt() % 360) + 360) % 360
+                        val rDir = AppLang.azimuthToCardinal(rAzInt, context)
+                        tvAimStatus.text = AppLang.tr(
+                            context,
+                            "🎯 ¡Apuntas a la salida lunar! ($rDir · ${riseEv.timeLabel})",
+                            "🎯 Aiming at moonrise! ($rDir · ${riseEv.timeLabel})"
+                        )
+                        tvAimStatus.setTextColor(palette.greenText)
+                        bg?.setColor(palette.greenBg)
+                        bg?.setStroke(dp(1), palette.greenBorder)
+                    }
+                    selArc.nowAltDeg >= 0.0 && moonDelta <= 8.0 -> {
+                        tvAimStatus.text = AppLang.tr(
+                            context,
+                            "🎯 ¡Apuntas a la Luna! ($selAzLabel)",
+                            "🎯 Aiming at the Moon! ($selAzLabel)"
+                        )
+                        tvAimStatus.setTextColor(palette.amberText)
+                        bg?.setColor(palette.amberBg)
+                        bg?.setStroke(dp(1), palette.amberBorder)
+                    }
+                    riseEv != null -> {
+                        tvAimStatus.text = AppLang.tr(
+                            context,
+                            "📱 Apuntas: $hLabel · Gira hacia ↗ Salida (${riseEv.timeLabel})",
+                            "📱 Aiming: $hLabel · Turn to ↗ Rise (${riseEv.timeLabel})"
+                        )
+                        tvAimStatus.setTextColor(palette.accentBlue)
+                        bg?.setColor(palette.accentBlueBg)
+                        bg?.setStroke(dp(1), palette.accentBlueBorder)
+                    }
+                    else -> {
+                        tvAimStatus.text = AppLang.tr(context, "📱 Apuntas: $hLabel", "📱 Aiming: $hLabel")
+                        tvAimStatus.setTextColor(palette.accentBlue)
+                        bg?.setColor(palette.accentBlueBg)
+                        bg?.setStroke(dp(1), palette.accentBlueBorder)
+                    }
                 }
             }
-        }
 
-        // Brújula lunar siempre en vivo (sin botón de fijar y sin líneas duplicadas debajo)
-        val compassView = MoonCompassView(
-            context = context,
-            arcData = arcData,
-            lat = lat,
-            lon = lon,
-            illuminationPct = illumNow,
-            phaseAngleDeg = phaseAngleNow,
-            isSouthernHemisphere = lat < 0.0,
-            palette = palette,
-            onHeadingChanged = { hDeg, available ->
-                updateAimPill(hDeg, available)
-            }
-        ).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                if (isFullscreen) dp(276) else dp(218)
-            )
-        }
-        arcContainer.addView(compassView)
-        if (!compassView.hasCompassSensor) {
-            updateAimPill(null, sensorAvailable = false)
-        }
-
-        // Botón compacto para ver la guía de calibración de la brújula
-        val btnCalibrate = TextView(context).apply {
-            text = "♾️ Calibrar brújula"
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(palette.accentBlue)
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            background = GradientDrawable().apply {
-                setColor(palette.cardBg)
-                cornerRadius = dp(10).toFloat()
-                setStroke(dp(1), palette.cardBorder)
-            }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+            val compassView = MoonCompassView(
+                context = context,
+                arcData = selArc,
+                sunAzimuths = sunAz,
+                initialShowSun = showSun,
+                lat = lat,
+                lon = lon,
+                illuminationPct = selIllum,
+                phaseAngleDeg = selPhaseAngle,
+                isSouthernHemisphere = lat < 0.0,
+                palette = palette,
+                onHeadingChanged = { hDeg, available ->
+                    updateAimPill(hDeg, available)
+                }
             ).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(2)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    if (isFullscreen) dp(276) else dp(218)
+                )
             }
-            setOnClickListener {
-                showCompassCalibrationDialog(context, palette)
+            arcContainer.addView(compassView)
+            if (!compassView.hasCompassSensor) {
+                updateAimPill(null, sensorAvailable = false)
             }
-        }
-        arcContainer.addView(btnCalibrate)
 
-        body.addView(arcContainer)
-
-        // ============================================================
-        // BLOQUE 2: Ventana Foto Luna (compacta)
-        // ============================================================
-        val photoBox = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(innerBoxBg)
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), innerBoxBorder)
+            // Fila inferior de controles de la brújula: [☀️ Sol]  [♾️ Calibrar brújula]
+            val compassActionsRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(2) }
             }
-            setPadding(dp(10), dp(8), dp(10), dp(10))
+
+            val btnToggleSun = TextView(context).apply {
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(dp(11), dp(5), dp(11), dp(5))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(8) }
+            }
+
+            fun styleSunButton() {
+                btnToggleSun.text = if (showSun) {
+                    AppLang.tr(context, "☀️ Sol: Sí", "☀️ Sun: On")
+                } else {
+                    AppLang.tr(context, "☀️ Sol: No", "☀️ Sun: Off")
+                }
+                btnToggleSun.setTextColor(if (showSun) palette.amberText else palette.textMuted)
+                btnToggleSun.background = GradientDrawable().apply {
+                    setColor(if (showSun) palette.amberBg else palette.cardBg)
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), if (showSun) palette.amberBorder else palette.cardBorder)
+                }
+            }
+            styleSunButton()
+            btnToggleSun.setOnClickListener {
+                showSun = !showSun
+                prefs.edit().putBoolean("moon_compass_show_sun", showSun).apply()
+                styleSunButton()
+                compassView.setShowSun(showSun)
+            }
+
+            val btnCalibrate = TextView(context).apply {
+                text = AppLang.tr(context, "♾️ Calibrar brújula", "♾️ Calibrate compass")
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.accentBlue)
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(5), dp(12), dp(5))
+                background = GradientDrawable().apply {
+                    setColor(palette.cardBg)
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), palette.cardBorder)
+                }
+                setOnClickListener {
+                    showCompassCalibrationDialog(context, palette)
+                }
+            }
+
+            compassActionsRow.addView(btnToggleSun)
+            compassActionsRow.addView(btnCalibrate)
+            arcContainer.addView(compassActionsRow)
+            block1Slot.addView(arcContainer)
+
+            // ============================================================
+            // BLOQUE 2: Ventana Foto Luna (con salto 1-toque a próxima ventana óptima)
+            // ============================================================
+            block2Slot.removeAllViews()
+            val photoBox = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(innerBoxBg)
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), innerBoxBorder)
+                }
+                setPadding(dp(10), dp(8), dp(10), dp(10))
+            }
+
+            val photoHeaderCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(6) }
+            }
+            photoHeaderCol.addView(TextView(context).apply {
+                text = AppLang.tr(context, "📷 Ventana Foto Luna", "📷 Moon Photo Window")
+                textSize = 13.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.textPrimary)
+            })
+            photoHeaderCol.addView(TextView(context).apply {
+                val marginLbl = AppLang.tr(context, "Margen", "Margin")
+                text = "$marginLbl: 🌅 -${fmtHours(window.sunriseBeforeMins)}/+${fmtHours(window.sunriseAfterMins)}  ·  🌇 -${fmtHours(window.sunsetBeforeMins)}/+${fmtHours(window.sunsetAfterMins)}"
+                textSize = 11f
+                setTextColor(palette.textMuted)
+                setPadding(0, dp(2), 0, 0)
+            })
+            photoBox.addView(photoHeaderCol)
+            photoBox.addView(
+                buildPhotoVerdictBanner(
+                    context = context,
+                    palette = palette,
+                    selectedDate = date,
+                    today = today,
+                    riseEval = riseEval,
+                    setEval = setEval,
+                    nextOptimal = nextOptimal,
+                    onJumpToOptimalDate = { targetDate -> renderForDate(targetDate) }
+                )
+            )
+            block2Slot.addView(photoBox)
+
+            // ============================================================
+            // BLOQUE 3: Cielo nocturno / Estrellas (Vía Láctea y observación)
+            // ============================================================
+            block3Slot.removeAllViews()
+            val nightEval = evaluateNightSky(context, date, lat, lon, hourlyItems)
+            block3Slot.addView(buildNightSkyBlock(context, palette, nightEval, date, today))
         }
 
-        val photoHeaderCol = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(6) }
-        }
-        photoHeaderCol.addView(TextView(context).apply {
-            text = "📷 Ventana Foto Luna"
-            textSize = 13.5f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(palette.textPrimary)
-        })
-        photoHeaderCol.addView(TextView(context).apply {
-            text = "Margen: 🌅 -${fmtHours(window.sunriseBeforeMins)}/+${fmtHours(window.sunriseAfterMins)}  ·  🌇 -${fmtHours(window.sunsetBeforeMins)}/+${fmtHours(window.sunsetAfterMins)}"
-            textSize = 11f
-            setTextColor(palette.textMuted)
-            setPadding(0, dp(2), 0, 0)
-        })
-        photoBox.addView(photoHeaderCol)
-        photoBox.addView(buildPhotoVerdictBanner(context, palette, riseEval, setEval, nextOptimal))
-
-        body.addView(photoBox)
+        renderForDate(selectedDate)
         return body
     }
 
@@ -598,14 +864,10 @@ object LunarCardHelper {
         isInWindow: Boolean,
         lat: Double,
         lon: Double,
-        arcData: MoonArcData,
-        illumNow: Int,
-        phaseAngleNow: Double,
-        nowAzLabel: String,
+        hourlyItems: List<MainActivity.TimelineItem>,
         window: MainActivityHelper.LunarPhotoWindow,
-        riseEval: WindowEventEval,
-        setEval: WindowEventEval,
-        nextOptimal: NextOptimalWindow?
+        nextOptimal: NextOptimalWindow?,
+        initialDate: LocalDate
     ) {
         val density = context.resources.displayMetrics.density
         fun dp(v: Int): Int = (v * density).roundToInt()
@@ -630,14 +892,13 @@ object LunarCardHelper {
             insets
         }
 
-        // Cabecera fija de pantalla completa
         val topBar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(2), dp(4), dp(10))
         }
         topBar.addView(TextView(context).apply {
-            text = "🌙 Luna"
+            text = AppLang.tr(context, "🌙 Luna", "🌙 Moon")
             textSize = 19f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.textPrimary)
@@ -668,7 +929,7 @@ object LunarCardHelper {
             layoutParams = LinearLayout.LayoutParams(0, dp(1), 1.0f)
         })
         topBar.addView(TextView(context).apply {
-            text = "✕ Cerrar"
+            text = AppLang.tr(context, "✕ Cerrar", "✕ Close")
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.textPrimary)
@@ -695,14 +956,10 @@ object LunarCardHelper {
             palette = palette,
             lat = lat,
             lon = lon,
-            arcData = arcData,
-            illumNow = illumNow,
-            phaseAngleNow = phaseAngleNow,
-            nowAzLabel = nowAzLabel,
+            hourlyItems = hourlyItems,
             window = window,
-            riseEval = riseEval,
-            setEval = setEval,
             nextOptimal = nextOptimal,
+            initialDate = initialDate,
             isFullscreen = true
         )
         scroll.addView(content)
@@ -737,14 +994,13 @@ object LunarCardHelper {
         }
 
         card.addView(TextView(context).apply {
-            text = "♾️ Cómo calibrar la brújula"
+            text = AppLang.tr(context, "♾️ Cómo calibrar la brújula", "♾️ How to calibrate the compass")
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(palette.textPrimary)
             setPadding(0, 0, 0, dp(8))
         })
 
-        // Ilustración del movimiento en forma de 8 (∞)
         card.addView(CompassCalibrationDiagramView(context, palette).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -753,9 +1009,24 @@ object LunarCardHelper {
         })
 
         val steps = listOf(
-            "1. Traza un ocho en el aire (∞)" to "Sujeta el móvil frente a ti y muévelo despacio dibujando un ocho tumbado (∞) unas 2 o 3 veces seguidas.",
-            "2. Gira la muñeca en los 3 ejes" to "Mientras haces el ocho, inclina el teléfono hacia delante y atrás y gíralo suavemente a ambos lados para recalibrar el magnetómetro.",
-            "3. Evita interferencias magnéticas" to "Aléjate de fundas con imán, soportes metálicos, altavoces o cables eléctricos mientras apuntas al horizonte."
+            AppLang.tr(context, "1. Traza un ocho en el aire (∞)", "1. Trace a figure-8 in the air (∞)") to
+                AppLang.tr(
+                    context,
+                    "Sujeta el móvil frente a ti y muévelo despacio dibujando un ocho tumbado (∞) unas 2 o 3 veces seguidas.",
+                    "Hold the phone in front of you and slowly draw a sideways figure-8 (∞) 2 or 3 times."
+                ),
+            AppLang.tr(context, "2. Gira la muñeca en los 3 ejes", "2. Tilt across all 3 axes") to
+                AppLang.tr(
+                    context,
+                    "Mientras haces el ocho, inclina el teléfono hacia delante y atrás y gíralo suavemente a ambos lados para recalibrar el magnetómetro.",
+                    "While tracing the figure-8, tilt the phone forward, backward, and side to side to recalibrate the magnetometer."
+                ),
+            AppLang.tr(context, "3. Evita interferencias magnéticas", "3. Avoid magnetic interference") to
+                AppLang.tr(
+                    context,
+                    "Aléjate de fundas con imán, soportes metálicos, altavoces o cables eléctricos mientras apuntas al horizonte.",
+                    "Stay away from magnetic cases, metal mounts, speakers, or power cables while aiming at the horizon."
+                )
         )
         for ((title, desc) in steps) {
             val stepBox = LinearLayout(context).apply {
@@ -787,7 +1058,7 @@ object LunarCardHelper {
         }
 
         val btnOk = TextView(context).apply {
-            text = "Entendido"
+            text = AppLang.tr(context, "Entendido", "Got it")
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -817,33 +1088,37 @@ object LunarCardHelper {
     private fun buildPhotoVerdictBanner(
         context: Context,
         palette: AppThemeHelper.AppPalette,
+        selectedDate: LocalDate,
+        today: LocalDate,
         riseEval: WindowEventEval,
         setEval: WindowEventEval,
-        nextOptimal: NextOptimalWindow?
+        nextOptimal: NextOptimalWindow?,
+        onJumpToOptimalDate: (LocalDate) -> Unit
     ): View {
         val density = context.resources.displayMetrics.density
         fun dp(v: Int): Int = (v * density).roundToInt()
+        val isToday = selectedDate == today
 
         val closest = listOf(riseEval, setEval)
             .filter { it.isAvailable }
             .minByOrNull { it.distanceOutsideMins }
 
-        val isInsideToday = closest != null && closest.isInside
-        val isCloseToday = closest != null && !closest.isInside && closest.distanceOutsideMins <= 90
+        val isInsideSel = closest != null && closest.isInside
+        val isCloseSel = closest != null && !closest.isInside && closest.distanceOutsideMins <= 90
 
         val bgColor = when {
-            isInsideToday -> palette.greenBg
-            isCloseToday -> palette.amberBg
+            isInsideSel -> palette.greenBg
+            isCloseSel -> palette.amberBg
             else -> palette.accentBlueBg
         }
         val borderColor = when {
-            isInsideToday -> palette.greenBorder
-            isCloseToday -> palette.amberBorder
+            isInsideSel -> palette.greenBorder
+            isCloseSel -> palette.amberBorder
             else -> palette.accentBlueBorder
         }
         val titleColor = when {
-            isInsideToday -> palette.greenText
-            isCloseToday -> palette.amberText
+            isInsideSel -> palette.greenText
+            isCloseSel -> palette.amberText
             else -> palette.accentBlue
         }
 
@@ -862,17 +1137,35 @@ object LunarCardHelper {
         }
 
         if (closest != null && closest.isInside) {
-            val countdownPart = if (nextOptimal != null && nextOptimal.daysAhead == 0 && nextOptimal.minutesUntilEvent > 0) {
-                " · En ${formatDuration(nextOptimal.minutesUntilEvent)}"
+            val countdownPart = if (isToday && nextOptimal != null && nextOptimal.daysAhead == 0 && nextOptimal.minutesUntilEvent > 0) {
+                " · ${AppLang.tr(context, "En", "In")} ${formatDuration(nextOptimal.minutesUntilEvent)}"
             } else ""
+            val inWinTitle = if (isToday) {
+                AppLang.tr(context, "✅ ¡En ventana hoy!", "✅ In photo window today!")
+            } else {
+                val fmt = DateTimeFormatter.ofPattern("d MMM", AppLang.locale(context))
+                AppLang.tr(
+                    context,
+                    "✅ ¡En ventana el ${selectedDate.format(fmt)}!",
+                    "✅ In photo window on ${selectedDate.format(fmt)}!"
+                )
+            }
             banner.addView(TextView(context).apply {
-                text = "✅ ¡En ventana hoy!$countdownPart"
-                textSize = 16.5f
+                text = "$inWinTitle$countdownPart"
+                textSize = 16f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(titleColor)
             })
-            val evIcon = if (closest.isRise) "🌇 Salida lunar" else "🌅 Puesta lunar"
-            val sunName = if (closest.isRise) "atardecer" else "amanecer"
+            val evIcon = if (closest.isRise) {
+                AppLang.tr(context, "🌇 Salida lunar", "🌇 Moonrise")
+            } else {
+                AppLang.tr(context, "🌅 Puesta lunar", "🌅 Moonset")
+            }
+            val sunName = if (closest.isRise) {
+                AppLang.tr(context, "atardecer", "sunset")
+            } else {
+                AppLang.tr(context, "amanecer", "sunrise")
+            }
             banner.addView(TextView(context).apply {
                 text = "$evIcon ${closest.moonTimeStr} (${formatSignedOffset(closest.diffMins)} vs $sunName)"
                 textSize = 14f
@@ -881,9 +1174,9 @@ object LunarCardHelper {
                 setPadding(0, dp(5), 0, 0)
             })
             val cloudText = when {
-                closest.cloudCover in 0..34 -> "☀️ ${closest.cloudCover}% nubes (cielo despejado)"
-                closest.cloudCover in 35..64 -> "⛅ ${closest.cloudCover}% nubes (aprovechable)"
-                closest.cloudCover >= 65 -> "☁️ ${closest.cloudCover}% nubes (muy nuboso)"
+                closest.cloudCover in 0..34 -> AppLang.tr(context, "☀️ ${closest.cloudCover}% nubes (cielo despejado)", "☀️ ${closest.cloudCover}% clouds (clear sky)")
+                closest.cloudCover in 35..64 -> AppLang.tr(context, "⛅ ${closest.cloudCover}% nubes (aprovechable)", "⛅ ${closest.cloudCover}% clouds (partly cloudy)")
+                closest.cloudCover >= 65 -> AppLang.tr(context, "☁️ ${closest.cloudCover}% nubes (muy nuboso)", "☁️ ${closest.cloudCover}% clouds (mostly cloudy)")
                 else -> ""
             }
             if (cloudText.isNotEmpty()) {
@@ -896,18 +1189,22 @@ object LunarCardHelper {
             }
         } else if (nextOptimal != null) {
             val whenHeadline = when (nextOptimal.daysAhead) {
-                0 -> "📅 Próxima ventana: Hoy"
-                1 -> "📅 Próxima ventana: Mañana"
-                else -> "📅 Próxima ventana: En ${nextOptimal.daysAhead} días"
+                0 -> AppLang.tr(context, "📅 Próxima ventana: Hoy", "📅 Next window: Today")
+                1 -> AppLang.tr(context, "📅 Próxima ventana: Mañana", "📅 Next window: Tomorrow")
+                else -> AppLang.tr(
+                    context,
+                    "📅 Próxima ventana: En ${nextOptimal.daysAhead} días",
+                    "📅 Next window: In ${nextOptimal.daysAhead} days"
+                )
             }
             banner.addView(TextView(context).apply {
                 text = whenHeadline
-                textSize = 16.5f
+                textSize = 16f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(titleColor)
             })
 
-            val fmt = DateTimeFormatter.ofPattern("EEE d MMM", ES_LOCALE)
+            val fmt = DateTimeFormatter.ofPattern("EEE d MMM", AppLang.locale(context))
             val dateStr = nextOptimal.date.format(fmt).replaceFirstChar { it.uppercase() }
             banner.addView(TextView(context).apply {
                 text = "📆 $dateStr  ·  ${nextOptimal.phaseEmoji} ${nextOptimal.illumination}%"
@@ -917,23 +1214,50 @@ object LunarCardHelper {
                 setPadding(0, dp(6), 0, 0)
             })
 
-            val evIcon = if (nextOptimal.isRise) "🌇 Salida" else "🌅 Puesta"
-            val sunName = if (nextOptimal.isRise) "atardecer" else "amanecer"
+            val evIcon = if (nextOptimal.isRise) {
+                AppLang.tr(context, "🌇 Salida", "🌇 Rise")
+            } else {
+                AppLang.tr(context, "🌅 Puesta", "🌅 Set")
+            }
+            val sunName = if (nextOptimal.isRise) {
+                AppLang.tr(context, "atardecer", "sunset")
+            } else {
+                AppLang.tr(context, "amanecer", "sunrise")
+            }
             banner.addView(TextView(context).apply {
                 text = "$evIcon ${nextOptimal.moonTimeStr} (${formatSignedOffset(nextOptimal.diffMins)} vs $sunName)"
                 textSize = 14f
                 setTextColor(palette.textSecondary)
                 setPadding(0, dp(4), 0, 0)
             })
+
+            if (nextOptimal.date != selectedDate) {
+                banner.addView(TextView(context).apply {
+                    text = AppLang.tr(
+                        context,
+                        "🧭 Toca aquí para simular la brújula ese día →",
+                        "🧭 Tap here to preview compass for that day →"
+                    )
+                    textSize = 12f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(palette.accentBlue)
+                    setPadding(0, dp(6), 0, 0)
+                })
+                banner.isClickable = true
+                banner.isFocusable = true
+                banner.setOnClickListener {
+                    onJumpToOptimalDate(nextOptimal.date)
+                }
+            }
         } else {
             banner.addView(TextView(context).apply {
-                text = "📅 Sin ventana en los próximos 30 días"
+                text = AppLang.tr(context, "📅 Sin ventana en los próximos 30 días", "📅 No window in the next 30 days")
                 textSize = 15.5f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(titleColor)
             })
             banner.addView(TextView(context).apply {
-                text = "Puedes ampliar el margen en ⚙️ Ajustes."
+                text = AppLang.tr(context, "Puedes ampliar el margen en ⚙️ Ajustes.", "You can widen the margin in ⚙️ Settings.")
                 textSize = 13.5f
                 setTextColor(palette.textSecondary)
                 setPadding(0, dp(4), 0, 0)
@@ -944,16 +1268,312 @@ object LunarCardHelper {
     }
 
     // =========================================================================
+    // BLOQUE 3: MODO CIELO NOCTURNO / ESTRELLAS (VÍA LÁCTEA Y OBSERVACIÓN)
+    // =========================================================================
+    private fun evaluateNightSky(
+        context: Context,
+        date: LocalDate,
+        lat: Double,
+        lon: Double,
+        hourlyItems: List<MainActivity.TimelineItem>
+    ): NightSkyEval {
+        val dateIso = date.toString()
+        val nextIso = date.plusDays(1).toString()
+
+        val nightItems = hourlyItems.filter { item ->
+            if (item.isAstroEvent) return@filter false
+            val h = item.hour.toIntOrNull() ?: return@filter false
+            (item.itemDate == dateIso && h >= 21) || (item.itemDate == nextIso && h <= 5)
+        }
+
+        // Muestra astronómica de la Luna durante la noche (22:00 a 04:00)
+        val nightStart = date.atStartOfDay(MADRID_ZONE).plusHours(22)
+        val moonAlts = (0..6).map { idx ->
+            MainActivityHelper.getMoonAltAz(nightStart.plusHours(idx.toLong()), lat, lon).first
+        }
+        val midnight = date.plusDays(1).atStartOfDay(MADRID_ZONE)
+        val (moonIllum, _) = MainActivityHelper.getMoonIlluminationAndPhase(midnight)
+        val maxMoonAlt = moonAlts.maxOrNull() ?: -10.0
+        val moonAboveCount = moonAlts.count { it > 2.0 }
+        val moonAboveAtNight = moonAboveCount > 0
+
+        // Determinar franja sin Luna (oscuridad lunar)
+        val darkSlots = moonAlts.mapIndexedNotNull { idx, alt -> if (alt <= 2.0) (22 + idx) % 24 else null }
+        val darkWindowText = when {
+            moonIllum <= 15 || darkSlots.size >= 6 -> AppLang.tr(context, "Toda la noche oscura", "Dark all night")
+            darkSlots.isNotEmpty() -> {
+                val hStart = String.format(Locale.US, "%02d:00", darkSlots.first())
+                val hEnd = String.format(Locale.US, "%02d:00", (darkSlots.last() + 1) % 24)
+                AppLang.tr(context, "Sin Luna: $hStart–$hEnd", "Moon-free: $hStart–$hEnd")
+            }
+            else -> AppLang.tr(context, "Luna presente toda la noche", "Moon up all night")
+        }
+
+        val avgCloud: Int? = if (nightItems.isNotEmpty()) {
+            nightItems.map { it.cloudCover.coerceIn(0, 100) }.average().roundToInt()
+        } else null
+        val highCloudsList = nightItems.mapNotNull { if (it.cloudHigh >= 0) it.cloudHigh else null }
+        val highCloudAvg: Int? = if (highCloudsList.isNotEmpty()) highCloudsList.average().roundToInt() else null
+        val lowCloudAvg: Int? = nightItems.mapNotNull { if (it.cloudLow >= 0) it.cloudLow else null }
+            .takeIf { it.isNotEmpty() }?.average()?.roundToInt()
+
+        val hasRain = nightItems.any { item ->
+            val mm = item.rainLiters.replace(",", ".").replace(Regex("[^0-9.]"), "").toDoubleOrNull() ?: 0.0
+            mm >= 0.2 || item.rainProb >= 55
+        }
+        val maxRainProb = nightItems.maxOfOrNull { it.rainProb } ?: 0
+
+        val moonPenalty = if (moonAboveAtNight) {
+            val presenceFactor = moonAboveCount / 7.0
+            val glare = (moonIllum / 100.0) * 32.0 * presenceFactor
+            if (maxMoonAlt > 15.0) glare.roundToInt() else (glare * 0.65).roundToInt()
+        } else 0
+
+        val score = if (avgCloud != null) {
+            val cloudPen = (avgCloud * 0.85).roundToInt()
+            val rainPen = when {
+                hasRain -> 35
+                maxRainProb >= 30 -> 12
+                else -> 0
+            }
+            (100 - cloudPen - rainPen - moonPenalty).coerceIn(0, 100)
+        } else {
+            (100 - moonPenalty).coerceIn(35, 100)
+        }
+
+        val level = when {
+            avgCloud != null && (avgCloud >= 75 || hasRain) -> 3
+            score >= 74 -> 0
+            score >= 52 -> 1
+            score >= 30 -> 2
+            else -> 3
+        }
+
+        val badgeText = when (level) {
+            0 -> AppLang.tr(context, "🌌 Excelente", "🌌 Excellent")
+            1 -> AppLang.tr(context, "✨ Bueno", "✨ Good")
+            2 -> AppLang.tr(context, "⛅ Regular", "⛅ Fair")
+            else -> AppLang.tr(context, "☁️ Desfavorable", "☁️ Poor")
+        }
+
+        val headlineText = when {
+            avgCloud == null -> when {
+                moonIllum <= 20 || !moonAboveAtNight -> AppLang.tr(
+                    context,
+                    "Oscuridad lunar ideal para Vía Láctea",
+                    "Ideal dark Moon phase for Milky Way"
+                )
+                moonIllum <= 55 -> AppLang.tr(
+                    context,
+                    "Buena fase lunar para estrellas",
+                    "Good lunar phase for stargazing"
+                )
+                else -> AppLang.tr(
+                    context,
+                    "Luna brillante esa noche ($moonIllum%)",
+                    "Bright Moon that night ($moonIllum%)"
+                )
+            }
+            level == 0 -> AppLang.tr(
+                context,
+                "Cielo limpio y oscuro · Ideal para Vía Láctea",
+                "Clear dark sky · Ideal for Milky Way"
+            )
+            level == 1 -> AppLang.tr(
+                context,
+                "Buen cielo para estrellas y constelaciones",
+                "Good sky for stars & constellations"
+            )
+            level == 2 -> AppLang.tr(
+                context,
+                "Nubes parciales o brillo lunar moderado",
+                "Partial clouds or moderate moonlight"
+            )
+            else -> AppLang.tr(
+                context,
+                if (hasRain) "Lluvia o cielo cubierto esta noche" else "Cielo muy cubierto esta noche",
+                if (hasRain) "Rain or overcast sky tonight" else "Heavily overcast sky tonight"
+            )
+        }
+
+        val adviceText = when {
+            avgCloud == null -> AppLang.tr(
+                context,
+                "La previsión de nubes está disponible hasta 7 días vista. $darkWindowText.",
+                "Cloud cover forecast is available within 7 days. $darkWindowText."
+            )
+            hasRain -> AppLang.tr(
+                context,
+                "Posibilidad de precipitación nocturna (máx. $maxRainProb%). No recomendado para equipo óptico.",
+                "Chance of overnight rain (max $maxRainProb%). Not recommended for optics."
+            )
+            highCloudAvg != null && lowCloudAvg != null && highCloudAvg >= 45 && lowCloudAvg <= 20 && avgCloud <= 55 -> AppLang.tr(
+                context,
+                "Predominan nubes altas ($highCloudAvg%): las estrellas brillantes serán visibles entre velos.",
+                "Mostly high cirrus clouds ($highCloudAvg%): bright stars will peek through thin haze."
+            )
+            level == 0 -> AppLang.tr(
+                context,
+                "Condiciones óptimas para astrofotografía y cielo profundo. $darkWindowText.",
+                "Optimal conditions for astrophotography and deep sky. $darkWindowText."
+            )
+            level == 1 && moonIllum >= 50 && moonAboveAtNight -> AppLang.tr(
+                context,
+                "Cielo despejado, pero la Luna ($moonIllum%) lavará la Vía Láctea. $darkWindowText.",
+                "Clear sky, but moonlight ($moonIllum%) will wash out the Milky Way. $darkWindowText."
+            )
+            level == 1 -> AppLang.tr(
+                context,
+                "Aléjate de luces urbanas para aprovechar los claros. $darkWindowText.",
+                "Head away from city lights to enjoy the clear intervals. $darkWindowText."
+            )
+            else -> AppLang.tr(
+                context,
+                "Media nocturna de $avgCloud% de nubes. $darkWindowText.",
+                "Night average cloud cover $avgCloud%. $darkWindowText."
+            )
+        }
+
+        return NightSkyEval(
+            score = score,
+            level = level,
+            badgeText = badgeText,
+            headlineText = headlineText,
+            avgCloudPct = avgCloud,
+            highCloudPct = highCloudAvg,
+            moonIllumPct = moonIllum,
+            moonAboveAtNight = moonAboveAtNight,
+            darkWindowText = darkWindowText,
+            adviceText = adviceText
+        )
+    }
+
+    private fun buildNightSkyBlock(
+        context: Context,
+        palette: AppThemeHelper.AppPalette,
+        eval: NightSkyEval,
+        selectedDate: LocalDate,
+        today: LocalDate
+    ): View {
+        val density = context.resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * density).roundToInt()
+
+        val (badgeBg, badgeBorder, badgeFg) = when (eval.level) {
+            0 -> Triple(palette.greenBg, palette.greenBorder, palette.greenText)
+            1 -> Triple(palette.accentBlueBg, palette.accentBlueBorder, palette.accentBlue)
+            2 -> Triple(palette.amberBg, palette.amberBorder, palette.amberText)
+            else -> Triple(palette.redBg, palette.redBorder, palette.redText)
+        }
+
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(palette.surfaceMuted)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), palette.cardBorder)
+            }
+            setPadding(dp(10), dp(9), dp(10), dp(10))
+        }
+
+        val headerRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(6) }
+        }
+        headerRow.addView(TextView(context).apply {
+            val nightLabel = if (selectedDate == today) {
+                AppLang.tr(context, "🌌 Cielo nocturno / Estrellas", "🌌 Night Sky / Stargazing")
+            } else {
+                val fmt = DateTimeFormatter.ofPattern("d MMM", AppLang.locale(context))
+                AppLang.tr(
+                    context,
+                    "🌌 Estrellas (${selectedDate.format(fmt)})",
+                    "🌌 Stargazing (${selectedDate.format(fmt)})"
+                )
+            }
+            text = nightLabel
+            textSize = 13.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.textPrimary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
+        })
+        headerRow.addView(TextView(context).apply {
+            text = eval.badgeText
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(badgeFg)
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            background = GradientDrawable().apply {
+                setColor(badgeBg)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), badgeBorder)
+            }
+        })
+        box.addView(headerRow)
+
+        val inner = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(badgeBg)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), badgeBorder)
+            }
+            setPadding(dp(11), dp(8), dp(11), dp(8))
+        }
+
+        inner.addView(TextView(context).apply {
+            text = eval.headlineText
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(badgeFg)
+        })
+
+        val cloudMetric = if (eval.avgCloudPct != null) {
+            AppLang.tr(context, "☁️ Nubes noche: ${eval.avgCloudPct}%", "☁️ Night clouds: ${eval.avgCloudPct}%")
+        } else {
+            AppLang.tr(context, "☁️ Nubes: >7 días", "☁️ Clouds: >7 days")
+        }
+        val moonMetric = AppLang.tr(context, "🌙 Luna: ${eval.moonIllumPct}%", "🌙 Moon: ${eval.moonIllumPct}%")
+        inner.addView(TextView(context).apply {
+            text = "$cloudMetric  ·  $moonMetric"
+            textSize = 12.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(palette.textPrimary)
+            setPadding(0, dp(4), 0, 0)
+        })
+
+        inner.addView(TextView(context).apply {
+            text = eval.adviceText
+            textSize = 12f
+            setTextColor(palette.textSecondary)
+            setPadding(0, dp(3), 0, 0)
+        })
+
+        box.addView(inner)
+        return box
+    }
+
+    // =========================================================================
     // CÁLCULO DEL ARCO LUNAR Y EVENTOS
     // =========================================================================
-    private fun computeMoonArc(nowZdt: ZonedDateTime, lat: Double, lon: Double): MoonArcData {
-        val nowSec = nowZdt.toEpochSecond()
-        val (nowAlt, nowAz) = MainActivityHelper.getMoonAltAz(nowZdt, lat, lon)
+    private fun computeMoonArc(
+        context: Context,
+        nowZdt: ZonedDateTime,
+        selectedDate: LocalDate,
+        lat: Double,
+        lon: Double
+    ): MoonArcData {
+        val isLiveToday = selectedDate == nowZdt.toLocalDate()
+        val anchorZdt = if (isLiveToday) nowZdt else selectedDate.atStartOfDay(MADRID_ZONE).plusHours(12)
+        val anchorSec = anchorZdt.toEpochSecond()
 
-        // Muestreamos desde now - 16h hasta now + 26h cada 10 minutos
+        // Muestreamos un rango amplio cada 10 minutos
         val stepSec = 600L
-        val scanStart = nowSec - 16L * 3600L
-        val scanEnd = nowSec + 26L * 3600L
+        val scanStart = if (isLiveToday) anchorSec - 16L * 3600L else selectedDate.atStartOfDay(MADRID_ZONE).toEpochSecond() - 6L * 3600L
+        val scanEnd = if (isLiveToday) anchorSec + 26L * 3600L else selectedDate.atStartOfDay(MADRID_ZONE).toEpochSecond() + 36L * 3600L
 
         val rises = mutableListOf<ArcEvent>()
         val sets = mutableListOf<ArcEvent>()
@@ -962,7 +1582,7 @@ object LunarCardHelper {
         var prevAlt = MainActivityHelper.getMoonAltAz(Instant.ofEpochSecond(prevSec).atZone(MADRID_ZONE), lat, lon).first
         var t = scanStart + stepSec
         while (t <= scanEnd) {
-            val (alt, az) = MainActivityHelper.getMoonAltAz(Instant.ofEpochSecond(t).atZone(MADRID_ZONE), lat, lon)
+            val (alt, _) = MainActivityHelper.getMoonAltAz(Instant.ofEpochSecond(t).atZone(MADRID_ZONE), lat, lon)
             if (prevAlt <= 0.0 && alt > 0.0) {
                 val frac = if (abs(alt - prevAlt) > 1e-6) (-prevAlt / (alt - prevAlt)).coerceIn(0.0, 1.0) else 0.5
                 val crossSec = prevSec + (frac * stepSec).toLong()
@@ -981,40 +1601,70 @@ object LunarCardHelper {
             t += stepSec
         }
 
-        // Elegimos el tramo que muestre un arco completo y contenga SIEMPRE el momento actual (nowSec)
+        val dayStartSec = selectedDate.atStartOfDay(MADRID_ZONE).toEpochSecond()
+        val dayEndSec = dayStartSec + 24L * 3600L
+
         val selectedRise: ArcEvent?
         val selectedSet: ArcEvent?
         var spanStart: Long
         var spanEnd: Long
+        val refSec: Long
 
-        if (nowAlt >= 0.0) {
-            selectedRise = rises.lastOrNull { it.epochSec <= nowSec }
-            selectedSet = sets.firstOrNull { it.epochSec >= nowSec }
-            if (selectedRise != null && selectedSet != null && selectedSet.epochSec > selectedRise.epochSec) {
-                val pad = ((selectedSet.epochSec - selectedRise.epochSec) * 0.14).toLong().coerceIn(3600L, 7200L)
-                spanStart = selectedRise.epochSec - pad
-                spanEnd = selectedSet.epochSec + pad
-            } else {
-                spanStart = nowSec - 10L * 3600L
-                spanEnd = nowSec + 10L * 3600L
-            }
-        } else {
-            // Luna bajo el horizonte: mostramos "ahora" a la izquierda + el próximo arco completo
-            selectedRise = rises.firstOrNull { it.epochSec > nowSec }
-            selectedSet = if (selectedRise != null) sets.firstOrNull { it.epochSec > selectedRise.epochSec } else null
-            if (selectedRise != null && selectedSet != null) {
-                spanStart = min(nowSec - 3600L, selectedRise.epochSec - 5400L)
-                spanEnd = selectedSet.epochSec + 3600L
-                // Evitamos tramos excesivamente anchos (>26h)
-                if (spanEnd - spanStart > 26L * 3600L) {
-                    spanStart = nowSec - 1800L
-                    spanEnd = min(spanEnd, spanStart + 25L * 3600L)
+        if (isLiveToday) {
+            refSec = nowZdt.toEpochSecond()
+            val (nowAlt, _) = MainActivityHelper.getMoonAltAz(nowZdt, lat, lon)
+            if (nowAlt >= 0.0) {
+                selectedRise = rises.lastOrNull { it.epochSec <= refSec }
+                selectedSet = sets.firstOrNull { it.epochSec >= refSec }
+                if (selectedRise != null && selectedSet != null && selectedSet.epochSec > selectedRise.epochSec) {
+                    val pad = ((selectedSet.epochSec - selectedRise.epochSec) * 0.14).toLong().coerceIn(3600L, 7200L)
+                    spanStart = selectedRise.epochSec - pad
+                    spanEnd = selectedSet.epochSec + pad
+                } else {
+                    spanStart = refSec - 10L * 3600L
+                    spanEnd = refSec + 10L * 3600L
                 }
             } else {
-                spanStart = nowSec - 12L * 3600L
-                spanEnd = nowSec + 12L * 3600L
+                selectedRise = rises.firstOrNull { it.epochSec > refSec }
+                selectedSet = if (selectedRise != null) sets.firstOrNull { it.epochSec > selectedRise.epochSec } else null
+                if (selectedRise != null && selectedSet != null) {
+                    spanStart = min(refSec - 3600L, selectedRise.epochSec - 5400L)
+                    spanEnd = selectedSet.epochSec + 3600L
+                    if (spanEnd - spanStart > 26L * 3600L) {
+                        spanStart = refSec - 1800L
+                        spanEnd = min(spanEnd, spanStart + 25L * 3600L)
+                    }
+                } else {
+                    spanStart = refSec - 12L * 3600L
+                    spanEnd = refSec + 12L * 3600L
+                }
+            }
+        } else {
+            // Fecha simulada: priorizamos la salida lunar de esa fecha + su arco completo hasta la puesta
+            selectedRise = rises.firstOrNull { it.epochSec in dayStartSec..dayEndSec }
+                ?: rises.lastOrNull { it.epochSec < dayStartSec }
+            selectedSet = if (selectedRise != null) {
+                sets.firstOrNull { it.epochSec > selectedRise.epochSec }
+            } else {
+                sets.firstOrNull { it.epochSec in dayStartSec..dayEndSec }
+            }
+
+            if (selectedRise != null && selectedSet != null && selectedSet.epochSec > selectedRise.epochSec) {
+                val pad = ((selectedSet.epochSec - selectedRise.epochSec) * 0.16).toLong().coerceIn(3600L, 7200L)
+                spanStart = selectedRise.epochSec - pad
+                spanEnd = selectedSet.epochSec + pad
+                // Situamos el punto de referencia ligeramente tras la salida (+1h) o en la culminación si ya pasó
+                refSec = (selectedRise.epochSec + 3600L).coerceAtMost((selectedRise.epochSec + selectedSet.epochSec) / 2L)
+            } else {
+                spanStart = dayStartSec
+                spanEnd = dayEndSec
+                refSec = dayStartSec + 22L * 3600L
             }
         }
+
+        val refZdt = Instant.ofEpochSecond(refSec).atZone(MADRID_ZONE)
+        val (refAlt, refAz) = MainActivityHelper.getMoonAltAz(refZdt, lat, lon)
+        val refLabel = if (isLiveToday) AppLang.tr(context, "Ahora", "Now") else formatTime(refZdt)
 
         // Muestreamos 72 puntos uniformes en el tramo para una curva suave
         val sampleCount = 72
@@ -1040,12 +1690,14 @@ object LunarCardHelper {
             points = points,
             startSec = spanStart,
             endSec = spanEnd,
-            nowSec = nowSec,
-            nowAltDeg = nowAlt,
-            nowAzDeg = nowAz,
+            nowSec = refSec,
+            nowAltDeg = refAlt,
+            nowAzDeg = refAz,
             riseEvent = selectedRise?.takeIf { it.epochSec in spanStart..spanEnd },
             setEvent = selectedSet?.takeIf { it.epochSec in spanStart..spanEnd },
-            peakEvent = peakEvent
+            peakEvent = peakEvent,
+            isLiveToday = isLiveToday,
+            referenceLabel = refLabel
         )
     }
 
@@ -1202,6 +1854,17 @@ object LunarCardHelper {
         var d = rawDiff
         if (d < -720) d += 1440 else if (d > 720) d -= 1440
         return d
+    }
+
+    private fun classifyMoonPhase(context: Context, illum: Int, phaseAngle: Double): Pair<String, String> = when {
+        illum < 3 -> Pair(AppLang.tr(context, "Luna Nueva", "New Moon"), "🌑")
+        phaseAngle < 180.0 && illum < 45 -> Pair(AppLang.tr(context, "Creciente", "Waxing Crescent"), "🌒")
+        phaseAngle < 180.0 && illum in 45..55 -> Pair(AppLang.tr(context, "Cuarto Creciente", "First Quarter"), "🌓")
+        phaseAngle < 180.0 -> Pair(AppLang.tr(context, "Gibosa Creciente", "Waxing Gibbous"), "🌔")
+        illum > 97 -> Pair(AppLang.tr(context, "Luna Llena", "Full Moon"), "🌕")
+        phaseAngle >= 180.0 && illum > 55 -> Pair(AppLang.tr(context, "Gibosa Menguante", "Waning Gibbous"), "🌖")
+        phaseAngle >= 180.0 && illum in 45..55 -> Pair(AppLang.tr(context, "Cuarto Menguante", "Last Quarter"), "🌗")
+        else -> Pair(AppLang.tr(context, "Menguante", "Waning Crescent"), "🌘")
     }
 
     private fun classifyMoonPhase(illum: Int, phaseAngle: Double): Pair<String, String> = when {
@@ -1563,7 +2226,7 @@ object LunarCardHelper {
                 canvas.drawCircle(ex, yHorizon, dpF(4.5f), dotPaint)
                 val azInt = ((ev.azDeg.roundToInt() % 360) + 360) % 360
                 val lbl1 = "↗ ${ev.timeLabel}"
-                val lbl2 = MainActivityHelper.azimuthToCardinal(azInt)
+                val lbl2 = AppLang.azimuthToCardinal(azInt, context)
                 val halfW = max(boldTextPaint.measureText(lbl1), textPaint.measureText(lbl2)) / 2f
                 val drawX = ex.coerceIn(padL + halfW, (w - padR - halfW).coerceAtLeast(padL + halfW))
                 riseLabelRight = drawX + halfW
@@ -1581,7 +2244,7 @@ object LunarCardHelper {
                 canvas.drawCircle(ex, yHorizon, dpF(4.5f), dotPaint)
                 val azInt = ((ev.azDeg.roundToInt() % 360) + 360) % 360
                 val lbl1 = "↘ ${ev.timeLabel}"
-                val lbl2 = MainActivityHelper.azimuthToCardinal(azInt)
+                val lbl2 = AppLang.azimuthToCardinal(azInt, context)
                 val halfW = max(boldTextPaint.measureText(lbl1), textPaint.measureText(lbl2)) / 2f
                 val drawX = ex.coerceIn(padL + halfW, (w - padR - halfW).coerceAtLeast(padL + halfW))
                 val overlapsRise = riseLabelRight > 0f && (drawX - halfW) < (riseLabelRight + dpF(8f))
@@ -1603,12 +2266,13 @@ object LunarCardHelper {
                 val py = yOf(pk.altDeg)
                 dotPaint.color = if (palette.isDark) Color.parseColor("#FDE68A") else Color.parseColor("#B45309")
                 canvas.drawCircle(px, py, dpF(3.5f), dotPaint)
-                // Mostrar etiqueta de pico solo si no choca con la pastilla de "Ahora"
+                // Mostrar etiqueta de pico solo si no choca con la pastilla de referencia
                 if (abs(px - nowX) > dpF(118f) || abs(py - nowY) > dpF(48f)) {
                     textPaint.textSize = dpF(18f)
                     textPaint.textAlign = Paint.Align.CENTER
                     textPaint.color = palette.textMuted
-                    val pkLbl = String.format(ES_LOCALE, "Máx +%.0f° · %s", pk.altDeg, pk.timeLabel)
+                    val maxWord = AppLang.tr(context, "Máx", "Max")
+                    val pkLbl = String.format(AppLang.locale(context), "%s +%.0f° · %s", maxWord, pk.altDeg, pk.timeLabel)
                     val pkHalfW = textPaint.measureText(pkLbl) / 2f
                     val labelX = px.coerceIn(padL + pkHalfW, (w - padR - pkHalfW).coerceAtLeast(padL + pkHalfW))
                     canvas.drawText(pkLbl, labelX, max(padT + dpF(18f), py - dpF(10f)), textPaint)
@@ -1642,13 +2306,14 @@ object LunarCardHelper {
             pillBorderPaint.color = if (arcData.nowAltDeg >= 0.0) Color.parseColor("#F59E0B") else Color.parseColor("#94A3B8")
             canvas.drawCircle(nowX, nowY, moonR, pillBorderPaint)
 
-            // Pastilla flotante «Ahora · Azimut · Elevación» (+50% de tamaño con ajuste seguro)
+            // Pastilla flotante «Ahora/Hora · Azimut · Elevación»
             val azInt = ((arcData.nowAzDeg.roundToInt() % 360) + 360) % 360
             val altSign = if (arcData.nowAltDeg >= 0) "+" else ""
             val pillText = String.format(
-                ES_LOCALE,
-                "Ahora · %s · %s%.0f°",
-                MainActivityHelper.azimuthToCardinal(azInt),
+                AppLang.locale(context),
+                "%s · %s · %s%.0f°",
+                arcData.referenceLabel,
+                AppLang.azimuthToCardinal(azInt, context),
                 altSign,
                 arcData.nowAltDeg
             )
@@ -1698,6 +2363,8 @@ object LunarCardHelper {
     private class MoonCompassView(
         context: Context,
         private val arcData: MoonArcData,
+        private val sunAzimuths: MainActivityHelper.SunAzimuthInfo,
+        initialShowSun: Boolean,
         lat: Double,
         lon: Double,
         private val illuminationPct: Int,
@@ -1706,6 +2373,21 @@ object LunarCardHelper {
         private val palette: AppThemeHelper.AppPalette,
         private val onHeadingChanged: (headingDeg: Float?, sensorAvailable: Boolean) -> Unit
     ) : View(context), SensorEventListener {
+
+        private var showSun: Boolean = initialShowSun
+
+        fun setShowSun(enabled: Boolean) {
+            if (showSun != enabled) {
+                showSun = enabled
+                invalidate()
+            }
+        }
+
+        private val sunRayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dpF(1.6f)
+            pathEffect = DashPathEffect(floatArrayOf(dpF(3.5f), dpF(3.5f)), 0f)
+        }
 
         private val d = context.resources.displayMetrics.density
         private fun dpF(v: Float): Float = v * d
@@ -2000,25 +2682,88 @@ object LunarCardHelper {
             fillPaint.color = northRed
             canvas.drawPath(northTriPath, fillPaint)
 
-            // Etiquetas cardinales N, E, S, O (siempre legibles en vertical)
+            // Etiquetas cardinales N, E, S, O/W (siempre legibles en vertical)
             val cardR = dialR + dpF(14.5f)
+            val westChar = if (AppLang.isEnglish(context)) "W" else "O"
             cardinalPaint.color = northRed
             drawUprightText(canvas, "N", cx, cy - cardR, rotDeg, cardinalPaint)
 
             cardinalPaint.color = palette.textPrimary
             drawUprightText(canvas, "S", cx, cy + cardR, rotDeg, cardinalPaint)
             drawUprightText(canvas, "E", cx + cardR, cy, rotDeg, cardinalPaint)
-            drawUprightText(canvas, "O", cx - cardR, cy, rotDeg, cardinalPaint)
+            drawUprightText(canvas, westChar, cx - cardR, cy, rotDeg, cardinalPaint)
 
-            // Etiquetas intercardinales NE, SE, SO, NO
+            // Etiquetas intercardinales NE, SE, SO/SW, NO/NW
             interCardinalPaint.color = palette.textMuted
             val interR = dialR + dpF(13.5f)
-            val interLabels = listOf(45.0 to "NE", 135.0 to "SE", 225.0 to "SO", 315.0 to "NO")
+            val interLabels = if (AppLang.isEnglish(context)) {
+                listOf(45.0 to "NE", 135.0 to "SE", 225.0 to "SW", 315.0 to "NW")
+            } else {
+                listOf(45.0 to "NE", 135.0 to "SE", 225.0 to "SO", 315.0 to "NO")
+            }
             for ((deg, lbl) in interLabels) {
                 val rad = Math.toRadians(deg - 90.0)
                 val ix = cx + interR * cos(rad).toFloat()
                 val iy = cy + interR * sin(rad).toFloat()
                 drawUprightText(canvas, lbl, ix, iy, rotDeg, interCardinalPaint)
+            }
+
+            // Marcadores sutiles de SOL (amanecer / atardecer) si están activados
+            if (showSun) {
+                sunAzimuths.sunriseAzDeg?.let { srAz ->
+                    val sunGold = if (palette.isDark) Color.parseColor("#FBBF24") else Color.parseColor("#D97706")
+                    val rad = Math.toRadians(srAz - 90.0)
+                    val sx = cx + dialR * cos(rad).toFloat()
+                    val sy = cy + dialR * sin(rad).toFloat()
+                    sunRayPaint.color = if (palette.isDark) Color.argb(120, 251, 191, 36) else Color.argb(125, 217, 119, 6)
+                    canvas.drawLine(cx, cy, sx, sy, sunRayPaint)
+                    fillPaint.color = sunGold
+                    canvas.drawCircle(sx, sy, dpF(4.4f), fillPaint)
+
+                    val lblR = dialR * 0.56f
+                    val lx = cx + lblR * cos(rad).toFloat()
+                    val ly = cy + lblR * sin(rad).toFloat()
+                    val lblText = "🌅 ${sunAzimuths.sunriseTimeStr}"
+                    val tw = badgeTextPaint.measureText(lblText)
+                    val pw = tw + dpF(8f)
+                    val ph = dpF(15.5f)
+                    canvas.save()
+                    canvas.translate(lx, ly)
+                    canvas.rotate(-rotDeg)
+                    badgeBgPaint.color = if (palette.isDark) Color.argb(215, 120, 53, 15) else Color.argb(230, 254, 243, 199)
+                    canvas.drawRoundRect(RectF(-pw / 2f, -ph / 2f, pw / 2f, ph / 2f), dpF(7f), dpF(7f), badgeBgPaint)
+                    badgeTextPaint.color = sunGold
+                    val fm = badgeTextPaint.fontMetrics
+                    canvas.drawText(lblText, 0f, -(fm.ascent + fm.descent) / 2f, badgeTextPaint)
+                    canvas.restore()
+                }
+                sunAzimuths.sunsetAzDeg?.let { ssAz ->
+                    val sunOrange = if (palette.isDark) Color.parseColor("#FB923C") else Color.parseColor("#EA580C")
+                    val rad = Math.toRadians(ssAz - 90.0)
+                    val sx = cx + dialR * cos(rad).toFloat()
+                    val sy = cy + dialR * sin(rad).toFloat()
+                    sunRayPaint.color = if (palette.isDark) Color.argb(120, 251, 146, 60) else Color.argb(125, 234, 88, 12)
+                    canvas.drawLine(cx, cy, sx, sy, sunRayPaint)
+                    fillPaint.color = sunOrange
+                    canvas.drawCircle(sx, sy, dpF(4.4f), fillPaint)
+
+                    val lblR = dialR * 0.56f
+                    val lx = cx + lblR * cos(rad).toFloat()
+                    val ly = cy + lblR * sin(rad).toFloat()
+                    val lblText = "🌇 ${sunAzimuths.sunsetTimeStr}"
+                    val tw = badgeTextPaint.measureText(lblText)
+                    val pw = tw + dpF(8f)
+                    val ph = dpF(15.5f)
+                    canvas.save()
+                    canvas.translate(lx, ly)
+                    canvas.rotate(-rotDeg)
+                    badgeBgPaint.color = if (palette.isDark) Color.argb(215, 124, 45, 18) else Color.argb(230, 255, 237, 213)
+                    canvas.drawRoundRect(RectF(-pw / 2f, -ph / 2f, pw / 2f, ph / 2f), dpF(7f), dpF(7f), badgeBgPaint)
+                    badgeTextPaint.color = sunOrange
+                    val fm = badgeTextPaint.fontMetrics
+                    canvas.drawText(lblText, 0f, -(fm.ascent + fm.descent) / 2f, badgeTextPaint)
+                    canvas.restore()
+                }
             }
 
             // Línea destacada de SALIDA DE LA LUNA (verde) para saber exactamente por dónde sale
@@ -2040,7 +2785,7 @@ object LunarCardHelper {
                 val lblR = dialR * 0.72f
                 val lx = cx + lblR * cos(rad).toFloat()
                 val ly = cy + lblR * sin(rad).toFloat()
-                val lblText = "↗ Salida"
+                val lblText = AppLang.tr(context, "↗ Salida", "↗ Rise")
                 val tw = badgeTextPaint.measureText(lblText)
                 val pw = tw + dpF(10f)
                 val ph = dpF(17f)

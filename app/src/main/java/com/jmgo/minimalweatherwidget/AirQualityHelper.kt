@@ -241,8 +241,9 @@ object AirQualityHelper {
             isFocusable = true
         }
 
+        val baseTitle = AppLang.tr(context, "🌫️ Aire, Calima y Polen", "🌫️ Air Quality, Dust & Pollen")
         val titleView = TextView(context).apply {
-            text = "🌫️ Aire, Calima y Polen"
+            text = baseTitle
             textSize = 15.5f
             setTextColor(palette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
@@ -284,14 +285,14 @@ object AirQualityHelper {
                 }
             }
             titleView.text = when {
-                data == null -> "🌫️ Aire, Calima y Polen"
-                data.dust >= 50.0 -> "🌫️ Aire, Calima y Polen • ${data.dustLabel}"
-                data.europeanAqi > 60 -> "🌫️ Aire, Calima y Polen • ICA ${data.aqiLabel}"
-                data.pollens.any { it.value >= 80.0 } -> "🌫️ Aire, Calima y Polen • Polen alto"
-                sev == 1 && data.dust >= 20.0 -> "🌫️ Aire, Calima y Polen • ${data.dustLabel}"
-                sev == 1 && data.europeanAqi > 40 -> "🌫️ Aire, Calima y Polen • ICA ${data.aqiLabel}"
-                sev == 1 && data.pollens.any { it.value >= 20.0 } -> "🌫️ Aire, Calima y Polen • Polen moderado"
-                else -> "🌫️ Aire, Calima y Polen"
+                data == null -> baseTitle
+                data.dust >= 50.0 -> "$baseTitle • ${data.dustLabel}"
+                data.europeanAqi > 60 -> "$baseTitle • ${AppLang.tr(context, "ICA", "AQI")} ${data.aqiLabel}"
+                data.pollens.any { it.value >= 80.0 } -> "$baseTitle • ${AppLang.tr(context, "Polen alto", "High pollen")}"
+                sev == 1 && data.dust >= 20.0 -> "$baseTitle • ${data.dustLabel}"
+                sev == 1 && data.europeanAqi > 40 -> "$baseTitle • ${AppLang.tr(context, "ICA", "AQI")} ${data.aqiLabel}"
+                sev == 1 && data.pollens.any { it.value >= 20.0 } -> "$baseTitle • ${AppLang.tr(context, "Polen moderado", "Moderate pollen")}"
+                else -> baseTitle
             }
             onSeverityChanged?.invoke(sev)
         }
