@@ -682,17 +682,14 @@
         return `<svg class="widget-svg-icon" width="13" height="13" viewBox="0 0 24 24"><path d="M12,2.2 L12,4.6 M12,11.8 L12,18.7 C12,20.3 13.3,21.6 14.9,21.6 C16.5,21.6 17.8,20.3 17.8,18.7" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round"/><path d="M12,4 C6.2,4 2,8.1 2,13.2 Q5.3,11.2 8.7,13.2 Q12,11.2 15.3,13.2 Q18.7,11.2 22,13.2 C22,8.1 17.8,4 12,4 Z" fill="#2563EB"/><path d="M12,4 C9.8,6.6 8.7,9.8 8.7,13.2 Q12,11.2 15.3,13.2 C15.3,9.8 14.2,6.6 12,4 Z" fill="#60A5FA"/></svg>`;
       }
 
-      function formatUvRange12h(startStr, endStr) {
+      function formatUvRange24h(startStr, endStr) {
         if (!startStr || !endStr) return '';
         const s = parseInt(startStr, 10);
         const e = parseInt(endStr, 10);
         if (Number.isNaN(s) || Number.isNaN(e)) return '';
-        const to12 = (h) => {
-          const h24 = h % 24;
-          if (h24 === 0) return 12;
-          return h24 > 12 ? h24 - 12 : h24;
-        };
-        return `${to12(s)}-${to12(e)}`;
+        const s24 = ((s % 24) + 24) % 24;
+        const e24 = e === 24 ? 24 : ((e % 24) + 24) % 24;
+        return `${s24}-${e24}h`;
       }
 
       // =========================================================================
@@ -737,12 +734,6 @@
           : ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
         const nowHour = nowParts.hour;
         const nowMins = nowParts.hour * 60 + nowParts.minute;
-
-        const optMinT = 10;
-        const optMaxT = 24;
-        const rainOptMax = 0;
-        const windOptMax = 25;
-        const uvOptMax = 5;
 
         let row1Html = '';
         let row2Html = '';
@@ -814,7 +805,7 @@
               uvEnd = String(lastH + 1);
             }
           }
-          const uvFormatted = formatUvRange12h(uvStart, uvEnd);
+          const uvFormatted = formatUvRange24h(uvStart, uvEnd);
 
           const sunData = calculateSunTimesStatic(fechaStr, currentLat, currentLon);
           let sunsetMins = sunData.sunsetTotalMins;
@@ -841,25 +832,6 @@
             ? ((riseClear && moonData.riseTotalMins >= nowMins) || (setClear && moonData.setTotalMins >= nowMins))
             : rawGoodMoon;
 
-          let greenCount = 0;
-          const startH = d === 0 ? Math.max(sunData.sunriseHour, nowHour) : sunData.sunriseHour;
-          if (hourly && hourly.time) {
-            for (let k = 0; k < hourly.time.length; k++) {
-              const tStr = hourly.time[k];
-              if (!tStr.startsWith(fechaStr)) continue;
-              const h = parseInt(tStr.substring(11, 13), 10) || 0;
-              if (h >= startH && h <= sunData.sunsetHour) {
-                const t = hourly.temperature_2m[k] ?? 20;
-                const r = hourly.precipitation[k] ?? 0;
-                const w = hourly.wind_speed_10m[k] ?? 10;
-                const uv = hourly.uv_index ? (hourly.uv_index[k] ?? 0) : 0;
-                if (t >= optMinT && t <= optMaxT && r <= rainOptMax && w <= windOptMax && uv <= uvOptMax) {
-                  greenCount++;
-                }
-              }
-            }
-          }
-
           const speedColor = wSpeed >= 30 ? palette.red : palette.green;
           const gustColor = wGust >= 30 ? palette.red : palette.green;
           const windHtml = (wGust > wSpeed && wGust > 0)
@@ -874,11 +846,9 @@
             ? `${renderUmbrellaSvg(palette.rainBlue)}<span style="color:${palette.rainBlue};">${roundedRain}</span>`
             : '&nbsp;';
 
-          const hoursColor = greenCount > 0 ? palette.green : palette.muted;
-          const hoursText = `${greenCount}h`;
           const row4Html = uvFormatted
-            ? `<span style="color:${palette.red};">U${uvFormatted}</span> <span style="color:${hoursColor};">${hoursText}</span>`
-            : `<span style="color:${hoursColor};">${hoursText}</span>`;
+            ? `<span style="color:${palette.orange};">UV</span> <span style="color:${palette.red};">${uvFormatted}</span>`
+            : '&nbsp;';
 
           const colBgStyle = isWeekend ? `background:${palette.weekendBg};` : '';
           const dayPillBg = isWeekend ? palette.weekendPillBg : palette.dayPillBg;
