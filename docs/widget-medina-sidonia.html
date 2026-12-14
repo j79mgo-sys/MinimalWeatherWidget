@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Minimal Weather Widget — Medina Sidonia (Cádiz)</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: transparent;
+      color: #1A202C;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    body.standalone {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 12px;
+      background: #F0F4F8;
+    }
+
+    body.standalone.dark-page {
+      background: #0F172A;
+      color: #E2E8F0;
+    }
+
+    .embed-wrap {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .widget-mode-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .widget-mode-pill {
+      border: 1px solid #CBD5E0;
+      background: #FFFFFF;
+      color: #2B6CB0;
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      line-height: 1.2;
+    }
+
+    .widget-mode-pill.active {
+      background: #2B6CB0;
+      border-color: #2B6CB0;
+      color: #FFFFFF;
+    }
+
+    body.dark-widget .widget-mode-pill {
+      background: #1E293B;
+      border-color: #334155;
+      color: #CBD5E1;
+    }
+
+    body.dark-widget .widget-mode-pill.active {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .widget-shell {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+      user-select: none;
+    }
+
+    .widget-bg-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .widget-inner {
+      position: relative;
+      z-index: 1;
+      padding: 7px 6px 8px 6px;
+    }
+
+    .widget-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px 5px 4px;
+      gap: 6px;
+    }
+
+    .widget-header-left {
+      font-size: 0.96rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .widget-update-time {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 4px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .widget-scroll-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .widget-cols-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+    }
+
+    .widget-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3px 1px 4px 1px;
+      border-radius: 10px;
+      min-width: 0;
+    }
+
+    .widget-col-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      width: 100%;
+      margin-bottom: 2px;
+    }
+
+    .widget-pills-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .widget-day-pill {
+      min-width: 24px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .widget-moon-pill {
+      min-width: 24px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .widget-weather-icon {
+      font-size: 2rem;
+      line-height: 1.05;
+    }
+
+    .widget-data-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 18px;
+      line-height: 1.15;
+      white-space: nowrap;
+      font-weight: 700;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .widget-wind-row { font-size: 0.8rem; }
+    .widget-temp-row { font-size: 0.84rem; }
+    .widget-rain-row { font-size: 0.8rem; }
+    .widget-row4 { font-size: 0.78rem; }
+
+    .widget-svg-icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .widget-24h-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      width: 100%;
+      padding: 5px 1px 2px 1px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .widget-24h-row {
+      display: grid;
+      grid-template-columns: 28px repeat(8, minmax(0, 1fr));
+      align-items: stretch;
+      min-height: 27px;
+    }
+
+    .widget-24h-icon-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .widget-24h-icon-cell .widget-svg-icon {
+      width: 17px;
+      height: 17px;
+      margin-right: 0;
+    }
+
+    .widget-24h-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      line-height: 1.15;
+      border-left: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .widget-24h-wind-cell {
+      gap: 1px;
+      font-size: 0.78rem;
+    }
+
+    .widget-24h-wind-cell .widget-svg-icon {
+      width: 13px;
+      height: 13px;
+      margin-right: 0;
+    }
+
+    .widget-status-msg {
+      padding: 28px 10px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #64748B;
+    }
+
+    @media (max-width: 350px) {
+      .widget-weather-icon { font-size: 1.75rem; }
+      .widget-wind-row, .widget-rain-row, .widget-row4 { font-size: 0.72rem; }
+      .widget-temp-row { font-size: 0.76rem; }
+      .widget-24h-cell { font-size: 0.72rem; }
+      .widget-24h-wind-cell { font-size: 0.68rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="embed-wrap" id="embedWrap">
+    <div class="widget-mode-switcher">
+      <button type="button" class="widget-mode-pill active" id="btnWidgetMode7d" onclick="setWidgetViewMode('7d')">📅 7 días</button>
+      <button type="button" class="widget-mode-pill" id="btnWidgetMode24h" onclick="setWidgetViewMode('24h')">⏱️ 4 días + 24h</button>
+    </div>
+
+    <div class="widget-shell" id="widgetShell">
+      <div class="widget-bg-layer" id="widgetBgLayer"></div>
+      <div class="widget-inner">
+        <div class="widget-header-row">
+          <div class="widget-header-left" id="wHeaderLeft">Medina Sidonia (Cádiz)</div>
+          <div class="widget-update-time" id="wTime">--:--</div>
+        </div>
+        <div class="widget-scroll-container" id="widgetScrollBox">
+          <div class="widget-status-msg" id="widgetStatusMsg">Cargando previsión de Medina Sidonia (Cádiz)...</div>
+          <div class="widget-cols-row" id="widgetRow1" style="display:none;"></div>
+          <div class="widget-cols-row" id="widgetRow2" style="display:none;"></div>
+          <div class="widget-24h-grid" id="widget24hGrid" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONFIGURACIÓN Y VALORES POR DEFECTO (Idénticos a Minimal Weather Widget)
+      // =========================================================================
+      const DEFAULT_CITY = 'Medina Sidonia (Cádiz)';
+      const DEFAULT_LAT = 36.4570;
+      const DEFAULT_LON = -5.9272;
+
+      const UV_MIN_TO_SHOW = 3;
+      const DEFAULT_LUNAR_WINDOW_HOURS = 2.5;
+      const DEFAULT_WIDGET_BG_ALPHA = 95;
+      const DEFAULT_WIND_THRESHOLD = 35;
+      const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+
+      const params = new URLSearchParams(window.location.search);
+
+      function parseNumParam(name, fallback, min, max) {
+        const raw = params.get(name);
+        if (raw === null || raw === '') return fallback;
+        const n = parseFloat(String(raw).replace(',', '.'));
+        if (Number.isNaN(n)) return fallback;
+        return Math.max(min, Math.min(max, n));
+      }
+
+      const cityParam = (params.get('city') || '').trim();
+      const currentCity = cityParam || DEFAULT_CITY;
+      const currentLat = parseNumParam('lat', DEFAULT_LAT, -90, 90);
+      const currentLon = parseNumParam('lon', DEFAULT_LON, -180, 180);
+      const themeParam = (params.get('theme') || 'light').toLowerCase(); // light | dark | auto
+      const langParam = (params.get('lang') || 'es').toLowerCase();      // es | en | auto
+      const alphaPct = parseNumParam('alpha', DEFAULT_WIDGET_BG_ALPHA, 0, 100);
+      const initialModeParam = (params.get('mode') || '7d').toLowerCase();
+
+      let currentWidgetViewMode = (initialModeParam === '24h' || initialModeParam === 'slots') ? '24h' : '7d';
+      let lastWeatherData = null;
+
+      function isEnglish() {
+        if (langParam === 'en') return true;
+        if (langParam === 'es') return false;
+        return !(navigator.language || 'es').toLowerCase().startsWith('es');
+      }
+
+      function tr(es, en) {
+        return isEnglish() ? en : es;
+      }
+
+      function isDarkTheme() {
+        if (themeParam === 'dark') return true;
+        if (themeParam === 'auto' || themeParam === 'system') {
+          return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        }
+        return false;
+      }
+
+      function applyPageContext() {
+        const isStandalone = (function () {
+          try { return window.self === window.top; } catch (_e) { return false; }
+        })();
+        const dark = isDarkTheme();
+        document.body.classList.toggle('standalone', isStandalone);
+        document.body.classList.toggle('dark-page', isStandalone && dark);
+        document.body.classList.toggle('dark-widget', dark);
+
+        const b7 = document.getElementById('btnWidgetMode7d');
+        const b24 = document.getElementById('btnWidgetMode24h');
+        if (b7) b7.textContent = tr('📅 7 días', '📅 7 days');
+        if (b24) b24.textContent = tr('⏱️ 4 días + 24h', '⏱️ 4 days + 24h');
+
+        const statusEl = document.getElementById('widgetStatusMsg');
+        if (statusEl && !lastWeatherData) {
+          statusEl.textContent = tr(
+            `Cargando previsión de ${currentCity}...`,
+            `Loading forecast for ${currentCity}...`
+          );
+        }
+      }
+
+      function getWidgetPalette() {
+        const dark = isDarkTheme();
+        if (dark) {
+          return {
+            isDark: true,
+            bg: '#1A202C',
+            bgBorder: '#2D3748',
+            weekendBg: '#2C221E',
+            dayPillBg: '#3B3420',
+            weekendPillBg: '#4A2E20',
+            moonPillBg: '#1E344A',
+            headerCity: '#63B3ED',
+            headerTime: '#A0AEC0',
+            dayText: '#F6E05E',
+            weekendText: '#F6AD55',
+            green: '#68D391',
+            red: '#FC8181',
+            blue: '#63B3ED',
+            rainBlue: '#63B3ED',
+            orange: '#F6AD55',
+            muted: '#A0AEC0'
+          };
+        }
+        return {
+          isDark: false,
+          bg: '#FFFFFF',
+          bgBorder: '#E2E8F0',
+          weekendBg: '#FDE7D4',
+          dayPillBg: '#EFE6C4',
+          weekendPillBg: '#F5D6BA',
+          moonPillBg: '#E0EEFB',
+          headerCity: '#1565C0',
+          headerTime: '#718096',
+          dayText: '#D69E2E',
+          weekendText: '#DD6B20',
+          green: '#2E7D32',
+          red: '#E53E3E',
+          blue: '#3182CE',
+          rainBlue: '#1D4ED8',
+          orange: '#DD6B20',
+          muted: '#718096'
+        };
+      }
+
+      function notifyParentHeight() {
+        try {
+          if (window.parent && window.parent !== window) {
+            const wrap = document.getElementById('embedWrap');
+            const h = wrap ? Math.ceil(wrap.getBoundingClientRect().height) : document.body.scrollHeight;
+            window.parent.postMessage({ type: 'mww-widget-resize', height: h }, '*');
+          }
+        } catch (_e) {}
+      }
+
+      // =========================================================================
+      // FECHA / HORA Y CÁLCULOS ASTRONÓMICOS (Idénticos a app.js / Android)
+      // =========================================================================
+      function getMadridOffsetHours(year, month, day) {
+        try {
+          const probe = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+          const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Europe/Madrid',
+            timeZoneName: 'shortOffset'
+          }).formatToParts(probe);
+          const tzPart = parts.find(p => p.type === 'timeZoneName')?.value || 'GMT+1';
+          const m = tzPart.match(/GMT([+-]\d+)(?::(\d+))?/i);
+          if (m) {
+            const h = parseInt(m[1], 10);
+            const mins = m[2] ? parseInt(m[2], 10) : 0;
+            return h >= 0 ? h + mins / 60 : h - mins / 60;
+          }
+        } catch (_e) {}
+        const lastSunday = (y, mZero) => {
+          const d = new Date(Date.UTC(y, mZero + 1, 0));
+          return d.getUTCDate() - d.getUTCDay();
+        };
+        const dstStart = Date.UTC(year, 2, lastSunday(year, 2), 1);
+        const dstEnd = Date.UTC(year, 9, lastSunday(year, 9), 1);
+        const cur = Date.UTC(year, month - 1, day, 12);
+        return (cur >= dstStart && cur < dstEnd) ? 2 : 1;
+      }
+
+      function getMadridNowParts() {
+        const now = new Date();
+        const fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Madrid',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+        const parts = {};
+        fmt.formatToParts(now).forEach(p => { parts[p.type] = p.value; });
+        const year = parseInt(parts.year, 10);
+        const month = parseInt(parts.month, 10);
+        const day = parseInt(parts.day, 10);
+        let hour = parseInt(parts.hour, 10);
+        if (hour === 24) hour = 0;
+        const minute = parseInt(parts.minute, 10);
+        const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+        return { year, month, day, hour, minute, dateStr };
+      }
+
+      function getDayOfYear(year, month, day) {
+        const start = Date.UTC(year, 0, 0);
+        const cur = Date.UTC(year, month - 1, day);
+        return Math.floor((cur - start) / 86400000);
+      }
+
+      function parseYmd(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return { year: y, month: m, day: d };
+      }
+
+      function calculateSunTimesStatic(dateStr, lat, lon) {
+        const { year, month, day } = parseYmd(dateStr);
+        const latRad = lat * Math.PI / 180.0;
+        const dayOfYear = getDayOfYear(year, month, day);
+        const declination = 23.44 * Math.sin((360.0 * (284 + dayOfYear) / 365.0) * Math.PI / 180.0);
+        const declRad = declination * Math.PI / 180.0;
+        const cosHourAngle = Math.max(-1.0, Math.min(1.0, -Math.tan(latRad) * Math.tan(declRad)));
+        const hourAngle = Math.acos(cosHourAngle) * 180.0 / Math.PI;
+        const solarNoonUtc = 12.0 - (lon / 15.0);
+        const tzOffset = getMadridOffsetHours(year, month, day);
+
+        const sunriseDecimal = solarNoonUtc - (hourAngle / 15.0) + tzOffset;
+        const sunsetDecimal = solarNoonUtc + (hourAngle / 15.0) + tzOffset;
+
+        const srH = Math.max(0, Math.min(23, Math.trunc(sunriseDecimal)));
+        const srM = Math.max(0, Math.min(59, Math.trunc((sunriseDecimal - srH) * 60)));
+        const ssH = Math.max(0, Math.min(23, Math.trunc(sunsetDecimal)));
+        const ssM = Math.max(0, Math.min(59, Math.trunc((sunsetDecimal - ssH) * 60)));
+
+        return {
+          sunriseHour: srH,
+          sunriseTotalMins: srH * 60 + srM,
+          sunsetHour: ssH,
+          sunsetTotalMins: ssH * 60 + ssM
+        };
+      }
+
+      function toDaysJ2000(epochSec) {
+        return (epochSec - 946728000.0) / 86400.0;
+      }
+
+      function getMoonAltAz(epochSec, lat, lon) {
+        const d = toDaysJ2000(epochSec);
+        const toRad = Math.PI / 180.0;
+        const toDeg = 180.0 / Math.PI;
+
+        const L = ((218.316 + 13.176396 * d) % 360.0) * toRad;
+        const M = ((134.963 + 13.064993 * d) % 360.0) * toRad;
+        const F = ((93.272 + 13.229350 * d) % 360.0) * toRad;
+        const D = ((297.850 + 12.190749 * d) % 360.0) * toRad;
+
+        const lonEcl = L + (
+          6.289 * Math.sin(M) +
+          1.274 * Math.sin(2.0 * D - M) +
+          0.658 * Math.sin(2.0 * D) +
+          0.214 * Math.sin(2.0 * M) -
+          0.186 * Math.sin(((357.529 + 0.98560028 * d) % 360.0) * toRad)
+        ) * toRad;
+
+        const latEcl = (5.128 * Math.sin(F) + 0.280 * Math.sin(M + F) + 0.277 * Math.sin(M - F)) * toRad;
+        const e = (23.439 - 0.00000036 * d) * toRad;
+
+        const ra = Math.atan2(Math.sin(lonEcl) * Math.cos(e) - Math.tan(latEcl) * Math.sin(e), Math.cos(lonEcl));
+        const sinDec = Math.max(-1.0, Math.min(1.0, Math.sin(latEcl) * Math.cos(e) + Math.cos(latEcl) * Math.sin(e) * Math.sin(lonEcl)));
+        const dec = Math.asin(sinDec);
+
+        const gmst = (280.46061837 + 360.98564736629 * d) % 360.0;
+        const lst = (((gmst + lon + 360.0) % 360.0 + 360.0) % 360.0) * toRad;
+        const ha = lst - ra;
+
+        const latRad = lat * toRad;
+        const sinAlt = Math.max(-1.0, Math.min(1.0, Math.sin(latRad) * Math.sin(dec) + Math.cos(latRad) * Math.cos(dec) * Math.cos(ha)));
+        const alt = Math.asin(sinAlt) * toDeg;
+        return { alt: alt - 0.125 };
+      }
+
+      function calculateAccurateMoonData(dateStr, lat, lon) {
+        const { year, month, day } = parseYmd(dateStr);
+        const tzOffset = getMadridOffsetHours(year, month, day);
+        const startOfDayEpochSec = Date.UTC(year, month - 1, day, 0, 0, 0) / 1000.0 - tzOffset * 3600.0;
+
+        let riseMins = -1;
+        let setMins = -1;
+        let prevAlt = getMoonAltAz(startOfDayEpochSec, lat, lon).alt;
+        const stepMins = 5;
+        for (let m = stepMins; m <= 24 * 60; m += stepMins) {
+          const tSec = startOfDayEpochSec + m * 60;
+          const { alt } = getMoonAltAz(tSec, lat, lon);
+          if (prevAlt <= 0.0 && alt > 0.0 && riseMins === -1) {
+            const denom = alt - prevAlt;
+            const frac = Math.abs(denom) > 1e-6 ? Math.max(0.0, Math.min(1.0, -prevAlt / denom)) : 0.0;
+            riseMins = Math.round((m - stepMins) + frac * stepMins);
+          }
+          if (prevAlt >= 0.0 && alt < 0.0 && setMins === -1) {
+            const denom = prevAlt - alt;
+            const frac = Math.abs(denom) > 1e-6 ? Math.max(0.0, Math.min(1.0, prevAlt / denom)) : 0.0;
+            setMins = Math.round((m - stepMins) + frac * stepMins);
+          }
+          prevAlt = alt;
+        }
+
+        const rH = riseMins >= 0 ? Math.max(0, Math.min(23, Math.floor(riseMins / 60))) : 0;
+        const sH = setMins >= 0 ? Math.max(0, Math.min(23, Math.floor(setMins / 60))) : 0;
+        return {
+          riseHour: rH,
+          riseTotalMins: riseMins,
+          setHour: sH,
+          setTotalMins: setMins
+        };
+      }
+
+      function getLunarPhotoWindow() {
+        const winMins = Math.round(DEFAULT_LUNAR_WINDOW_HOURS * 60);
+        return {
+          isMoonriseGood(riseMins, sunsetMins) {
+            if (riseMins < 0) return false;
+            let diff = riseMins - sunsetMins;
+            if (diff < -720) diff += 1440;
+            else if (diff > 720) diff -= 1440;
+            return diff >= -winMins && diff <= winMins;
+          },
+          isMoonsetGood(setMins, sunriseMins) {
+            if (setMins < 0) return false;
+            let diff = setMins - sunriseMins;
+            if (diff < -720) diff += 1440;
+            else if (diff > 720) diff -= 1440;
+            return diff >= -winMins && diff <= winMins;
+          }
+        };
+      }
+
+      // =========================================================================
+      // ICONOS SVG Y UTILIDADES
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function degToArrow(deg) {
+        const arrows = ['↓', '↙', '←', '↖', '↑', '↗', '→', '↘'];
+        const idx = Math.floor(((deg + 22) % 360) / 45);
+        return arrows[idx] || '•';
+      }
+
+      function wmoToEmoji(code) {
+        if (code === 0) return '☀️';
+        if (code === 1 || code === 2) return '⛅';
+        if (code === 3 || code === 45 || code === 48) return '☁️';
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return '🌧️';
+        if (code >= 71 && code <= 77) return '❄️';
+        if (code >= 95 && code <= 99) return '⛈️';
+        return '⛅';
+      }
+
+      function renderWindArrowSvg(arrow, color) {
+        const rotMap = { '↑': 0, '↗': 45, '→': 90, '↘': 135, '↓': 180, '↙': 225, '←': 270, '↖': 315 };
+        const deg = rotMap[arrow] ?? 0;
+        return `<svg class="widget-svg-icon" width="12" height="12" viewBox="0 0 24 24" style="transform:rotate(${deg}deg);"><path d="M12 4L12 20M12 4L7 9M12 4L17 9" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      }
+
+      function renderThermometerSvg(color) {
+        return `<svg class="widget-svg-icon" width="11" height="13" viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="18" r="2.2" fill="${color}"/><line x1="12" y1="10" x2="12" y2="16" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+      }
+
+      function renderClockSvg(color) {
+        return `<svg class="widget-svg-icon" width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="${color}" stroke-width="2.2"/><path d="M12 7v5l3.5 2" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      }
+
+      function renderWindIconSvg(color) {
+        return `<svg class="widget-svg-icon" width="13" height="13" viewBox="0 0 24 24"><path d="M3 8h11.5c1.7 0 3-1.3 3-2.8S16.2 2.5 14.5 2.5c-1.3 0-2.4.7-2.8 1.8M3 12.5h16c1.4 0 2.5 1.1 2.5 2.5s-1.1 2.5-2.5 2.5c-1.2 0-2.1-.7-2.4-1.7M3 17h8.5c1.4 0 2.5 1.1 2.5 2.4s-1.1 2.3-2.5 2.3c-1.1 0-2-.6-2.3-1.5" fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      }
+
+      function renderUmbrellaSvg(color) {
+        return `<svg class="widget-svg-icon" width="13" height="13" viewBox="0 0 24 24"><path d="M12,2.2 L12,4.6 M12,11.8 L12,18.7 C12,20.3 13.3,21.6 14.9,21.6 C16.5,21.6 17.8,20.3 17.8,18.7" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round"/><path d="M12,4 C6.2,4 2,8.1 2,13.2 Q5.3,11.2 8.7,13.2 Q12,11.2 15.3,13.2 Q18.7,11.2 22,13.2 C22,8.1 17.8,4 12,4 Z" fill="#2563EB"/><path d="M12,4 C9.8,6.6 8.7,9.8 8.7,13.2 Q12,11.2 15.3,13.2 C15.3,9.8 14.2,6.6 12,4 Z" fill="#60A5FA"/></svg>`;
+      }
+
+      function formatUvRange24h(startStr, endStr) {
+        if (!startStr || !endStr) return '';
+        const s = parseInt(startStr, 10);
+        const e = parseInt(endStr, 10);
+        if (Number.isNaN(s) || Number.isNaN(e)) return '';
+        const s24 = ((s % 24) + 24) % 24;
+        const e24 = e === 24 ? 24 : ((e % 24) + 24) % 24;
+        return `${s24}-${e24}h`;
+      }
+
+      // =========================================================================
+      // RENDER WIDGET (7 DÍAS + 4 DÍAS / PRÓXIMAS 24H)
+      // =========================================================================
+      function renderWidget(data) {
+        const palette = getWidgetPalette();
+        const lunarWindow = getLunarPhotoWindow();
+
+        const bgLayer = document.getElementById('widgetBgLayer');
+        if (bgLayer) {
+          bgLayer.style.background = palette.bg;
+          bgLayer.style.borderColor = palette.bgBorder;
+          bgLayer.style.opacity = String(alphaPct / 100);
+        }
+
+        const nowParts = getMadridNowParts();
+        const currentTempNum = data.current ? Math.round(data.current.temperature_2m) : null;
+        const currentUvNum = data.current ? Math.round(data.current.uv_index || 0) : 0;
+        const tempHdrColor = currentTempNum === null
+          ? palette.green
+          : (currentTempNum >= 30 ? palette.red : (currentTempNum <= 10 ? palette.blue : palette.green));
+
+        const headerLeft = document.getElementById('wHeaderLeft');
+        if (headerLeft) {
+          const tempHtml = currentTempNum !== null
+            ? ` <span style="color:${tempHdrColor};">${currentTempNum}°</span>`
+            : '';
+          const uvHtml = currentUvNum >= UV_MIN_TO_SHOW
+            ? ` <span style="color:${palette.red};">UV ${currentUvNum}</span>`
+            : '';
+          headerLeft.innerHTML = `<span style="color:${palette.headerCity};">${escapeHtml(currentCity)}</span>${tempHtml}${uvHtml}`;
+        }
+
+        const wTimeEl = document.getElementById('wTime');
+        if (wTimeEl) wTimeEl.style.color = palette.headerTime;
+
+        const daily = data.daily;
+        const hourly = data.hourly;
+        const daysLetters = isEnglish()
+          ? ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+          : ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+        const nowHour = nowParts.hour;
+        const nowMins = nowParts.hour * 60 + nowParts.minute;
+
+        let row1Html = '';
+        let row2Html = '';
+
+        const totalDays = Math.min(7, daily.time.length);
+        for (let d = 0; d < totalDays; d++) {
+          const fechaStr = daily.time[d];
+          const { year, month, day } = parseYmd(fechaStr);
+          const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+          const dayLetter = daysLetters[dow];
+          const isWeekend = (dow === 0 || dow === 6);
+
+          let maxT = Math.round(daily.temperature_2m_max[d] ?? 0);
+          let minT = Math.round(daily.temperature_2m_min[d] ?? 0);
+          let rainMm = daily.precipitation_sum[d] ?? 0;
+          let wSpeed = Math.round(daily.wind_speed_10m_max ? (daily.wind_speed_10m_max[d] ?? 0) : 0);
+          let wGust = Math.round(daily.wind_gusts_10m_max ? (daily.wind_gusts_10m_max[d] ?? 0) : 0);
+          let wDeg = Math.round(daily.wind_direction_10m_dominant ? (daily.wind_direction_10m_dominant[d] ?? 0) : 0);
+          let weatherCode = daily.weather_code[d] ?? 0;
+
+          if (d === 0 && hourly && hourly.time) {
+            const remTemps = [];
+            let remRain = 0;
+            let remWind = 0;
+            let remGust = 0;
+            let remFirstCode = null;
+
+            for (let k = 0; k < hourly.time.length; k++) {
+              const tStr = hourly.time[k];
+              if (!tStr.startsWith(fechaStr)) continue;
+              const h = parseInt(tStr.substring(11, 13), 10) || 0;
+              if (h < nowHour) continue;
+              if (hourly.temperature_2m[k] != null) remTemps.push(hourly.temperature_2m[k]);
+              if (hourly.precipitation[k] != null) remRain += hourly.precipitation[k];
+              if (hourly.wind_speed_10m[k] != null) remWind = Math.max(remWind, hourly.wind_speed_10m[k]);
+              if (hourly.wind_gusts_10m && hourly.wind_gusts_10m[k] != null) remGust = Math.max(remGust, hourly.wind_gusts_10m[k]);
+              if (remFirstCode === null && hourly.weather_code[k] != null) remFirstCode = hourly.weather_code[k];
+            }
+            if (remTemps.length > 0) {
+              maxT = Math.round(Math.max(...remTemps));
+              minT = Math.round(Math.min(...remTemps));
+            }
+            rainMm = remRain;
+            if (remWind > 0) wSpeed = Math.round(remWind);
+            if (remGust > 0) wGust = Math.round(remGust);
+            if (remFirstCode !== null) weatherCode = remFirstCode;
+          }
+
+          const icon = wmoToEmoji(weatherCode);
+          const arrow = degToArrow(wDeg);
+
+          let uvStart = '';
+          let uvEnd = '';
+          if (hourly && hourly.time && hourly.uv_index) {
+            let firstH = -1;
+            let lastH = -1;
+            const minH = d === 0 ? nowHour : 0;
+            for (let k = 0; k < hourly.time.length; k++) {
+              const tStr = hourly.time[k];
+              if (!tStr.startsWith(fechaStr)) continue;
+              const h = parseInt(tStr.substring(11, 13), 10) || 0;
+              if (h >= minH && (hourly.uv_index[k] ?? 0) >= 2.95) {
+                if (firstH === -1) firstH = h;
+                lastH = h;
+              }
+            }
+            if (firstH !== -1 && lastH !== -1) {
+              uvStart = String(firstH);
+              uvEnd = String(lastH + 1);
+            }
+          }
+          const uvFormatted = formatUvRange24h(uvStart, uvEnd);
+
+          const sunData = calculateSunTimesStatic(fechaStr, currentLat, currentLon);
+          let sunsetMins = sunData.sunsetTotalMins;
+          if (daily.sunset && daily.sunset[d] && daily.sunset[d].length >= 16) {
+            const sh = parseInt(daily.sunset[d].substring(11, 13), 10);
+            const sm = parseInt(daily.sunset[d].substring(14, 16), 10);
+            if (!Number.isNaN(sh) && !Number.isNaN(sm)) sunsetMins = sh * 60 + sm;
+          }
+          const sunriseMins = sunData.sunriseTotalMins;
+          const moonData = calculateAccurateMoonData(fechaStr, currentLat, currentLon);
+
+          const riseGood = lunarWindow.isMoonriseGood(moonData.riseTotalMins, sunsetMins);
+          const setGood = lunarWindow.isMoonsetGood(moonData.setTotalMins, sunriseMins);
+          const getCloudAtHour = (hr) => {
+            if (!hourly || !hourly.time || !hourly.cloud_cover) return -1;
+            const key = `${fechaStr}T${String(Math.max(0, Math.min(23, hr))).padStart(2, '0')}`;
+            const idx = hourly.time.findIndex(t => t && t.startsWith(key));
+            return (idx >= 0 && hourly.cloud_cover[idx] != null) ? Math.round(hourly.cloud_cover[idx]) : -1;
+          };
+          const riseClear = riseGood && (getCloudAtHour(moonData.riseHour) < 65);
+          const setClear = setGood && (getCloudAtHour(moonData.setHour) < 65);
+          const rawGoodMoon = riseClear || setClear;
+          const isGoodMoon = (d === 0 && rawGoodMoon)
+            ? ((riseClear && moonData.riseTotalMins >= nowMins) || (setClear && moonData.setTotalMins >= nowMins))
+            : rawGoodMoon;
+
+          const speedColor = wSpeed >= 30 ? palette.red : palette.green;
+          const gustColor = wGust >= 30 ? palette.red : palette.green;
+          const windHtml = (wGust > wSpeed && wGust > 0)
+            ? `${renderWindArrowSvg(arrow, speedColor)}<span style="color:${speedColor};">${wSpeed}</span> <span style="color:${gustColor};">(${wGust})</span>`
+            : `${renderWindArrowSvg(arrow, speedColor)}<span style="color:${speedColor};">${wSpeed}</span>`;
+
+          const tempColor = maxT >= 30 ? palette.red : (minT <= 10 ? palette.blue : palette.green);
+          const tempHtml = `${renderThermometerSvg(tempColor)}<span style="color:${tempColor};">${maxT} / ${minT}</span>`;
+
+          const roundedRain = Math.round(rainMm);
+          const rainHtml = roundedRain >= 1
+            ? `${renderUmbrellaSvg(palette.rainBlue)}<span style="color:${palette.rainBlue};">${roundedRain}</span>`
+            : '&nbsp;';
+
+          const row4Html = uvFormatted
+            ? `<span style="color:${palette.orange};">UV</span> <span style="color:${palette.red};">${uvFormatted}</span>`
+            : '&nbsp;';
+
+          const colBgStyle = isWeekend ? `background:${palette.weekendBg};` : '';
+          const dayPillBg = isWeekend ? palette.weekendPillBg : palette.dayPillBg;
+          const dayPillColor = isWeekend ? palette.weekendText : palette.dayText;
+
+          const colHtml = `
+            <div class="widget-col" style="${colBgStyle}">
+              <div class="widget-col-top">
+                <div class="widget-pills-col">
+                  <div class="widget-day-pill" style="background:${dayPillBg}; color:${dayPillColor};">${dayLetter}</div>
+                  <div class="widget-moon-pill" style="background:${palette.moonPillBg}; visibility:${isGoodMoon ? 'visible' : 'hidden'};">📷</div>
+                </div>
+                <div class="widget-weather-icon">${icon}</div>
+              </div>
+              <div class="widget-data-row widget-wind-row">${windHtml}</div>
+              <div class="widget-data-row widget-temp-row">${tempHtml}</div>
+              <div class="widget-data-row widget-rain-row">${rainHtml}</div>
+              <div class="widget-data-row widget-row4">${row4Html}</div>
+            </div>
+          `;
+
+          if (d < 4) row1Html += colHtml;
+          else row2Html += colHtml;
+        }
+
+        row2Html += `<div class="widget-col" style="visibility:hidden; pointer-events:none;"></div>`;
+
+        const statusEl = document.getElementById('widgetStatusMsg');
+        const row1El = document.getElementById('widgetRow1');
+        const row2El = document.getElementById('widgetRow2');
+        const grid24El = document.getElementById('widget24hGrid');
+
+        if (statusEl) statusEl.style.display = 'none';
+        if (row1El) {
+          row1El.innerHTML = row1Html;
+          row1El.style.display = 'grid';
+        }
+        if (row2El) {
+          row2El.innerHTML = row2Html;
+        }
+
+        render24hGrid(data, palette);
+        syncViewModeDisplay();
+        if (grid24El || row2El) notifyParentHeight();
+      }
+
+      function render24hGrid(data, palette) {
+        const container = document.getElementById('widget24hGrid');
+        if (!container || !data || !data.hourly || !data.hourly.time) return;
+
+        const hourly = data.hourly;
+        const keyToIndex = {};
+        for (let i = 0; i < hourly.time.length; i++) {
+          const ts = hourly.time[i];
+          if (ts && ts.length >= 13) keyToIndex[ts.substring(0, 13)] = i;
+        }
+
+        const nowParts = getMadridNowParts();
+        const { year, month, day } = parseYmd(nowParts.dateStr);
+        const startUtcMs = Date.UTC(year, month - 1, day, nowParts.hour, 0, 0);
+        const subtleDash = palette.isDark ? '#4A5568' : '#CBD5E1';
+
+        const buckets = [];
+        for (let b = 0; b < 8; b++) {
+          const bMs = startUtcMs + b * 3 * 3600 * 1000;
+          const bDate = new Date(bMs);
+          const bHour = bDate.getUTCHours();
+          const hourLabel = `${bHour}h`;
+          const isNight = bHour >= 0 && bHour <= 5;
+
+          let tempSum = 0, tempCnt = 0;
+          let windSum = 0, windCnt = 0;
+          let sinSum = 0, cosSum = 0, dirCnt = 0;
+          let rainSum = 0, rainCnt = 0;
+          let uvSum = 0, uvCnt = 0;
+
+          for (let hOff = 0; hOff < 3; hOff++) {
+            const hDate = new Date(bMs + hOff * 3600 * 1000);
+            const key = `${hDate.getUTCFullYear()}-${String(hDate.getUTCMonth() + 1).padStart(2, '0')}-${String(hDate.getUTCDate()).padStart(2, '0')}T${String(hDate.getUTCHours()).padStart(2, '0')}`;
+            const idx = keyToIndex[key];
+            if (idx == null) continue;
+
+            const tVal = hourly.temperature_2m ? hourly.temperature_2m[idx] : null;
+            if (tVal != null && !Number.isNaN(tVal)) { tempSum += tVal; tempCnt++; }
+
+            let curWind = 1;
+            const wVal = hourly.wind_speed_10m ? hourly.wind_speed_10m[idx] : null;
+            if (wVal != null && !Number.isNaN(wVal)) {
+              windSum += wVal;
+              windCnt++;
+              curWind = Math.max(0.5, wVal);
+            }
+
+            const dVal = hourly.wind_direction_10m ? hourly.wind_direction_10m[idx] : null;
+            if (dVal != null && !Number.isNaN(dVal)) {
+              const rad = (dVal * Math.PI) / 180;
+              sinSum += Math.sin(rad) * curWind;
+              cosSum += Math.cos(rad) * curWind;
+              dirCnt++;
+            }
+
+            const rVal = hourly.precipitation ? hourly.precipitation[idx] : null;
+            if (rVal != null && !Number.isNaN(rVal)) { rainSum += Math.max(0, rVal); rainCnt++; }
+
+            const uVal = hourly.uv_index ? hourly.uv_index[idx] : null;
+            if (uVal != null && !Number.isNaN(uVal)) { uvSum += Math.max(0, uVal); uvCnt++; }
+          }
+
+          const avgDeg = dirCnt > 0
+            ? Math.round((((Math.atan2(sinSum, cosSum) * 180) / Math.PI) % 360 + 360) % 360)
+            : 0;
+          buckets.push({
+            hourLabel,
+            isNight,
+            avgTemp: tempCnt > 0 ? Math.round(tempSum / tempCnt) : null,
+            avgWind: windCnt > 0 ? Math.round(windSum / windCnt) : null,
+            avgWindDeg: avgDeg,
+            avgRain: rainCnt > 0 ? (rainSum / rainCnt) : 0,
+            avgUv: uvCnt > 0 ? Math.round(uvSum / uvCnt) : 0
+          });
+        }
+
+        const nightBg = palette.isDark ? 'rgba(99, 179, 237, 0.14)' : 'rgba(43, 108, 176, 0.09)';
+        const cellBgBorder = (idx) => {
+          const b = buckets[idx];
+          const isNightBoundary = idx > 0 && (b.isNight !== buckets[idx - 1].isNight);
+          const bg = b.isNight ? `background:${nightBg};` : '';
+          const border = isNightBoundary ? `border-left:2.5px solid ${palette.headerCity};` : '';
+          return bg + border;
+        };
+
+        const formatRainCell = (r) => {
+          if (r < 0.05) return '-';
+          if (r >= 9.95) return `${Math.round(r)}`;
+          const s = r.toFixed(1);
+          return s.endsWith('.0') ? s.slice(0, -2) : s;
+        };
+
+        const rowTime = `
+          <div class="widget-24h-row">
+            <div class="widget-24h-icon-cell">${renderClockSvg(palette.headerCity)}</div>
+            ${buckets.map((b, i) => `<div class="widget-24h-cell" style="color:${palette.headerCity};${cellBgBorder(i)}">${b.hourLabel}</div>`).join('')}
+          </div>`;
+
+        const rowWind = `
+          <div class="widget-24h-row">
+            <div class="widget-24h-icon-cell">${renderWindIconSvg(palette.green)}</div>
+            ${buckets.map((b, i) => {
+              if (b.avgWind === null) return `<div class="widget-24h-cell" style="color:${subtleDash};${cellBgBorder(i)}">-</div>`;
+              const col = b.avgWind >= DEFAULT_WIND_THRESHOLD ? palette.red : palette.green;
+              const arr = degToArrow(b.avgWindDeg);
+              return `<div class="widget-24h-cell widget-24h-wind-cell" style="color:${col};${cellBgBorder(i)}">${renderWindArrowSvg(arr, col)}<span>${b.avgWind}</span></div>`;
+            }).join('')}
+          </div>`;
+
+        const rowTemp = `
+          <div class="widget-24h-row">
+            <div class="widget-24h-icon-cell">${renderThermometerSvg(palette.orange)}</div>
+            ${buckets.map((b, i) => {
+              if (b.avgTemp === null) return `<div class="widget-24h-cell" style="color:${subtleDash};${cellBgBorder(i)}">--</div>`;
+              const col = b.avgTemp >= 30 ? palette.red : (b.avgTemp <= 10 ? palette.blue : palette.green);
+              return `<div class="widget-24h-cell" style="color:${col};${cellBgBorder(i)}">${b.avgTemp}°</div>`;
+            }).join('')}
+          </div>`;
+
+        const rowRain = `
+          <div class="widget-24h-row">
+            <div class="widget-24h-icon-cell">${renderUmbrellaSvg(palette.rainBlue)}</div>
+            ${buckets.map((b, i) => {
+              const txt = formatRainCell(b.avgRain);
+              const col = txt === '-' ? subtleDash : palette.rainBlue;
+              return `<div class="widget-24h-cell" style="color:${col};${cellBgBorder(i)}">${txt}</div>`;
+            }).join('')}
+          </div>`;
+
+        const rowUv = `
+          <div class="widget-24h-row">
+            <div class="widget-24h-icon-cell" style="color:${palette.orange};">UV</div>
+            ${buckets.map((b, i) => {
+              if (b.avgUv >= 3) return `<div class="widget-24h-cell" style="color:${palette.red};${cellBgBorder(i)}">${b.avgUv}</div>`;
+              return `<div class="widget-24h-cell" style="${cellBgBorder(i)}">&nbsp;</div>`;
+            }).join('')}
+          </div>`;
+
+        container.innerHTML = rowTime + rowWind + rowTemp + rowRain + rowUv;
+      }
+
+      function syncViewModeDisplay() {
+        const b7 = document.getElementById('btnWidgetMode7d');
+        const b24 = document.getElementById('btnWidgetMode24h');
+        if (b7) b7.classList.toggle('active', currentWidgetViewMode === '7d');
+        if (b24) b24.classList.toggle('active', currentWidgetViewMode === '24h');
+
+        const row2 = document.getElementById('widgetRow2');
+        const grid24 = document.getElementById('widget24hGrid');
+        if (lastWeatherData) {
+          if (row2) row2.style.display = currentWidgetViewMode === '7d' ? 'grid' : 'none';
+          if (grid24) grid24.style.display = currentWidgetViewMode === '24h' ? 'flex' : 'none';
+        }
+      }
+
+      window.setWidgetViewMode = function (mode) {
+        currentWidgetViewMode = (mode === '24h' || mode === 'slots') ? '24h' : '7d';
+        syncViewModeDisplay();
+        if (lastWeatherData) renderWidget(lastWeatherData);
+        notifyParentHeight();
+      };
+
+      async function fetchWeather() {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${currentLat.toFixed(4)}&longitude=${currentLon.toFixed(4)}&current=temperature_2m,weather_code,uv_index,precipitation&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&timezone=Europe%2FMadrid&forecast_days=7`;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data || !data.hourly || !data.daily) {
+            throw new Error('Incomplete Open-Meteo response');
+          }
+          lastWeatherData = data;
+          const nowParts = getMadridNowParts();
+          const nowStr = `${String(nowParts.hour).padStart(2, '0')}:${String(nowParts.minute).padStart(2, '0')}`;
+          const wTimeEl = document.getElementById('wTime');
+          if (wTimeEl) wTimeEl.textContent = nowStr;
+          renderWidget(data);
+        } catch (err) {
+          console.error('Error cargando widget:', err);
+          if (!lastWeatherData) {
+            const statusEl = document.getElementById('widgetStatusMsg');
+            if (statusEl) {
+              statusEl.textContent = tr(
+                'No se pudo cargar la previsión ahora mismo.',
+                'Could not load the forecast right now.'
+              );
+            }
+          }
+        }
+      }
+
+      // Escuchar cambios de tema del sistema si theme=auto
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onThemeChange = () => {
+          applyPageContext();
+          if (lastWeatherData) renderWidget(lastWeatherData);
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onThemeChange);
+        else if (typeof mq.addListener === 'function') mq.addListener(onThemeChange);
+      }
+
+      applyPageContext();
+      syncViewModeDisplay();
+      fetchWeather();
+      setInterval(fetchWeather, REFRESH_INTERVAL_MS);
+    })();
+  </script>
+</body>
+</html>
