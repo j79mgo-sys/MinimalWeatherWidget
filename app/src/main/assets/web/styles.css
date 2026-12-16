@@ -2317,10 +2317,11 @@ body.dark-theme .fav-chip.compare-chip {
   display: flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
 .compare-weekend-day {
-  min-width: 34px;
-  font-size: 0.78rem;
+  min-width: 30px;
+  font-size: 0.77rem;
   font-weight: 800;
   color: #1A202C;
   flex-shrink: 0;

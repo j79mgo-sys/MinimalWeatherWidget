@@ -285,10 +285,10 @@ object FavoritesCompareAndShareHelper {
                     rowCard.addView(topLine)
 
                     if (todaySnap != null) {
-                        val rainStr = if (todaySnap.precipMm >= 0.1 || todaySnap.precipProb >= 20) {
-                            String.format(Locale.US, "💧 %.1f mm (%d%%)", todaySnap.precipMm, todaySnap.precipProb)
+                        val rainStr = if (todaySnap.precipMm >= 0.1) {
+                            String.format(Locale.US, "💧 %.1f mm", todaySnap.precipMm)
                         } else {
-                            AppLang.tr(activity, "💧 0 mm", "💧 0 mm")
+                            "💧 0 mm"
                         }
                         rowCard.addView(TextView(activity).apply {
                             text = "⬆️ ${todaySnap.tMax}°  ⬇️ ${todaySnap.tMin}°   ·   $rainStr   ·   💨 ${todaySnap.windMax} km/h"
@@ -315,26 +315,26 @@ object FavoritesCompareAndShareHelper {
                         }
                         dayLine.addView(TextView(activity).apply {
                             text = lbl
-                            textSize = 12.2f
+                            textSize = 12f
                             typeface = Typeface.DEFAULT_BOLD
                             setTextColor(palette.textPrimary)
-                            minWidth = dp(36)
+                            minWidth = dp(32)
                         })
                         val detailText = if (ds == null) {
                             "--"
                         } else {
-                            val em = wmoToEmoji(ds.weatherCode)
-                            val rainStr = if (ds.precipMm >= 0.1 || ds.precipProb >= 20) {
-                                String.format(Locale.US, "💧 %.1f mm (%d%%)", ds.precipMm, ds.precipProb)
+                            val rainStr = if (ds.precipMm >= 0.1) {
+                                String.format(Locale.US, "%.1f mm", ds.precipMm)
                             } else {
-                                "💧 0 mm"
+                                "0 mm"
                             }
-                            "$em ${ds.tMax}°/${ds.tMin}°  ·  $rainStr  ·  💨 ${ds.windMax} km/h"
+                            "${ds.tMax}°/${ds.tMin}° · $rainStr · ${ds.windMax} km/h"
                         }
                         dayLine.addView(TextView(activity).apply {
                             text = detailText
-                            textSize = 12.2f
+                            textSize = 12f
                             setTextColor(palette.textSecondary)
+                            maxLines = 1
                         })
                         rowCard.addView(dayLine)
                     }

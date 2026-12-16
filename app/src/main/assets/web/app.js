@@ -5321,8 +5321,8 @@ function renderFavCompareRows() {
     if (_favCompareMode === 'today') {
       const todayD = snap.days[0];
       const em = _wmoCodeToEmojiShort(snap.curCode);
-      const rainStr = todayD && (todayD.precipMm >= 0.1 || todayD.precipProb >= 20)
-        ? `💧 ${todayD.precipMm.toFixed(1)} mm (${todayD.precipProb}%)`
+      const rainStr = todayD && todayD.precipMm >= 0.1
+        ? `💧 ${todayD.precipMm.toFixed(1)} mm`
         : '💧 0 mm';
       const meta = todayD ? `⬆️ ${todayD.tMax}° ⬇️ ${todayD.tMin}° &nbsp;·&nbsp; ${rainStr} &nbsp;·&nbsp; 💨 ${todayD.windMax} km/h` : '';
       return `<div class="compare-city-card ${isCurrent ? 'current' : ''}" onclick="${clickFn}">
@@ -5342,11 +5342,10 @@ function renderFavCompareRows() {
         if (!d) {
           return `<div class="compare-weekend-line"><span class="compare-weekend-day">${lbl}</span><span class="compare-city-meta">--</span></div>`;
         }
-        const em = _wmoCodeToEmojiShort(d.code);
-        const rainStr = (d.precipMm >= 0.1 || d.precipProb >= 20)
-          ? `💧 ${d.precipMm.toFixed(1)} mm (${d.precipProb}%)`
-          : '💧 0 mm';
-        return `<div class="compare-weekend-line"><span class="compare-weekend-day">${lbl}</span><span class="compare-city-meta">${em} ${d.tMax}°/${d.tMin}° &nbsp;·&nbsp; ${rainStr} &nbsp;·&nbsp; 💨 ${d.windMax} km/h</span></div>`;
+        const rainStr = d.precipMm >= 0.1
+          ? `${d.precipMm.toFixed(1)} mm`
+          : '0 mm';
+        return `<div class="compare-weekend-line"><span class="compare-weekend-day">${lbl}</span><span class="compare-city-meta">${d.tMax}°/${d.tMin}° · ${rainStr} · ${d.windMax} km/h</span></div>`;
       }).join('');
 
       return `<div class="compare-city-card ${isCurrent ? 'current' : ''}" onclick="${clickFn}">
