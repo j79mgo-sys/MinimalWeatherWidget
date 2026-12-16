@@ -2307,6 +2307,24 @@ body.dark-theme .fav-chip.compare-chip {
 .compare-city-name { font-size: 0.9rem; font-weight: 800; color: #1A202C; }
 .compare-city-now { font-size: 1rem; font-weight: 800; color: #1A202C; }
 .compare-city-meta { font-size: 0.78rem; color: #4A5568; }
+.compare-weekend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+.compare-weekend-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.compare-weekend-day {
+  min-width: 34px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #1A202C;
+  flex-shrink: 0;
+}
 .compare-hint {
   font-size: 0.74rem;
   color: #718096;
@@ -2363,6 +2381,7 @@ body.dark-theme .compare-city-card.current,
 body.dark-theme .share-option-card:hover { background: #172554; border-color: #1D4ED8; }
 body.dark-theme .compare-city-name,
 body.dark-theme .compare-city-now,
+body.dark-theme .compare-weekend-day,
 body.dark-theme .share-option-title { color: #F1F5F9; }
 body.dark-theme .compare-city-meta,
 body.dark-theme .share-option-sub { color: #CBD5E1; }

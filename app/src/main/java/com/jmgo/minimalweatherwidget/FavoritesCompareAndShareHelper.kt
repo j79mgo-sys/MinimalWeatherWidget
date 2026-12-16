@@ -224,9 +224,12 @@ object FavoritesCompareAndShareHelper {
 
             val today = LocalDate.now(MADRID_ZONE)
             val nextSat = findUpcomingDayOfWeek(today, DayOfWeek.SATURDAY)
+            val nextFri = nextSat.minusDays(1)
             val nextSun = nextSat.plusDays(1)
+            val friIso = nextFri.toString()
             val satIso = nextSat.toString()
             val sunIso = nextSun.toString()
+            val includeFri = !nextFri.isBefore(today)
 
             for ((target, snap) in loadedResults) {
                 val isCurrent = target.name.equals(currentCity, ignoreCase = true)
@@ -296,24 +299,45 @@ object FavoritesCompareAndShareHelper {
                     }
                 } else {
                     rowCard.addView(topLine)
-                    val satSnap = snap.days.firstOrNull { it.dateIso == satIso }
-                    val sunSnap = snap.days.firstOrNull { it.dateIso == sunIso }
-                    val satLbl = AppLang.tr(activity, "Sáb", "Sat")
-                    val sunLbl = AppLang.tr(activity, "Dom", "Sun")
-
-                    fun formatDayPart(lbl: String, ds: DailySnap?): String {
-                        if (ds == null) return "$lbl: --"
-                        val em = wmoToEmoji(ds.weatherCode)
-                        val rain = if (ds.precipMm >= 0.2) String.format(Locale.US, " 💧%.0fmm", ds.precipMm) else ""
-                        return "$lbl $em ${ds.tMax}°/${ds.tMin}°$rain"
+                    val weekendEntries = buildList {
+                        if (includeFri) {
+                            add(AppLang.tr(activity, "Vie", "Fri") to snap.days.firstOrNull { it.dateIso == friIso })
+                        }
+                        add(AppLang.tr(activity, "Sáb", "Sat") to snap.days.firstOrNull { it.dateIso == satIso })
+                        add(AppLang.tr(activity, "Dom", "Sun") to snap.days.firstOrNull { it.dateIso == sunIso })
                     }
 
-                    rowCard.addView(TextView(activity).apply {
-                        text = "${formatDayPart(satLbl, satSnap)}   ·   ${formatDayPart(sunLbl, sunSnap)}"
-                        textSize = 12.5f
-                        setTextColor(palette.textSecondary)
-                        setPadding(0, dp(4), 0, 0)
-                    })
+                    weekendEntries.forEachIndexed { idx, (lbl, ds) ->
+                        val dayLine = LinearLayout(activity).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(0, if (idx == 0) dp(5) else dp(3), 0, 0)
+                        }
+                        dayLine.addView(TextView(activity).apply {
+                            text = lbl
+                            textSize = 12.2f
+                            typeface = Typeface.DEFAULT_BOLD
+                            setTextColor(palette.textPrimary)
+                            minWidth = dp(36)
+                        })
+                        val detailText = if (ds == null) {
+                            "--"
+                        } else {
+                            val em = wmoToEmoji(ds.weatherCode)
+                            val rainStr = if (ds.precipMm >= 0.1 || ds.precipProb >= 20) {
+                                String.format(Locale.US, "💧 %.1f mm (%d%%)", ds.precipMm, ds.precipProb)
+                            } else {
+                                "💧 0 mm"
+                            }
+                            "$em ${ds.tMax}°/${ds.tMin}°  ·  $rainStr  ·  💨 ${ds.windMax} km/h"
+                        }
+                        dayLine.addView(TextView(activity).apply {
+                            text = detailText
+                            textSize = 12.2f
+                            setTextColor(palette.textSecondary)
+                        })
+                        rowCard.addView(dayLine)
+                    }
                 }
                 listContainer.addView(rowCard)
             }

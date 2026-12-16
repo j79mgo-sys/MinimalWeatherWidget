@@ -5296,8 +5296,12 @@ function renderFavCompareRows() {
     listEl.innerHTML = `<div style="text-align:center; padding:18px; font-size:0.84rem; color:#718096;">${tr('⏳ Cargando previsión de tus localidades...', '⏳ Loading your locations\' forecasts...')}</div>`;
     return;
   }
+  const todayIso = getMadridNowParts().dateStr;
   const satIso = _getUpcomingSaturdayYmd();
+  const friIso = addDaysYmd(satIso, -1);
   const sunIso = addDaysYmd(satIso, 1);
+  const includeFri = friIso >= todayIso;
+  const friLbl = tr('Vie', 'Fri');
   const satLbl = tr('Sáb', 'Sat');
   const sunLbl = tr('Dom', 'Sun');
 
@@ -5329,17 +5333,25 @@ function renderFavCompareRows() {
         <div class="compare-city-meta">${meta}</div>
       </div>`;
     } else {
-      const satD = snap.days.find(d => d.dateIso === satIso);
-      const sunD = snap.days.find(d => d.dateIso === sunIso);
-      const fmtD = (lbl, d) => {
-        if (!d) return `${lbl}: --`;
+      const weekendDays = [];
+      if (includeFri) weekendDays.push({ lbl: friLbl, d: snap.days.find(x => x.dateIso === friIso) });
+      weekendDays.push({ lbl: satLbl, d: snap.days.find(x => x.dateIso === satIso) });
+      weekendDays.push({ lbl: sunLbl, d: snap.days.find(x => x.dateIso === sunIso) });
+
+      const linesHtml = weekendDays.map(({ lbl, d }) => {
+        if (!d) {
+          return `<div class="compare-weekend-line"><span class="compare-weekend-day">${lbl}</span><span class="compare-city-meta">--</span></div>`;
+        }
         const em = _wmoCodeToEmojiShort(d.code);
-        const r = d.precipMm >= 0.2 ? ` 💧${Math.round(d.precipMm)}mm` : '';
-        return `${lbl} ${em} ${d.tMax}°/${d.tMin}°${r}`;
-      };
+        const rainStr = (d.precipMm >= 0.1 || d.precipProb >= 20)
+          ? `💧 ${d.precipMm.toFixed(1)} mm (${d.precipProb}%)`
+          : '💧 0 mm';
+        return `<div class="compare-weekend-line"><span class="compare-weekend-day">${lbl}</span><span class="compare-city-meta">${em} ${d.tMax}°/${d.tMin}° &nbsp;·&nbsp; ${rainStr} &nbsp;·&nbsp; 💨 ${d.windMax} km/h</span></div>`;
+      }).join('');
+
       return `<div class="compare-city-card ${isCurrent ? 'current' : ''}" onclick="${clickFn}">
         <div class="compare-city-top"><span class="compare-city-name">${prefix}${escapeHtml(target.name)}</span></div>
-        <div class="compare-city-meta">${fmtD(satLbl, satD)} &nbsp;·&nbsp; ${fmtD(sunLbl, sunD)}</div>
+        <div class="compare-weekend-list">${linesHtml}</div>
       </div>`;
     }
   }).join('');
