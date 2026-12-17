@@ -1525,6 +1525,16 @@ class MainActivity : ComponentActivity() {
                 }
                 sendBroadcast(intent24h)
             }
+
+            // Actualizar también el widget interactivo «4 días (por horas)»
+            val idsInteractive = manager.getAppWidgetIds(ComponentName(this, WeatherInteractive4DaysWidgetProvider::class.java))
+            if (idsInteractive.isNotEmpty()) {
+                val intentInteractive = Intent(this, WeatherInteractive4DaysWidgetProvider::class.java).apply {
+                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, idsInteractive)
+                }
+                sendBroadcast(intentInteractive)
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

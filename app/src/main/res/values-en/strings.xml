@@ -2,4 +2,6 @@
     <string name="app_name">Minimal Weather Widget</string>
     <string name="widget_custom_description">Customizable 7-day forecast</string>
     <string name="widget_4days_24h_label">4 days + Next 24h</string>
+    <string name="widget_interactive_4days_label">Interactive 4 days (hourly)</string>
+    <string name="widget_interactive_4days_description">Tap a day to view its hourly forecast</string>
 </resources>

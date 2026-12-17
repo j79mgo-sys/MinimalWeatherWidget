@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="100dp"
+    android:maxResizeWidth="530dp"
+    android:maxResizeHeight="280dp"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_weather_interactive_4days"
+    android:previewLayout="@layout/widget_weather_light_preview"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_interactive_4days_description" />

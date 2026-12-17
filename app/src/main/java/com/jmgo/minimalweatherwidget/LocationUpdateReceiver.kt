@@ -93,7 +93,10 @@ class LocationUpdateReceiver : BroadcastReceiver() {
                 val ids24h = manager.getAppWidgetIds(
                     ComponentName(context.applicationContext, Weather4Days24hWidgetProvider::class.java)
                 )
-                ids.isNotEmpty() || ids24h.isNotEmpty()
+                val idsInteractive = manager.getAppWidgetIds(
+                    ComponentName(context.applicationContext, WeatherInteractive4DaysWidgetProvider::class.java)
+                )
+                ids.isNotEmpty() || ids24h.isNotEmpty() || idsInteractive.isNotEmpty()
             } catch (_: Exception) {
                 false
             }

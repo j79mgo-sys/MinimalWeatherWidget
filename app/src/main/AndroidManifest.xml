@@ -69,6 +69,27 @@
                 android:resource="@xml/weather_widget_4days_24h_info" />
         </receiver>
 
+        <!-- Tercer Widget (4 días interactivo: al pulsar un día muestra su previsión por horas) -->
+        <receiver
+            android:name=".WeatherInteractive4DaysWidgetProvider"
+            android:label="@string/widget_interactive_4days_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.jmgo.minimalweatherwidget.ACTION_REFRESH" />
+                <action android:name="com.jmgo.minimalweatherwidget.ACTION_INTERACTIVE_SELECT_DAY" />
+                <action android:name="com.jmgo.minimalweatherwidget.ACTION_INTERACTIVE_BACK_TO_DAYS" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget_interactive_4days_info" />
+        </receiver>
+
         <!-- Receptor interno para actualizaciones de ubicación en segundo plano (>= 3 km) -->
         <receiver
             android:name=".LocationUpdateReceiver"

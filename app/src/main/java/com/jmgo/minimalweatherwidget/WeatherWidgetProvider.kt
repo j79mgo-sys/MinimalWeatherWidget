@@ -194,10 +194,11 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             val appContext = context.applicationContext
             val manager = AppWidgetManager.getInstance(appContext)
             val lightIds = manager.getAppWidgetIds(ComponentName(appContext, LightWeatherWidgetProvider::class.java))
-            val targetClass = if (lightIds.isNotEmpty()) {
-                LightWeatherWidgetProvider::class.java
-            } else {
-                Weather4Days24hWidgetProvider::class.java
+            val ids24h = manager.getAppWidgetIds(ComponentName(appContext, Weather4Days24hWidgetProvider::class.java))
+            val targetClass = when {
+                lightIds.isNotEmpty() -> LightWeatherWidgetProvider::class.java
+                ids24h.isNotEmpty() -> Weather4Days24hWidgetProvider::class.java
+                else -> WeatherInteractive4DaysWidgetProvider::class.java
             }
             val refreshIntent = Intent(appContext, targetClass).apply {
                 action = ACTION_REFRESH
@@ -1170,6 +1171,12 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
             currentUv = currentUv,
             isHourly24h = true,
             overrideOptions = null
+        )
+        // 3. Tercer widget (4 días interactivo: al pulsar un día muestra su previsión por horas)
+        WeatherInteractive4DaysWidgetProvider.updateAllFromCache(
+            context = appContext,
+            currentTemp = currentTemp,
+            currentUv = currentUv
         )
     }
 

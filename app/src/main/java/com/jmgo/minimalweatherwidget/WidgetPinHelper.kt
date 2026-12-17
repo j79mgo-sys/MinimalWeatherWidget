@@ -48,16 +48,17 @@ object WidgetPinHelper {
 
         val options = arrayOf(
             AppLang.tr(activity, "📅 Previsión 7 días (4×2)", "📅 7-day forecast (4×2)"),
-            AppLang.tr(activity, "⏱️ 4 días + Próximas 24h", "⏱️ 4 days + Next 24h")
+            AppLang.tr(activity, "⏱️ 4 días + Próximas 24h", "⏱️ 4 days + Next 24h"),
+            AppLang.tr(activity, "👆 4 días interactivo (por horas)", "👆 Interactive 4 days (hourly)")
         )
 
         AlertDialog.Builder(activity)
             .setTitle(AppLang.tr(activity, "➕ Añadir widget al inicio", "➕ Add widget to home screen"))
             .setItems(options) { _, which ->
-                val providerClass = if (which == 0) {
-                    LightWeatherWidgetProvider::class.java
-                } else {
-                    Weather4Days24hWidgetProvider::class.java
+                val providerClass = when (which) {
+                    0 -> LightWeatherWidgetProvider::class.java
+                    1 -> Weather4Days24hWidgetProvider::class.java
+                    else -> WeatherInteractive4DaysWidgetProvider::class.java
                 }
                 pinProvider(activity, manager, providerClass)
             }

@@ -48,13 +48,14 @@
       <div class="day-nav-bar" id="dayNavBar" style="display:none;"></div>
     </div>
 
-    <!-- SELECTOR DE WIDGET: 7 DÍAS / 4 DÍAS + PRÓXIMAS 24H -->
+    <!-- SELECTOR DE WIDGET: 7 DÍAS / 4 DÍAS + PRÓXIMAS 24H / 4 DÍAS INTERACTIVO -->
     <div class="widget-mode-switcher">
       <button class="widget-mode-pill active" id="btnWidgetMode7d" onclick="setWidgetViewMode('7d')">📅 7 días</button>
       <button class="widget-mode-pill" id="btnWidgetMode24h" onclick="setWidgetViewMode('24h')">⏱️ 4 días + 24h</button>
+      <button class="widget-mode-pill" id="btnWidgetModeInteractive" onclick="setWidgetViewMode('interactive')">👆 4 días (horas)</button>
     </div>
 
-    <!-- 1. CLON EXACTO DE LOS WIDGETS (7 días 4×2 y 4 días + Próximas 24h) -->
+    <!-- 1. CLON EXACTO DE LOS WIDGETS (7 días 4×2, 4 días + 24h y 4 días interactivo) -->
     <div class="widget-shell" id="widgetShell" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" style="cursor:pointer;" title="Ir arriba del todo">
       <div class="widget-bg-layer" id="widgetBgLayer"></div>
       <div class="widget-inner">
@@ -67,6 +68,7 @@
           <div class="widget-cols-row" id="widgetRow1"></div>
           <div class="widget-cols-row" id="widgetRow2"></div>
           <div class="widget-24h-grid" id="widget24hGrid" style="display:none;"></div>
+          <div class="widget-interactive-detail" id="widgetInteractiveDetail" style="display:none;"></div>
         </div>
       </div>
     </div>
