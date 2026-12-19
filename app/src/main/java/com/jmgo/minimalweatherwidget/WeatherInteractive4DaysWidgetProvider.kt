@@ -188,18 +188,19 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
         )
 
         private val DAY_SLOTS = listOf(
-            SlotSpec("0–3", 0..3, isNight = true),
-            SlotSpec("4–7", 4..7, isNight = true),
-            SlotSpec("9", 8..10, isNight = false),
-            SlotSpec("12", 11..13, isNight = false),
-            SlotSpec("15", 14..16, isNight = false),
-            SlotSpec("18", 17..19, isNight = false),
-            SlotSpec("21", 20..23, isNight = false)
+            SlotSpec("0-3", 0..3, isNight = true),
+            SlotSpec("4-7", 4..7, isNight = true),
+            SlotSpec("8-10", 8..10, isNight = false),
+            SlotSpec("11-13", 11..13, isNight = false),
+            SlotSpec("14-16", 14..16, isNight = false),
+            SlotSpec("17-19", 17..19, isNight = false),
+            SlotSpec("20-23", 20..23, isNight = false)
         )
 
         private data class DayHourlySlot(
             val label: String,
             val isNight: Boolean,
+            val isSunset: Boolean,
             val isPast: Boolean,
             val icon: String,
             val avgWindSpeed: Int?,
@@ -606,7 +607,9 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             )
             val dayTextDp = (10.5f * 2.3f).coerceAtMost(topHeightDp * 0.62f)
             val camTextDp = dayTextDp * 0.85f
-            val hourlyTimeTextDp = (uniformTextDp * 0.86f).coerceIn(10f, 14f)
+            val hourlyColWidthDp = if (hasExactSize) ((widgetWidthDp * 0.745f) / 7f).coerceAtLeast(28f) else 36f
+            val maxTimeByWidth = (hourlyColWidthDp / 3.25f).coerceIn(9f, 12.5f)
+            val hourlyTimeTextDp = minOf((uniformTextDp * 0.80f).coerceIn(9.5f, 12.5f), maxTimeByWidth)
             val hourlyIconTextDp = (topHeightDp * 0.40f).coerceIn(13f, 20f)
 
             if (hasExactSize) {
@@ -699,6 +702,7 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             val dividerColor = if (palette.isDark) Color.parseColor("#334155") else Color.parseColor("#D8E0EA")
             val nightSplitColor = if (palette.isDark) Color.parseColor("#475569") else Color.parseColor("#B8C7D9")
             val nightBgColor = if (palette.isDark) Color.parseColor("#2463B3ED") else Color.parseColor("#182B6CB0")
+            val sunsetBgColor = if (palette.isDark) Color.parseColor("#28F6AD55") else Color.parseColor("#24ED8936")
             val timeTextColor = if (palette.isDark) Color.parseColor("#CBD5E1") else Color.parseColor("#4A5568")
             val pastTimeColor = if (palette.isDark) Color.parseColor("#64748B") else Color.parseColor("#A0AEC0")
 
@@ -710,12 +714,13 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             for (i in DAY_SLOTS.indices) {
                 val slot = slots[i]
 
-                // Sombreado de noche en 0–3 y 4–7
-                views.setInt(
-                    colIds[i],
-                    "setBackgroundColor",
-                    if (slot.isNight) nightBgColor else Color.TRANSPARENT
-                )
+                // Sombreado de noche (0–3 y 4–7) y tono naranja suave en la columna del atardecer
+                val colBgColor = when {
+                    slot.isSunset -> sunsetBgColor
+                    slot.isNight -> nightBgColor
+                    else -> Color.TRANSPARENT
+                }
+                views.setInt(colIds[i], "setBackgroundColor", colBgColor)
 
                 // Misma altura de zona superior que el icono del día + mismo tamaño de texto que el día
                 if (hasExactSize) {
@@ -955,22 +960,32 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             val isToday = (targetDate == nowDate)
             val minHour = if (isToday) LocalTime.now().hour else 0
 
+            val savedLat = prefs.getFloat("lat", 36.4578f).toDouble()
+            val savedLon = prefs.getFloat("lon", -5.9272f).toDouble()
+            val fallbackSunsetHour = try {
+                MainActivityHelper.calculateSunTimesStatic(targetDate, savedLat, savedLon).sunsetHour
+            } catch (_: Exception) {
+                -1
+            }
+
             // 1. Fuente principal: JSON crudo de Open-Meteo
             val rawJson = prefs.getString("cached_open_meteo_raw_json", null)
             if (!rawJson.isNullOrBlank()) {
-                computeBundleFromOpenMeteoJson(rawJson, targetDateStr, minHour, baseDay)?.let { return it }
+                computeBundleFromOpenMeteoJson(rawJson, targetDateStr, minHour, baseDay, fallbackSunsetHour)?.let { return it }
             }
 
             // 2. Respaldo: array horario guardado por MainActivity
             val mainHourlyJson = prefs.getString("cached_hourly_json", null)
             if (!mainHourlyJson.isNullOrBlank()) {
-                computeBundleFromMainHourlyJson(mainHourlyJson, targetDateStr, minHour, baseDay)?.let { return it }
+                computeBundleFromMainHourlyJson(mainHourlyJson, targetDateStr, minHour, baseDay, fallbackSunsetHour)?.let { return it }
             }
 
             val emptySlots = DAY_SLOTS.map {
+                val isSlotNight = it.isNight || (fallbackSunsetHour >= 0 && it.hours.first > fallbackSunsetHour)
                 DayHourlySlot(
                     label = it.label,
-                    isNight = it.isNight,
+                    isNight = isSlotNight,
+                    isSunset = fallbackSunsetHour in it.hours,
                     isPast = it.hours.last < minHour,
                     icon = "",
                     avgWindSpeed = null,
@@ -987,7 +1002,8 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             rawJson: String,
             targetDateStr: String,
             minHour: Int,
-            baseDay: WeatherWidgetProvider.DayForecast
+            baseDay: WeatherWidgetProvider.DayForecast,
+            fallbackSunsetHour: Int
         ): ConsistentDayBundle? {
             val root = try {
                 JSONObject(rawJson)
@@ -1003,6 +1019,23 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             val rainArr = hourly.optJSONArray("precipitation")
             val uvArr = hourly.optJSONArray("uv_index")
             val codeArr = hourly.optJSONArray("weather_code")
+
+            // Hora exacta del atardecer para el día seleccionado
+            var sunsetHour = fallbackSunsetHour
+            val dailyObj = root.optJSONObject("daily")
+            val dailyTimes = dailyObj?.optJSONArray("time")
+            val dailySunsets = dailyObj?.optJSONArray("sunset")
+            if (dailyTimes != null && dailySunsets != null) {
+                for (i in 0 until minOf(dailyTimes.length(), dailySunsets.length())) {
+                    if (dailyTimes.optString(i, "").startsWith(targetDateStr)) {
+                        val sIso = dailySunsets.optString(i, "")
+                        if (sIso.length >= 13) {
+                            sIso.substring(11, 13).toIntOrNull()?.let { sunsetHour = it }
+                        }
+                        break
+                    }
+                }
+            }
 
             val hourToIdx = HashMap<Int, Int>(24)
             for (i in 0 until times.length()) {
@@ -1117,16 +1150,19 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
                 }
 
                 val isPast = (validHoursInSlot == 0)
+                val isSlotSunset = sunsetHour in spec.hours
+                val isSlotNight = spec.isNight || (sunsetHour >= 0 && spec.hours.first > sunsetHour)
                 val avgDeg = if (dirCount > 0) {
                     (((Math.toDegrees(atan2(sinSum, cosSum)) % 360.0) + 360.0) % 360.0).roundToInt()
                 } else {
                     0
                 }
-                val slotIcon = if (isPast) "" else pickSlotEmoji(slotCodes, rainTotal, spec.isNight)
+                val slotIcon = if (isPast) "" else pickSlotEmoji(slotCodes, rainTotal, isSlotNight)
 
                 DayHourlySlot(
                     label = spec.label,
-                    isNight = spec.isNight,
+                    isNight = isSlotNight,
+                    isSunset = isSlotSunset,
                     isPast = isPast,
                     icon = slotIcon,
                     avgWindSpeed = if (windCount > 0) (windSum / windCount).roundToInt() else null,
@@ -1180,7 +1216,8 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             arrJson: String,
             targetDateStr: String,
             minHour: Int,
-            baseDay: WeatherWidgetProvider.DayForecast
+            baseDay: WeatherWidgetProvider.DayForecast,
+            fallbackSunsetHour: Int
         ): ConsistentDayBundle? {
             val arr = try {
                 JSONArray(arrJson)
@@ -1271,6 +1308,8 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
                 }
 
                 val isPast = (validHoursInSlot == 0)
+                val isSlotSunset = fallbackSunsetHour in spec.hours
+                val isSlotNight = spec.isNight || (fallbackSunsetHour >= 0 && spec.hours.first > fallbackSunsetHour)
                 val avgDeg = if (dirCount > 0) {
                     (((Math.toDegrees(atan2(sinSum, cosSum)) % 360.0) + 360.0) % 360.0).roundToInt()
                 } else {
@@ -1279,13 +1318,20 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
                 val finalIcon = when {
                     isPast -> ""
                     rainTotal > 0.0001 -> "🌧️"
+                    isSlotNight -> when (bestIcon) {
+                        "☀️" -> "🌙"
+                        "⛅" -> "☁️"
+                        "" -> "🌙"
+                        else -> bestIcon
+                    }
                     bestIcon.isNotEmpty() -> bestIcon
-                    else -> if (spec.isNight) "🌙" else "⛅"
+                    else -> "⛅"
                 }
 
                 DayHourlySlot(
                     label = spec.label,
-                    isNight = spec.isNight,
+                    isNight = isSlotNight,
+                    isSunset = isSlotSunset,
                     isPast = isPast,
                     icon = finalIcon,
                     avgWindSpeed = if (windCount > 0) (windSum / windCount).roundToInt() else null,
@@ -1325,7 +1371,16 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
                 if (codes.any { it in 71..77 }) return "❄️"
                 return "🌧️"
             }
-            // Sin precipitación: nunca mostramos icono de lluvia; elegimos el cielo predominante
+            // En franjas nocturnas nunca mostramos sol: despejado/poco nuboso -> luna, nuboso -> nube
+            if (isNight) {
+                var clearCnt = 0
+                var cloudyCnt = 0
+                for (c in codes) {
+                    if (c == 0 || c == 1) clearCnt++ else cloudyCnt++
+                }
+                return if (clearCnt >= cloudyCnt) "🌙" else "☁️"
+            }
+            // Sin precipitación de día: elegimos el cielo predominante
             var overcastCnt = 0
             var partlyCnt = 0
             var clearCnt = 0
@@ -1339,7 +1394,7 @@ class WeatherInteractive4DaysWidgetProvider : AppWidgetProvider() {
             return when {
                 overcastCnt >= partlyCnt && overcastCnt >= clearCnt -> "☁️"
                 partlyCnt >= clearCnt -> "⛅"
-                else -> if (isNight) "🌙" else "☀️"
+                else -> "☀️"
             }
         }
 

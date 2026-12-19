@@ -906,12 +906,12 @@
                     android:baselineAligned="false"
                     android:orientation="horizontal">
 
-                    <!-- Columna 0: 0–3 (noche) -->
+                    <!-- Columna 0: 0-3 (noche) -->
                     <LinearLayout
                         android:id="@+id/dhCol0"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="1.10"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -928,9 +928,9 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="0–3"
+                                android:text="0-3"
                                 android:textColor="#4A5568"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1018,12 +1018,12 @@
                         android:background="#D8E0EA"
                         android:contentDescription="@null" />
 
-                    <!-- Columna 1: 4–7 (noche) -->
+                    <!-- Columna 1: 4-7 (noche) -->
                     <LinearLayout
                         android:id="@+id/dhCol1"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="1.10"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -1040,9 +1040,9 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="4–7"
+                                android:text="4-7"
                                 android:textColor="#4A5568"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1130,12 +1130,12 @@
                         android:background="#B8C7D9"
                         android:contentDescription="@null" />
 
-                    <!-- Columna 2: 9 -->
+                    <!-- Columna 2: 8-10 -->
                     <LinearLayout
                         android:id="@+id/dhCol2"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="0.96"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -1152,9 +1152,9 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="9"
+                                android:text="8-10"
                                 android:textColor="#4A5568"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1242,12 +1242,12 @@
                         android:background="#D8E0EA"
                         android:contentDescription="@null" />
 
-                    <!-- Columna 3: 12 -->
+                    <!-- Columna 3: 11-13 -->
                     <LinearLayout
                         android:id="@+id/dhCol3"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="0.96"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -1264,9 +1264,9 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="12"
+                                android:text="11-13"
                                 android:textColor="#4A5568"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1354,12 +1354,12 @@
                         android:background="#D8E0EA"
                         android:contentDescription="@null" />
 
-                    <!-- Columna 4: 15 -->
+                    <!-- Columna 4: 14-16 -->
                     <LinearLayout
                         android:id="@+id/dhCol4"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="0.96"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -1376,9 +1376,9 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="15"
+                                android:text="14-16"
                                 android:textColor="#4A5568"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1466,12 +1466,12 @@
                         android:background="#D8E0EA"
                         android:contentDescription="@null" />
 
-                    <!-- Columna 5: 18 -->
+                    <!-- Columna 5: 17-19 -->
                     <LinearLayout
                         android:id="@+id/dhCol5"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="0.96"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -1488,9 +1488,9 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="18"
+                                android:text="17-19"
                                 android:textColor="#4A5568"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1578,12 +1578,12 @@
                         android:background="#D8E0EA"
                         android:contentDescription="@null" />
 
-                    <!-- Columna 6: 21 -->
+                    <!-- Columna 6: 20-23 -->
                     <LinearLayout
                         android:id="@+id/dhCol6"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="0.96"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -1600,9 +1600,9 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
-                                android:text="21"
+                                android:text="20-23"
                                 android:textColor="#4A5568"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView

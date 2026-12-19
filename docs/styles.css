@@ -1191,7 +1191,7 @@ body {
 }
 .widget-interactive-hourly {
   display: grid;
-  grid-template-columns: 1.10fr 1.10fr repeat(5, 0.96fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   align-items: stretch;
   min-width: 0;
 }
@@ -1221,9 +1221,10 @@ body {
   min-width: 0;
 }
 .widget-ih-time {
-  font-size: 0.72rem;
+  font-size: 0.65rem;
   font-weight: 800;
   line-height: 1.05;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .widget-ih-icon {

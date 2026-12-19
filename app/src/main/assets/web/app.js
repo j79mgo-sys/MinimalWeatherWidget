@@ -1316,6 +1316,7 @@ function renderWidgetScrollable(data) {
     ? palette.green
     : (currentTempNum >= 30 ? palette.red : (currentTempNum <= 10 ? palette.blue : palette.green));
 
+  const daysLetters = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   const headerLeft = document.getElementById('wHeaderLeft');
   if (headerLeft) {
     const tempHtml = currentTempNum !== null
@@ -1331,7 +1332,6 @@ function renderWidgetScrollable(data) {
 
   const daily = data.daily;
   const hourly = data.hourly;
-  const daysLetters = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   const nowHour = nowParts.hour;
   const nowMins = nowParts.hour * 60 + nowParts.minute;
 
@@ -1483,9 +1483,10 @@ function renderWidgetScrollable(data) {
     const tempHtml = `${renderThermometerSvg(tempColor)}<span style="color:${tempColor};">${maxT} / ${minT}</span>`;
 
     // Fila 3: Lluvia (en modo interactivo, muestra también "0" si 0 < rainMm < 0,5 para coincidir con las horas)
+    const isInteractiveMode = (currentWidgetViewMode === 'interactive');
     const roundedRain = Math.round(rainMm);
     let rainHtml = '&nbsp;';
-    if (currentWidgetViewMode === 'interactive' && d < 4) {
+    if (isInteractiveMode && d < 4) {
       if (rainMm > 0.0001) {
         const rainLbl = rainMm < 0.5 ? '0' : String(roundedRain);
         rainHtml = `${renderUmbrellaSvg(palette.rainBlue)}<span style="color:${palette.rainBlue};">${rainLbl}</span>`;
@@ -1530,7 +1531,7 @@ function renderWidgetScrollable(data) {
     `;
     dayInnerHtmls.push(innerHtml);
 
-    const interactiveAttr = (d < 4 && currentWidgetViewMode === 'interactive')
+    const interactiveAttr = (d < 4 && isInteractiveMode)
       ? ` onclick="selectInteractiveWidgetDay(${d}, event)" title="${tr('Ver previsión por horas', 'View hourly forecast')}"`
       : ` title="${tr('Ir arriba del todo', 'Scroll to top')}"`;
 
@@ -1554,12 +1555,17 @@ function renderWidgetScrollable(data) {
   // Renderizar también la 2.ª fila del widget «4 días + 24h» (8 columnas × 3h = 24h con medias)
   render24hGridWidgetWeb(data, palette);
 
-  // Vista interactiva: día seleccionado a la izquierda + 7 franjas horarias a la derecha
+  // Vista interactiva: si hay un día pulsado, mostrar resumen izquierda + 7 franjas horarias
   if (currentWidgetViewMode === 'interactive' && interactiveSelectedDayIdx >= 0 && interactiveSelectedDayIdx < Math.min(4, dayInnerHtmls.length)) {
     if (row1El) row1El.style.display = 'none';
     if (detailEl) {
       detailEl.style.display = 'grid';
-      renderInteractiveDayDetailWeb(data, palette, interactiveSelectedDayIdx, dayInnerHtmls[interactiveSelectedDayIdx]);
+      renderInteractiveDayDetailWeb(
+        data,
+        palette,
+        interactiveSelectedDayIdx,
+        dayInnerHtmls[interactiveSelectedDayIdx]
+      );
     }
   } else {
     if (row1El) row1El.style.display = 'grid';
@@ -1720,6 +1726,14 @@ function pickInteractiveSlotEmojiWeb(codes, rainTotal, isNight) {
     if (codes.some(c => c >= 71 && c <= 77)) return '❄️';
     return '🌧️';
   }
+  if (isNight) {
+    let clearCnt = 0, cloudyCnt = 0;
+    for (const c of codes) {
+      if (c === 0 || c === 1) clearCnt++;
+      else cloudyCnt++;
+    }
+    return clearCnt >= cloudyCnt ? '🌙' : '☁️';
+  }
   let overcastCnt = 0, partlyCnt = 0, clearCnt = 0;
   for (const c of codes) {
     if (c === 0) clearCnt++;
@@ -1728,7 +1742,7 @@ function pickInteractiveSlotEmojiWeb(codes, rainTotal, isNight) {
   }
   if (overcastCnt >= partlyCnt && overcastCnt >= clearCnt) return '☁️';
   if (partlyCnt >= clearCnt) return '⛅';
-  return isNight ? '🌙' : '☀️';
+  return '☀️';
 }
 
 function renderInteractiveDayDetailWeb(data, palette, dayIdx, selectedCardInnerHtml) {
@@ -1752,19 +1766,29 @@ function renderInteractiveDayDetailWeb(data, palette, dayIdx, selectedCardInnerH
   }
 
   const slotSpecs = [
-    { label: '0–3', hours: [0, 1, 2, 3], isNight: true },
-    { label: '4–7', hours: [4, 5, 6, 7], isNight: true },
-    { label: '9', hours: [8, 9, 10], isNight: false },
-    { label: '12', hours: [11, 12, 13], isNight: false },
-    { label: '15', hours: [14, 15, 16], isNight: false },
-    { label: '18', hours: [17, 18, 19], isNight: false },
-    { label: '21', hours: [20, 21, 22, 23], isNight: false }
+    { label: '0-3', hours: [0, 1, 2, 3], isNight: true },
+    { label: '4-7', hours: [4, 5, 6, 7], isNight: true },
+    { label: '8-10', hours: [8, 9, 10], isNight: false },
+    { label: '11-13', hours: [11, 12, 13], isNight: false },
+    { label: '14-16', hours: [14, 15, 16], isNight: false },
+    { label: '17-19', hours: [17, 18, 19], isNight: false },
+    { label: '20-23', hours: [20, 21, 22, 23], isNight: false }
   ];
 
   const windThreshold = parseFloat(localStorage.getItem('notif_wind_threshold') || '35');
   const nightBg = palette.isDark ? 'rgba(99, 179, 237, 0.14)' : 'rgba(43, 108, 176, 0.09)';
+  const sunsetBg = palette.isDark ? 'rgba(246, 173, 85, 0.16)' : 'rgba(237, 137, 54, 0.14)';
   const timeColor = palette.isDark ? '#CBD5E1' : '#4A5568';
   const pastTimeColor = palette.isDark ? '#64748B' : '#A0AEC0';
+
+  let sunsetHour = -1;
+  if (data.daily.sunset && data.daily.sunset[dayIdx] && data.daily.sunset[dayIdx].length >= 13) {
+    const parsedSunsetH = parseInt(data.daily.sunset[dayIdx].substring(11, 13), 10);
+    if (!Number.isNaN(parsedSunsetH)) sunsetHour = parsedSunsetH;
+  }
+  if (sunsetHour < 0 && currentLat !== null && currentLon !== null) {
+    sunsetHour = calculateSunTimesStatic(targetDateStr, currentLat, currentLon).sunsetHour;
+  }
 
   const colsHtml = slotSpecs.map((spec, sIdx) => {
     let windSum = 0, windCnt = 0;
@@ -1820,7 +1844,9 @@ function renderInteractiveDayDetailWeb(data, palette, dayIdx, selectedCardInnerH
     }
 
     const isPast = validHours === 0;
-    const bgStyle = spec.isNight ? `background:${nightBg};` : '';
+    const isSunset = sunsetHour >= 0 && spec.hours.includes(sunsetHour);
+    const isNightSlot = spec.isNight || (sunsetHour >= 0 && spec.hours[0] > sunsetHour);
+    const bgStyle = isSunset ? `background:${sunsetBg};` : (isNightSlot ? `background:${nightBg};` : '');
     const splitClass = sIdx === 2 ? ' night-split' : '';
 
     if (isPast) {
@@ -1838,7 +1864,7 @@ function renderInteractiveDayDetailWeb(data, palette, dayIdx, selectedCardInnerH
       `;
     }
 
-    const slotIcon = pickInteractiveSlotEmojiWeb(slotCodes, rainTotal, spec.isNight);
+    const slotIcon = pickInteractiveSlotEmojiWeb(slotCodes, rainTotal, isNightSlot);
     const avgWind = windCnt > 0 ? Math.round(windSum / windCnt) : null;
     const avgDeg = dirCnt > 0
       ? Math.round((((Math.atan2(sinSum, cosSum) * 180) / Math.PI) % 360 + 360) % 360)

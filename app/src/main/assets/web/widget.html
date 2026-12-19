@@ -47,8 +47,8 @@
 
     .widget-mode-switcher {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
     }
 
     .widget-mode-pill {
@@ -56,10 +56,13 @@
       background: #FFFFFF;
       color: #2B6CB0;
       border-radius: 10px;
-      padding: 6px 8px;
-      font-size: 0.78rem;
+      padding: 6px 4px;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
       line-height: 1.2;
     }
@@ -283,12 +286,132 @@
       color: #64748B;
     }
 
+    .widget-interactive-detail {
+      display: grid;
+      grid-template-columns: 25.5% minmax(0, 1fr);
+      gap: 3px;
+      width: 100%;
+      align-items: stretch;
+      padding: 2px 1px;
+    }
+
+    .widget-selected-day-card {
+      display: grid;
+      grid-template-rows: 44px repeat(4, 21px);
+      align-items: center;
+      justify-items: center;
+      border-radius: 12px;
+      border: 1px solid #90CDF4;
+      background: #EBF8FF;
+      padding: 2px 1px;
+      min-width: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .widget-selected-day-card .widget-col-top {
+      margin-bottom: 0;
+      height: 100%;
+    }
+
+    .widget-selected-day-card .widget-data-row {
+      min-height: 0;
+      height: 100%;
+    }
+
+    .widget-selected-day-card:active {
+      transform: scale(0.97);
+    }
+
+    .widget-selected-day-card.dark {
+      background: #1E344A;
+      border-color: #63B3ED;
+    }
+
+    .widget-interactive-hourly {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      align-items: stretch;
+      min-width: 0;
+    }
+
+    .widget-ih-col {
+      display: grid;
+      grid-template-rows: 44px repeat(4, 21px);
+      align-items: center;
+      justify-items: center;
+      min-width: 0;
+      padding: 2px 0;
+      border-left: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .widget-ih-col:first-child {
+      border-left: none;
+    }
+
+    .widget-ih-col.night-split {
+      border-left: 1.5px solid rgba(148, 163, 184, 0.7);
+    }
+
+    .widget-ih-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .widget-ih-time {
+      font-size: 0.65rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .widget-ih-icon {
+      font-size: 0.96rem;
+      line-height: 1.05;
+      min-height: 16px;
+    }
+
+    .widget-ih-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .widget-ih-wind {
+      gap: 1px;
+    }
+
+    .widget-ih-wind .widget-svg-icon {
+      width: 10px;
+      height: 10px;
+      margin-right: 0;
+    }
+
+    .widget-col.interactive-clickable {
+      cursor: pointer;
+    }
+
     @media (max-width: 350px) {
       .widget-weather-icon { font-size: 1.75rem; }
       .widget-wind-row, .widget-rain-row, .widget-row4 { font-size: 0.72rem; }
       .widget-temp-row { font-size: 0.76rem; }
       .widget-24h-cell { font-size: 0.72rem; }
       .widget-24h-wind-cell { font-size: 0.68rem; }
+      .widget-ih-time { font-size: 0.58rem; }
+      .widget-ih-cell { font-size: 0.70rem; }
     }
   </style>
 </head>
@@ -297,6 +420,7 @@
     <div class="widget-mode-switcher">
       <button type="button" class="widget-mode-pill active" id="btnWidgetMode7d" onclick="setWidgetViewMode('7d')">📅 7 días</button>
       <button type="button" class="widget-mode-pill" id="btnWidgetMode24h" onclick="setWidgetViewMode('24h')">⏱️ 4 días + 24h</button>
+      <button type="button" class="widget-mode-pill" id="btnWidgetModeInteractive" onclick="setWidgetViewMode('interactive')">👆 4 días (horas)</button>
     </div>
 
     <div class="widget-shell" id="widgetShell">
@@ -311,6 +435,7 @@
           <div class="widget-cols-row" id="widgetRow1" style="display:none;"></div>
           <div class="widget-cols-row" id="widgetRow2" style="display:none;"></div>
           <div class="widget-24h-grid" id="widget24hGrid" style="display:none;"></div>
+          <div class="widget-interactive-detail" id="widgetInteractiveDetail" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -352,7 +477,13 @@
       const alphaPct = parseNumParam('alpha', DEFAULT_WIDGET_BG_ALPHA, 0, 100);
       const initialModeParam = (params.get('mode') || '7d').toLowerCase();
 
-      let currentWidgetViewMode = (initialModeParam === '24h' || initialModeParam === 'slots') ? '24h' : '7d';
+      let currentWidgetViewMode = '7d';
+      if (initialModeParam === '24h' || initialModeParam === 'slots') {
+        currentWidgetViewMode = '24h';
+      } else if (initialModeParam === 'interactive' || initialModeParam === '7h') {
+        currentWidgetViewMode = 'interactive';
+      }
+      let interactiveSelectedDayIdx = -1;
       let lastWeatherData = null;
 
       function isEnglish() {
@@ -384,8 +515,10 @@
 
         const b7 = document.getElementById('btnWidgetMode7d');
         const b24 = document.getElementById('btnWidgetMode24h');
+        const bInt = document.getElementById('btnWidgetModeInteractive');
         if (b7) b7.textContent = tr('📅 7 días', '📅 7 days');
         if (b24) b24.textContent = tr('⏱️ 4 días + 24h', '⏱️ 4 days + 24h');
+        if (bInt) bInt.textContent = tr('👆 4 días (horas)', '👆 4 days (hourly)');
 
         const statusEl = document.getElementById('widgetStatusMsg');
         if (statusEl && !lastWeatherData) {
@@ -713,6 +846,10 @@
           ? palette.green
           : (currentTempNum >= 30 ? palette.red : (currentTempNum <= 10 ? palette.blue : palette.green));
 
+        const daysLetters = isEnglish()
+          ? ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+          : ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+
         const headerLeft = document.getElementById('wHeaderLeft');
         if (headerLeft) {
           const tempHtml = currentTempNum !== null
@@ -729,12 +866,11 @@
 
         const daily = data.daily;
         const hourly = data.hourly;
-        const daysLetters = isEnglish()
-          ? ['S', 'M', 'T', 'W', 'T', 'F', 'S']
-          : ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
         const nowHour = nowParts.hour;
         const nowMins = nowParts.hour * 60 + nowParts.minute;
+        const isInteractiveMode = (currentWidgetViewMode === 'interactive');
 
+        const dayInnerHtmls = [];
         let row1Html = '';
         let row2Html = '';
 
@@ -753,24 +889,29 @@
           let wGust = Math.round(daily.wind_gusts_10m_max ? (daily.wind_gusts_10m_max[d] ?? 0) : 0);
           let wDeg = Math.round(daily.wind_direction_10m_dominant ? (daily.wind_direction_10m_dominant[d] ?? 0) : 0);
           let weatherCode = daily.weather_code[d] ?? 0;
+          let dayCodes = [];
 
-          if (d === 0 && hourly && hourly.time) {
+          if (hourly && hourly.time && (d === 0 || (isInteractiveMode && d < 4))) {
             const remTemps = [];
             let remRain = 0;
             let remWind = 0;
             let remGust = 0;
             let remFirstCode = null;
+            const minH = d === 0 ? nowHour : 0;
 
             for (let k = 0; k < hourly.time.length; k++) {
               const tStr = hourly.time[k];
               if (!tStr.startsWith(fechaStr)) continue;
               const h = parseInt(tStr.substring(11, 13), 10) || 0;
-              if (h < nowHour) continue;
+              if (h < minH) continue;
               if (hourly.temperature_2m[k] != null) remTemps.push(hourly.temperature_2m[k]);
-              if (hourly.precipitation[k] != null) remRain += hourly.precipitation[k];
+              if (hourly.precipitation[k] != null && hourly.precipitation[k] > 0) remRain += hourly.precipitation[k];
               if (hourly.wind_speed_10m[k] != null) remWind = Math.max(remWind, hourly.wind_speed_10m[k]);
               if (hourly.wind_gusts_10m && hourly.wind_gusts_10m[k] != null) remGust = Math.max(remGust, hourly.wind_gusts_10m[k]);
-              if (remFirstCode === null && hourly.weather_code[k] != null) remFirstCode = hourly.weather_code[k];
+              if (hourly.weather_code[k] != null) {
+                if (remFirstCode === null) remFirstCode = hourly.weather_code[k];
+                dayCodes.push(hourly.weather_code[k]);
+              }
             }
             if (remTemps.length > 0) {
               maxT = Math.round(Math.max(...remTemps));
@@ -782,7 +923,9 @@
             if (remFirstCode !== null) weatherCode = remFirstCode;
           }
 
-          const icon = wmoToEmoji(weatherCode);
+          const icon = (isInteractiveMode && d < 4 && dayCodes.length > 0)
+            ? pickInteractiveSlotEmoji(dayCodes, rainMm, false)
+            : wmoToEmoji(weatherCode);
           const arrow = degToArrow(wDeg);
 
           let uvStart = '';
@@ -842,9 +985,15 @@
           const tempHtml = `${renderThermometerSvg(tempColor)}<span style="color:${tempColor};">${maxT} / ${minT}</span>`;
 
           const roundedRain = Math.round(rainMm);
-          const rainHtml = roundedRain >= 1
-            ? `${renderUmbrellaSvg(palette.rainBlue)}<span style="color:${palette.rainBlue};">${roundedRain}</span>`
-            : '&nbsp;';
+          let rainHtml = '&nbsp;';
+          if (isInteractiveMode && d < 4) {
+            if (rainMm > 0.0001) {
+              const rainLbl = rainMm < 0.5 ? '0' : String(roundedRain);
+              rainHtml = `${renderUmbrellaSvg(palette.rainBlue)}<span style="color:${palette.rainBlue};">${rainLbl}</span>`;
+            }
+          } else if (roundedRain >= 1) {
+            rainHtml = `${renderUmbrellaSvg(palette.rainBlue)}<span style="color:${palette.rainBlue};">${roundedRain}</span>`;
+          }
 
           const row4Html = uvFormatted
             ? `<span style="color:${palette.orange};">UV</span> <span style="color:${palette.red};">${uvFormatted}</span>`
@@ -854,8 +1003,7 @@
           const dayPillBg = isWeekend ? palette.weekendPillBg : palette.dayPillBg;
           const dayPillColor = isWeekend ? palette.weekendText : palette.dayText;
 
-          const colHtml = `
-            <div class="widget-col" style="${colBgStyle}">
+          const innerHtml = `
               <div class="widget-col-top">
                 <div class="widget-pills-col">
                   <div class="widget-day-pill" style="background:${dayPillBg}; color:${dayPillColor};">${dayLetter}</div>
@@ -867,6 +1015,17 @@
               <div class="widget-data-row widget-temp-row">${tempHtml}</div>
               <div class="widget-data-row widget-rain-row">${rainHtml}</div>
               <div class="widget-data-row widget-row4">${row4Html}</div>
+          `;
+          dayInnerHtmls.push(innerHtml);
+
+          const interactiveClass = (d < 4 && isInteractiveMode) ? ' interactive-clickable' : '';
+          const interactiveAttr = (d < 4 && isInteractiveMode)
+            ? ` onclick="selectInteractiveWidgetDay(${d}, event)" title="${tr('Ver previsión por horas', 'View hourly forecast')}"`
+            : '';
+
+          const colHtml = `
+            <div class="widget-col${interactiveClass}" style="${colBgStyle}"${interactiveAttr}>
+              ${innerHtml}
             </div>
           `;
 
@@ -880,19 +1039,242 @@
         const row1El = document.getElementById('widgetRow1');
         const row2El = document.getElementById('widgetRow2');
         const grid24El = document.getElementById('widget24hGrid');
+        const detailEl = document.getElementById('widgetInteractiveDetail');
 
         if (statusEl) statusEl.style.display = 'none';
         if (row1El) {
           row1El.innerHTML = row1Html;
-          row1El.style.display = 'grid';
         }
         if (row2El) {
           row2El.innerHTML = row2Html;
         }
 
         render24hGrid(data, palette);
+
+        if (isInteractiveMode && interactiveSelectedDayIdx >= 0 && interactiveSelectedDayIdx < Math.min(4, dayInnerHtmls.length)) {
+          if (row1El) row1El.style.display = 'none';
+          if (detailEl) {
+            detailEl.style.display = 'grid';
+            renderInteractiveDayDetail(
+              data,
+              palette,
+              interactiveSelectedDayIdx,
+              dayInnerHtmls[interactiveSelectedDayIdx]
+            );
+          }
+        } else {
+          if (row1El) row1El.style.display = 'grid';
+          if (detailEl) detailEl.style.display = 'none';
+        }
+
         syncViewModeDisplay();
-        if (grid24El || row2El) notifyParentHeight();
+        if (grid24El || row2El || detailEl) notifyParentHeight();
+      }
+
+      function pickInteractiveSlotEmoji(codes, rainTotal, isNight) {
+        if (!codes || codes.length === 0) {
+          if (rainTotal > 0.0001) return '🌧️';
+          return isNight ? '🌙' : '⛅';
+        }
+        if (rainTotal > 0.0001) {
+          if (codes.some(c => c >= 95 && c <= 99)) return '⛈️';
+          if (codes.some(c => c >= 71 && c <= 77)) return '❄️';
+          return '🌧️';
+        }
+        if (isNight) {
+          let clearCnt = 0, cloudyCnt = 0;
+          for (const c of codes) {
+            if (c === 0 || c === 1) clearCnt++;
+            else cloudyCnt++;
+          }
+          return clearCnt >= cloudyCnt ? '🌙' : '☁️';
+        }
+        let overcastCnt = 0, partlyCnt = 0, clearCnt = 0;
+        for (const c of codes) {
+          if (c === 0) clearCnt++;
+          else if (c === 1 || c === 2) partlyCnt++;
+          else overcastCnt++;
+        }
+        if (overcastCnt >= partlyCnt && overcastCnt >= clearCnt) return '☁️';
+        if (partlyCnt >= clearCnt) return '⛅';
+        return '☀️';
+      }
+
+      function renderInteractiveDayDetail(data, palette, dayIdx, selectedCardInnerHtml) {
+        const container = document.getElementById('widgetInteractiveDetail');
+        if (!container || !data || !data.daily || !data.hourly || !data.hourly.time) return;
+
+        const targetDateStr = data.daily.time[dayIdx];
+        if (!targetDateStr) return;
+
+        const nowParts = getMadridNowParts();
+        const minHour = (dayIdx === 0 && targetDateStr === nowParts.dateStr) ? nowParts.hour : 0;
+
+        const hourly = data.hourly;
+        const hourToIdx = {};
+        for (let i = 0; i < hourly.time.length; i++) {
+          const ts = hourly.time[i];
+          if (ts && ts.length >= 13 && ts.startsWith(targetDateStr)) {
+            const hh = parseInt(ts.substring(11, 13), 10);
+            if (!Number.isNaN(hh)) hourToIdx[hh] = i;
+          }
+        }
+
+        const slotSpecs = [
+          { label: '0-3', hours: [0, 1, 2, 3], isNight: true },
+          { label: '4-7', hours: [4, 5, 6, 7], isNight: true },
+          { label: '8-10', hours: [8, 9, 10], isNight: false },
+          { label: '11-13', hours: [11, 12, 13], isNight: false },
+          { label: '14-16', hours: [14, 15, 16], isNight: false },
+          { label: '17-19', hours: [17, 18, 19], isNight: false },
+          { label: '20-23', hours: [20, 21, 22, 23], isNight: false }
+        ];
+
+        const nightBg = palette.isDark ? 'rgba(99, 179, 237, 0.14)' : 'rgba(43, 108, 176, 0.09)';
+        const sunsetBg = palette.isDark ? 'rgba(246, 173, 85, 0.16)' : 'rgba(237, 137, 54, 0.14)';
+        const timeColor = palette.isDark ? '#CBD5E1' : '#4A5568';
+        const pastTimeColor = palette.isDark ? '#64748B' : '#A0AEC0';
+
+        let sunsetHour = -1;
+        if (data.daily.sunset && data.daily.sunset[dayIdx] && data.daily.sunset[dayIdx].length >= 13) {
+          const parsedSunsetH = parseInt(data.daily.sunset[dayIdx].substring(11, 13), 10);
+          if (!Number.isNaN(parsedSunsetH)) sunsetHour = parsedSunsetH;
+        }
+        if (sunsetHour < 0) {
+          sunsetHour = calculateSunTimesStatic(targetDateStr, currentLat, currentLon).sunsetHour;
+        }
+
+        const colsHtml = slotSpecs.map((spec, sIdx) => {
+          let windSum = 0, windCnt = 0;
+          let sinSum = 0, cosSum = 0, dirCnt = 0;
+          let tempSum = 0, tempCnt = 0;
+          let rainTotal = 0;
+          let slotMaxUv = 0;
+          let validHours = 0;
+          const slotCodes = [];
+
+          for (const h of spec.hours) {
+            if (h < minHour) continue;
+            const idx = hourToIdx[h];
+            if (idx == null) continue;
+            validHours++;
+
+            let curWind = 1;
+            const wVal = hourly.wind_speed_10m ? hourly.wind_speed_10m[idx] : null;
+            if (wVal != null && !Number.isNaN(wVal)) {
+              windSum += wVal;
+              windCnt++;
+              curWind = Math.max(0.5, wVal);
+            }
+
+            const dVal = hourly.wind_direction_10m ? hourly.wind_direction_10m[idx] : null;
+            if (dVal != null && !Number.isNaN(dVal)) {
+              const rad = (dVal * Math.PI) / 180;
+              sinSum += Math.sin(rad) * curWind;
+              cosSum += Math.cos(rad) * curWind;
+              dirCnt++;
+            }
+
+            const tVal = hourly.temperature_2m ? hourly.temperature_2m[idx] : null;
+            if (tVal != null && !Number.isNaN(tVal)) {
+              tempSum += tVal;
+              tempCnt++;
+            }
+
+            const rVal = hourly.precipitation ? hourly.precipitation[idx] : null;
+            if (rVal != null && !Number.isNaN(rVal) && rVal > 0) {
+              rainTotal += rVal;
+            }
+
+            const uVal = hourly.uv_index ? hourly.uv_index[idx] : null;
+            if (uVal != null && !Number.isNaN(uVal)) {
+              slotMaxUv = Math.max(slotMaxUv, uVal);
+            }
+
+            const cVal = hourly.weather_code ? hourly.weather_code[idx] : null;
+            if (cVal != null && !Number.isNaN(cVal)) {
+              slotCodes.push(cVal);
+            }
+          }
+
+          const isPast = validHours === 0;
+          const isSunset = sunsetHour >= 0 && spec.hours.includes(sunsetHour);
+          const isNightSlot = spec.isNight || (sunsetHour >= 0 && spec.hours[0] > sunsetHour);
+          const bgStyle = isSunset ? `background:${sunsetBg};` : (isNightSlot ? `background:${nightBg};` : '');
+          const splitClass = sIdx === 2 ? ' night-split' : '';
+
+          if (isPast) {
+            return `
+              <div class="widget-ih-col${splitClass}" style="${bgStyle}">
+                <div class="widget-ih-top">
+                  <div class="widget-ih-time" style="color:${pastTimeColor};">${spec.label}</div>
+                  <div class="widget-ih-icon">&nbsp;</div>
+                </div>
+                <div class="widget-ih-cell widget-ih-wind">&nbsp;</div>
+                <div class="widget-ih-cell widget-ih-temp">&nbsp;</div>
+                <div class="widget-ih-cell widget-ih-rain">&nbsp;</div>
+                <div class="widget-ih-cell widget-ih-uv">&nbsp;</div>
+              </div>
+            `;
+          }
+
+          const slotIcon = pickInteractiveSlotEmoji(slotCodes, rainTotal, isNightSlot);
+          const avgWind = windCnt > 0 ? Math.round(windSum / windCnt) : null;
+          const avgDeg = dirCnt > 0
+            ? Math.round((((Math.atan2(sinSum, cosSum) * 180) / Math.PI) % 360 + 360) % 360)
+            : 0;
+          const avgTemp = tempCnt > 0 ? Math.round(tempSum / tempCnt) : null;
+
+          let windCellHtml = '&nbsp;';
+          if (avgWind !== null) {
+            const wCol = avgWind >= DEFAULT_WIND_THRESHOLD ? palette.red : palette.green;
+            const arr = degToArrow(avgDeg);
+            windCellHtml = `${renderWindArrowSvg(arr, wCol)}<span style="color:${wCol};">${avgWind}</span>`;
+          }
+
+          let tempCellHtml = '&nbsp;';
+          if (avgTemp !== null) {
+            const tCol = avgTemp >= 30 ? palette.red : (avgTemp <= 10 ? palette.blue : palette.green);
+            tempCellHtml = `<span style="color:${tCol};">${avgTemp}°</span>`;
+          }
+
+          let rainCellHtml = '&nbsp;';
+          if (rainTotal > 0.0001) {
+            const rainLabel = rainTotal < 0.5 ? '0' : String(Math.round(rainTotal));
+            rainCellHtml = `<span style="color:${palette.rainBlue};">${rainLabel}</span>`;
+          }
+
+          let uvCellHtml = '&nbsp;';
+          if (slotMaxUv >= 2.95) {
+            const uvDisp = Math.max(3, Math.round(slotMaxUv));
+            const uvCol = uvDisp >= 6 ? palette.red : palette.orange;
+            uvCellHtml = `<span style="color:${uvCol};">${uvDisp}</span>`;
+          }
+
+          return `
+            <div class="widget-ih-col${splitClass}" style="${bgStyle}">
+              <div class="widget-ih-top">
+                <div class="widget-ih-time" style="color:${timeColor};">${spec.label}</div>
+                <div class="widget-ih-icon">${slotIcon}</div>
+              </div>
+              <div class="widget-ih-cell widget-ih-wind">${windCellHtml}</div>
+              <div class="widget-ih-cell widget-ih-temp">${tempCellHtml}</div>
+              <div class="widget-ih-cell widget-ih-rain">${rainCellHtml}</div>
+              <div class="widget-ih-cell widget-ih-uv">${uvCellHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        const darkClass = palette.isDark ? ' dark' : '';
+        const backTitle = tr('Volver a la previsión de 4 días', 'Back to 4-day forecast');
+        container.innerHTML = `
+          <div class="widget-selected-day-card${darkClass}" onclick="closeInteractiveWidgetDay(event)" title="${backTitle}">
+            ${selectedCardInnerHtml}
+          </div>
+          <div class="widget-interactive-hourly" onclick="event.stopPropagation()">
+            ${colsHtml}
+          </div>
+        `;
       }
 
       function render24hGrid(data, palette) {
@@ -1039,20 +1421,48 @@
       function syncViewModeDisplay() {
         const b7 = document.getElementById('btnWidgetMode7d');
         const b24 = document.getElementById('btnWidgetMode24h');
+        const bInt = document.getElementById('btnWidgetModeInteractive');
         if (b7) b7.classList.toggle('active', currentWidgetViewMode === '7d');
         if (b24) b24.classList.toggle('active', currentWidgetViewMode === '24h');
+        if (bInt) bInt.classList.toggle('active', currentWidgetViewMode === 'interactive');
 
         const row2 = document.getElementById('widgetRow2');
         const grid24 = document.getElementById('widget24hGrid');
+        const detailEl = document.getElementById('widgetInteractiveDetail');
         if (lastWeatherData) {
           if (row2) row2.style.display = currentWidgetViewMode === '7d' ? 'grid' : 'none';
           if (grid24) grid24.style.display = currentWidgetViewMode === '24h' ? 'flex' : 'none';
+          if (detailEl && currentWidgetViewMode !== 'interactive') {
+            detailEl.style.display = 'none';
+          }
         }
       }
 
       window.setWidgetViewMode = function (mode) {
-        currentWidgetViewMode = (mode === '24h' || mode === 'slots') ? '24h' : '7d';
+        if (mode === '24h' || mode === 'slots') {
+          currentWidgetViewMode = '24h';
+        } else if (mode === 'interactive' || mode === '7h') {
+          currentWidgetViewMode = 'interactive';
+        } else {
+          currentWidgetViewMode = '7d';
+        }
+        interactiveSelectedDayIdx = -1;
         syncViewModeDisplay();
+        if (lastWeatherData) renderWidget(lastWeatherData);
+        notifyParentHeight();
+      };
+
+      window.selectInteractiveWidgetDay = function (dayIdx, evt) {
+        if (evt) evt.stopPropagation();
+        if (currentWidgetViewMode !== 'interactive') return;
+        interactiveSelectedDayIdx = dayIdx;
+        if (lastWeatherData) renderWidget(lastWeatherData);
+        notifyParentHeight();
+      };
+
+      window.closeInteractiveWidgetDay = function (evt) {
+        if (evt) evt.stopPropagation();
+        interactiveSelectedDayIdx = -1;
         if (lastWeatherData) renderWidget(lastWeatherData);
         notifyParentHeight();
       };
