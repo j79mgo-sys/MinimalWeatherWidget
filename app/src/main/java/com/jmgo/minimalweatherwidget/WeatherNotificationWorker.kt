@@ -197,7 +197,7 @@ class WeatherNotificationWorker(
         return try {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,uv_index_max" +
-                    "&timezone=Europe%2FMadrid&forecast_days=3"
+                    "&timezone=auto&forecast_days=3"
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 10000

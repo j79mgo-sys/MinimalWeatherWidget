@@ -363,12 +363,29 @@ object AemetWarningsHelper {
     }
 
     /**
+     * Comprueba si unas coordenadas geográficas están dentro de España
+     * (Península, Baleares, Ceuta, Melilla o Canarias).
+     */
+    fun isLocationInSpain(lat: Double, lon: Double): Boolean {
+        if (lat.isNaN() || lon.isNaN()) return false
+        val inPeninsulaOrBalears = lat in 35.0..44.2 && lon in -10.0..4.8
+        val inCanarias = lat in 27.3..29.6 && lon in -18.5..-13.0
+        return inPeninsulaOrBalears || inCanarias
+    }
+
+    /**
      * Resuelve la provincia española exacta para AEMET usando:
+     * 0) Verificación geográfica (si hay coordenadas válidas fuera de España, devuelve null para evitar homónimos como Córdoba AR o Guadalajara MX),
      * 1) El código INE municipal (2 primeros dígitos),
      * 2) Coincidencia por nombre de ciudad/provincia,
      * 3) Cercanía geográfica por coordenadas (incluyendo Canarias, Baleares, Ceuta y Melilla).
      */
     fun resolveProvince(municipioCode: String, city: String, lat: Double, lon: Double): ProvinceAemetMeta? {
+        val hasValidCoords = !lat.isNaN() && !lon.isNaN() && (lat != 0.0 || lon != 0.0)
+        if (hasValidCoords && !isLocationInSpain(lat, lon)) {
+            return null
+        }
+
         val digits = municipioCode.filter { it.isDigit() }
         if (digits.length >= 2) {
             byIne[digits.substring(0, 2)]?.let { return it }
@@ -395,10 +412,7 @@ object AemetWarningsHelper {
             }
         }
 
-        // Comprobar si las coordenadas están dentro de España (Península, Baleares, Ceuta, Melilla o Canarias)
-        val inPeninsulaOrBalears = lat in 35.0..44.2 && lon in -10.0..4.8
-        val inCanarias = lat in 27.3..29.6 && lon in -18.5..-13.0
-        if (!inPeninsulaOrBalears && !inCanarias) {
+        if (!isLocationInSpain(lat, lon)) {
             return null
         }
 

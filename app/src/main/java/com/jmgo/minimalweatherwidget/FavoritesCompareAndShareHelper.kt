@@ -38,7 +38,8 @@ import kotlin.math.roundToInt
  */
 object FavoritesCompareAndShareHelper {
 
-    private val MADRID_ZONE: ZoneId = ZoneId.of("Europe/Madrid")
+    private val LOCAL_ZONE: ZoneId
+        get() = ZoneId.systemDefault()
     private const val CACHE_TTL_MS = 10L * 60L * 1000L
 
     data class CompareTarget(
@@ -222,7 +223,7 @@ object FavoritesCompareAndShareHelper {
                 return
             }
 
-            val today = LocalDate.now(MADRID_ZONE)
+            val today = LocalDate.now(LOCAL_ZONE)
             val nextSat = findUpcomingDayOfWeek(today, DayOfWeek.SATURDAY)
             val nextFri = nextSat.minusDays(1)
             val nextSun = nextSat.plusDays(1)
@@ -576,7 +577,7 @@ object FavoritesCompareAndShareHelper {
         lon: Double,
         items: List<MainActivity.TimelineItem>
     ): String {
-        val today = LocalDate.now(MADRID_ZONE)
+        val today = LocalDate.now(LOCAL_ZONE)
         val todayIso = today.toString()
         val fmt = DateTimeFormatter.ofPattern("EEE d MMM", AppLang.locale(context))
         val dateLabel = today.format(fmt).replaceFirstChar { it.uppercase() }
@@ -585,7 +586,7 @@ object FavoritesCompareAndShareHelper {
         val temps = todayHours.mapNotNull { parseIntSafe(it.temp) }
         val maxT = temps.maxOrNull()
         val minT = temps.minOrNull()
-        val nowHour = ZonedDateTime.now(MADRID_ZONE).hour
+        val nowHour = ZonedDateTime.now(LOCAL_ZONE).hour
         val curItem = todayHours.minByOrNull { kotlin.math.abs((it.hour.toIntOrNull() ?: 12) - nowHour) }
             ?: todayHours.firstOrNull()
 
@@ -621,7 +622,7 @@ object FavoritesCompareAndShareHelper {
         city: String,
         items: List<MainActivity.TimelineItem>
     ): String {
-        val today = LocalDate.now(MADRID_ZONE)
+        val today = LocalDate.now(LOCAL_ZONE)
         val sat = findUpcomingDayOfWeek(today, DayOfWeek.SATURDAY)
         val sun = sat.plusDays(1)
         val fmt = DateTimeFormatter.ofPattern("EEE d MMM", AppLang.locale(context))
@@ -660,7 +661,7 @@ object FavoritesCompareAndShareHelper {
         lat: Double,
         lon: Double
     ): String {
-        val nowZdt = ZonedDateTime.now(MADRID_ZONE)
+        val nowZdt = ZonedDateTime.now(LOCAL_ZONE)
         val today = nowZdt.toLocalDate()
         val fmt = DateTimeFormatter.ofPattern("EEE d MMM", AppLang.locale(context))
         val dateLabel = today.format(fmt).replaceFirstChar { it.uppercase() }
@@ -669,12 +670,12 @@ object FavoritesCompareAndShareHelper {
         val window = MainActivityHelper.getLunarPhotoWindow(context)
 
         val riseAz = if (moon.riseTotalMins >= 0) {
-            val z = today.atStartOfDay(MADRID_ZONE).plusMinutes(moon.riseTotalMins.toLong())
+            val z = today.atStartOfDay(LOCAL_ZONE).plusMinutes(moon.riseTotalMins.toLong())
             val deg = ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
             " (${AppLang.azimuthToCardinal(deg, context)} $deg°)"
         } else ""
         val setAz = if (moon.setTotalMins >= 0) {
-            val z = today.atStartOfDay(MADRID_ZONE).plusMinutes(moon.setTotalMins.toLong())
+            val z = today.atStartOfDay(LOCAL_ZONE).plusMinutes(moon.setTotalMins.toLong())
             val deg = ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
             " (${AppLang.azimuthToCardinal(deg, context)} $deg°)"
         } else ""

@@ -12,8 +12,8 @@ android {
         applicationId = "com.jmgo.minimalweatherwidget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "1.0.34"
+        versionCode = 36
+        versionName = "1.0.35"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

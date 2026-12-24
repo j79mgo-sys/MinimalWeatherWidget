@@ -1319,7 +1319,9 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         val detectedCity = getCityFromGps(context, lat, lon) ?: savedCity
-        val resolvedCode = if (detectedCity.equals(savedCity, ignoreCase = true) && savedCode.isNotBlank()) {
+        val resolvedCode = if (!AemetWarningsHelper.isLocationInSpain(lat, lon)) {
+            ""
+        } else if (detectedCity.equals(savedCity, ignoreCase = true) && savedCode.isNotBlank()) {
             savedCode
         } else {
             findAemetMunicipioCode(context, detectedCity)

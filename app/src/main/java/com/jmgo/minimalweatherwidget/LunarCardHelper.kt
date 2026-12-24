@@ -53,7 +53,8 @@ import kotlin.math.sqrt
  */
 object LunarCardHelper {
 
-    private val MADRID_ZONE: ZoneId = ZoneId.of("Europe/Madrid")
+    private val LOCAL_ZONE: ZoneId
+        get() = ZoneId.systemDefault()
     private val ES_LOCALE: Locale = Locale("es", "ES")
 
     data class ArcPoint(
@@ -138,7 +139,7 @@ object LunarCardHelper {
         val prefKey = "card_open_moon"
         var isOpen = prefs.getBoolean(prefKey, false)
 
-        val nowZdt = ZonedDateTime.now(MADRID_ZONE)
+        val nowZdt = ZonedDateTime.now(LOCAL_ZONE)
         val today = nowZdt.toLocalDate()
         val (_, nowAz) = MainActivityHelper.getMoonAltAz(nowZdt, lat, lon)
         val (illumNow, _) = MainActivityHelper.getMoonIlluminationAndPhase(nowZdt)
@@ -153,11 +154,11 @@ object LunarCardHelper {
         val riseCloud = if (todayMoon.riseTotalMins >= 0) findCloudCover(hourlyItems, todayIso, todayMoon.riseHour) else -1
         val setCloud = if (todayMoon.setTotalMins >= 0) findCloudCover(hourlyItems, todayIso, todayMoon.setHour) else -1
         val riseAz = if (todayMoon.riseTotalMins >= 0) {
-            val z = today.atStartOfDay(MADRID_ZONE).plusMinutes(todayMoon.riseTotalMins.toLong())
+            val z = today.atStartOfDay(LOCAL_ZONE).plusMinutes(todayMoon.riseTotalMins.toLong())
             ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
         } else 90
         val setAz = if (todayMoon.setTotalMins >= 0) {
-            val z = today.atStartOfDay(MADRID_ZONE).plusMinutes(todayMoon.setTotalMins.toLong())
+            val z = today.atStartOfDay(LOCAL_ZONE).plusMinutes(todayMoon.setTotalMins.toLong())
             ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
         } else 270
 
@@ -353,7 +354,7 @@ object LunarCardHelper {
         val prefs = context.getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val innerBoxBg = palette.surfaceMuted
         val innerBoxBorder = palette.cardBorder
-        val today = ZonedDateTime.now(MADRID_ZONE).toLocalDate()
+        val today = ZonedDateTime.now(LOCAL_ZONE).toLocalDate()
 
         var selectedDate = initialDate
         var showSun = prefs.getBoolean("moon_compass_show_sun", true)
@@ -405,10 +406,10 @@ object LunarCardHelper {
             selectedDate = date
             onDateSelected?.invoke(date)
 
-            val nowZdt = ZonedDateTime.now(MADRID_ZONE)
+            val nowZdt = ZonedDateTime.now(LOCAL_ZONE)
             val isToday = date == today
             val selArc = computeMoonArc(context, nowZdt, date, lat, lon)
-            val refZdt = Instant.ofEpochSecond(selArc.nowSec).atZone(MADRID_ZONE)
+            val refZdt = Instant.ofEpochSecond(selArc.nowSec).atZone(LOCAL_ZONE)
             val (selIllum, selPhaseAngle) = MainActivityHelper.getMoonIlluminationAndPhase(refZdt)
             val selAzInt = ((selArc.nowAzDeg.roundToInt() % 360) + 360) % 360
             val selAzLabel = AppLang.azimuthToCardinal(selAzInt, context)
@@ -420,11 +421,11 @@ object LunarCardHelper {
             val riseCloud = if (selMoon.riseTotalMins >= 0) findCloudCover(hourlyItems, selIso, selMoon.riseHour) else -1
             val setCloud = if (selMoon.setTotalMins >= 0) findCloudCover(hourlyItems, selIso, selMoon.setHour) else -1
             val riseAz = if (selMoon.riseTotalMins >= 0) {
-                val z = date.atStartOfDay(MADRID_ZONE).plusMinutes(selMoon.riseTotalMins.toLong())
+                val z = date.atStartOfDay(LOCAL_ZONE).plusMinutes(selMoon.riseTotalMins.toLong())
                 ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
             } else 90
             val setAz = if (selMoon.setTotalMins >= 0) {
-                val z = date.atStartOfDay(MADRID_ZONE).plusMinutes(selMoon.setTotalMins.toLong())
+                val z = date.atStartOfDay(LOCAL_ZONE).plusMinutes(selMoon.setTotalMins.toLong())
                 ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
             } else 270
 
@@ -843,6 +844,54 @@ object LunarCardHelper {
                     onJumpToOptimalDate = { targetDate -> renderForDate(targetDate) }
                 )
             )
+
+            // Acceso al Planificador de alineación lunar en mapa (250 m – 2 km)
+            val plannerBtnCard = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(palette.accentBlueBg)
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), palette.accentBlueBorder)
+                }
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    LunarPhotoPlannerDialog.show(
+                        context = context,
+                        lat = lat,
+                        lon = lon,
+                        initialDate = date,
+                        initialAzDeg = selArc.nowAzDeg,
+                        initialAltDeg = selArc.nowAltDeg
+                    )
+                }
+            }
+            plannerBtnCard.addView(TextView(context).apply {
+                text = AppLang.tr(
+                    context,
+                    "🗺️ Planificador foto en mapa (250 m – 2 km) →",
+                    "🗺️ Moon photo map planner (250 m – 2 km) →"
+                )
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.accentBlue)
+            })
+            plannerBtnCard.addView(TextView(context).apply {
+                text = AppLang.tr(
+                    context,
+                    "Marca tu objetivo, desliza la hora, ajusta el zoom (hasta 120x), abre los puntos en Google Maps o exporta el plan en PDF.",
+                    "Pin your target, slide the time, set zoom (up to 120x), open spots in Google Maps or export the plan as PDF."
+                )
+                textSize = 11f
+                setTextColor(palette.textSecondary)
+                setPadding(0, dp(2), 0, 0)
+            })
+            photoBox.addView(plannerBtnCard)
             block2Slot.addView(photoBox)
 
             // ============================================================
@@ -1287,11 +1336,11 @@ object LunarCardHelper {
         }
 
         // Muestra astronómica de la Luna durante la noche (22:00 a 04:00)
-        val nightStart = date.atStartOfDay(MADRID_ZONE).plusHours(22)
+        val nightStart = date.atStartOfDay(LOCAL_ZONE).plusHours(22)
         val moonAlts = (0..6).map { idx ->
             MainActivityHelper.getMoonAltAz(nightStart.plusHours(idx.toLong()), lat, lon).first
         }
-        val midnight = date.plusDays(1).atStartOfDay(MADRID_ZONE)
+        val midnight = date.plusDays(1).atStartOfDay(LOCAL_ZONE)
         val (moonIllum, _) = MainActivityHelper.getMoonIlluminationAndPhase(midnight)
         val maxMoonAlt = moonAlts.maxOrNull() ?: -10.0
         val moonAboveCount = moonAlts.count { it > 2.0 }
@@ -1567,32 +1616,32 @@ object LunarCardHelper {
         lon: Double
     ): MoonArcData {
         val isLiveToday = selectedDate == nowZdt.toLocalDate()
-        val anchorZdt = if (isLiveToday) nowZdt else selectedDate.atStartOfDay(MADRID_ZONE).plusHours(12)
+        val anchorZdt = if (isLiveToday) nowZdt else selectedDate.atStartOfDay(LOCAL_ZONE).plusHours(12)
         val anchorSec = anchorZdt.toEpochSecond()
 
         // Muestreamos un rango amplio cada 10 minutos
         val stepSec = 600L
-        val scanStart = if (isLiveToday) anchorSec - 16L * 3600L else selectedDate.atStartOfDay(MADRID_ZONE).toEpochSecond() - 6L * 3600L
-        val scanEnd = if (isLiveToday) anchorSec + 26L * 3600L else selectedDate.atStartOfDay(MADRID_ZONE).toEpochSecond() + 36L * 3600L
+        val scanStart = if (isLiveToday) anchorSec - 16L * 3600L else selectedDate.atStartOfDay(LOCAL_ZONE).toEpochSecond() - 6L * 3600L
+        val scanEnd = if (isLiveToday) anchorSec + 26L * 3600L else selectedDate.atStartOfDay(LOCAL_ZONE).toEpochSecond() + 36L * 3600L
 
         val rises = mutableListOf<ArcEvent>()
         val sets = mutableListOf<ArcEvent>()
 
         var prevSec = scanStart
-        var prevAlt = MainActivityHelper.getMoonAltAz(Instant.ofEpochSecond(prevSec).atZone(MADRID_ZONE), lat, lon).first
+        var prevAlt = MainActivityHelper.getMoonAltAz(Instant.ofEpochSecond(prevSec).atZone(LOCAL_ZONE), lat, lon).first
         var t = scanStart + stepSec
         while (t <= scanEnd) {
-            val (alt, _) = MainActivityHelper.getMoonAltAz(Instant.ofEpochSecond(t).atZone(MADRID_ZONE), lat, lon)
+            val (alt, _) = MainActivityHelper.getMoonAltAz(Instant.ofEpochSecond(t).atZone(LOCAL_ZONE), lat, lon)
             if (prevAlt <= 0.0 && alt > 0.0) {
                 val frac = if (abs(alt - prevAlt) > 1e-6) (-prevAlt / (alt - prevAlt)).coerceIn(0.0, 1.0) else 0.5
                 val crossSec = prevSec + (frac * stepSec).toLong()
-                val z = Instant.ofEpochSecond(crossSec).atZone(MADRID_ZONE)
+                val z = Instant.ofEpochSecond(crossSec).atZone(LOCAL_ZONE)
                 val (cAlt, cAz) = MainActivityHelper.getMoonAltAz(z, lat, lon)
                 rises.add(ArcEvent(crossSec, cAlt, cAz, formatTime(z)))
             } else if (prevAlt >= 0.0 && alt < 0.0) {
                 val frac = if (abs(prevAlt - alt) > 1e-6) (prevAlt / (prevAlt - alt)).coerceIn(0.0, 1.0) else 0.5
                 val crossSec = prevSec + (frac * stepSec).toLong()
-                val z = Instant.ofEpochSecond(crossSec).atZone(MADRID_ZONE)
+                val z = Instant.ofEpochSecond(crossSec).atZone(LOCAL_ZONE)
                 val (cAlt, cAz) = MainActivityHelper.getMoonAltAz(z, lat, lon)
                 sets.add(ArcEvent(crossSec, cAlt, cAz, formatTime(z)))
             }
@@ -1601,7 +1650,7 @@ object LunarCardHelper {
             t += stepSec
         }
 
-        val dayStartSec = selectedDate.atStartOfDay(MADRID_ZONE).toEpochSecond()
+        val dayStartSec = selectedDate.atStartOfDay(LOCAL_ZONE).toEpochSecond()
         val dayEndSec = dayStartSec + 24L * 3600L
 
         val selectedRise: ArcEvent?
@@ -1662,7 +1711,7 @@ object LunarCardHelper {
             }
         }
 
-        val refZdt = Instant.ofEpochSecond(refSec).atZone(MADRID_ZONE)
+        val refZdt = Instant.ofEpochSecond(refSec).atZone(LOCAL_ZONE)
         val (refAlt, refAz) = MainActivityHelper.getMoonAltAz(refZdt, lat, lon)
         val refLabel = if (isLiveToday) AppLang.tr(context, "Ahora", "Now") else formatTime(refZdt)
 
@@ -1672,7 +1721,7 @@ object LunarCardHelper {
         var peakPoint: ArcPoint? = null
         for (i in 0..sampleCount) {
             val sec = spanStart + ((spanEnd - spanStart) * i) / sampleCount
-            val z = Instant.ofEpochSecond(sec).atZone(MADRID_ZONE)
+            val z = Instant.ofEpochSecond(sec).atZone(LOCAL_ZONE)
             val (alt, az) = MainActivityHelper.getMoonAltAz(z, lat, lon)
             val p = ArcPoint(sec, alt, az)
             points.add(p)
@@ -1682,7 +1731,7 @@ object LunarCardHelper {
         }
 
         val peakEvent = peakPoint?.let {
-            val z = Instant.ofEpochSecond(it.epochSec).atZone(MADRID_ZONE)
+            val z = Instant.ofEpochSecond(it.epochSec).atZone(LOCAL_ZONE)
             ArcEvent(it.epochSec, it.altDeg, it.azDeg, formatTime(z))
         }
 
@@ -1772,7 +1821,7 @@ object LunarCardHelper {
             if (riseMins >= 0 && window.isMoonriseGood(riseMins, sun.sunsetTotalMins)) {
                 val minsUntil = if (d == 0) riseMins - nowMinsToday else -1
                 if (d > 0 || minsUntil >= -15) {
-                    val midDay = date.atStartOfDay(MADRID_ZONE).plusHours(12)
+                    val midDay = date.atStartOfDay(LOCAL_ZONE).plusHours(12)
                     val (illum, pAngle) = MainActivityHelper.getMoonIlluminationAndPhase(midDay)
                     val (_, emoji) = classifyMoonPhase(illum, pAngle)
                     candidates.add(
@@ -1793,7 +1842,7 @@ object LunarCardHelper {
             if (setMins >= 0 && window.isMoonsetGood(setMins, sun.sunriseTotalMins)) {
                 val minsUntil = if (d == 0) setMins - nowMinsToday else -1
                 if (d > 0 || minsUntil >= -15) {
-                    val midDay = date.atStartOfDay(MADRID_ZONE).plusHours(12)
+                    val midDay = date.atStartOfDay(LOCAL_ZONE).plusHours(12)
                     val (illum, pAngle) = MainActivityHelper.getMoonIlluminationAndPhase(midDay)
                     val (_, emoji) = classifyMoonPhase(illum, pAngle)
                     candidates.add(
@@ -1820,7 +1869,7 @@ object LunarCardHelper {
 
     /** Versión rápida (~4× más ligera que el paso de 5m) para escanear 30 días en <3 ms. */
     private fun findFastMoonRiseSetMins(date: LocalDate, lat: Double, lon: Double): Pair<Int, Int> {
-        val startOfDay = date.atStartOfDay(MADRID_ZONE)
+        val startOfDay = date.atStartOfDay(LOCAL_ZONE)
         var riseMins = -1
         var setMins = -1
         var prevAlt = MainActivityHelper.getMoonAltAz(startOfDay, lat, lon).first

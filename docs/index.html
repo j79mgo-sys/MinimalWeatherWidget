@@ -35,9 +35,9 @@
       <div class="header-actions-grid">
         <button class="btn-icon" title="Ubicación y Favoritos" onclick="openCityModal()">📍</button>
         <button class="btn-icon" title="Radar en vivo y Mapas AEMET" onclick="openMapsModal()">🗺️</button>
-        <button class="btn-icon" title="Embalses de España" onclick="openReservoirsExplorer()">🏞️</button>
+        <button class="btn-icon" id="btnEmbalsesHeader" title="Embalses de España" onclick="openReservoirsExplorer()">🏞️</button>
         <button class="btn-icon" title="Matriz Deportes al Aire Libre" onclick="openSportsModal()">🏃</button>
-        <button class="btn-icon" title="Manual y Guía de Uso" onclick="openModal('modalHelp')">📖</button>
+        <button class="btn-icon" id="btnHelpHeader" title="Manual y Guía de Uso" onclick="openModal('modalHelp')">📖</button>
         <button class="btn-icon" title="Ajustes" onclick="openSettingsModal()">⚙️</button>
       </div>
 
@@ -521,47 +521,61 @@
   <div class="modal" id="modalHelp">
     <div class="modal-content modal-tall">
       <div class="modal-header">
-        <span class="modal-title">📖 Manual y Guía de Uso</span>
+        <span class="modal-title" id="modalHelpTitle">📖 Manual y Guía de Uso</span>
         <button class="close-btn" onclick="closeModal('modalHelp')">×</button>
       </div>
-      <div class="help-body">
-        <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días con Open-Meteo, radar en vivo, calidad del aire, embalses, mar y mareas, astronomía lunar con filtro de nubes, alertas configurables y dos widgets personalizables.</p>
+      <div class="compare-tab-row">
+        <button type="button" class="compare-tab-btn active" id="btnHelpLangEs" onclick="setWebHelpManualLang(false)">🇪🇸 Español</button>
+        <button type="button" class="compare-tab-btn" id="btnHelpLangEn" onclick="setWebHelpManualLang(true)">🇬🇧 English</button>
+      </div>
+      <div class="help-body" id="helpManualBody">
+        <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días (Open-Meteo), radar de lluvia en vivo, calidad del aire y polen, mar y mareas, astronomía lunar avanzada con brújula, sismología global, comparador de favoritos, exportación/compartición y <b>tres modos de widget personalizables</b>. Funciona en todo el mundo con zona horaria automática, idioma bilingüe (Español / English) y, en localidades de España, avisos oficiales de AEMET y estado de embalses.</p>
         <hr/>
-        <h4>1. 📍 UBICACIÓN, FAVORITOS Y RADAR EN VIVO</h4>
+        <h4>1. 📍 UBICACIÓN MUNDIAL, FAVORITOS Y COMPARTIR</h4>
         <ul>
-          <li><b>GPS (📍) y Cambio rápido</b>: Guarda tus municipios con ★ para cambiar al instante entre GPS y tus ciudades favoritas desde la cabecera.</li>
-          <li><b>Radar en vivo (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con todos los mapas de AEMET e IGN.</li>
-          <li><b>Botón 🔄 Actualizar</b>: Fuerza una descarga inmediata. En uso normal se respeta una caché eficiente de 1 hora.</li>
+          <li><b>GPS (📍) y búsqueda mundial</b>: Detecta tu ubicación automáticamente o busca cualquier ciudad del mundo con ajuste automático de su zona horaria.</li>
+          <li><b>Favoritos (★) y cambio rápido</b>: Guarda tus localidades con ★ para alternar al instante entre GPS y tus ciudades favoritas desde la cabecera.</li>
+          <li><b>Comparar localidades (📊)</b>: Disponible en la barra de favoritos para comparar de un vistazo la previsión de <b>Hoy</b> o del <b>Fin de semana</b> entre todas tus ciudades guardadas.</li>
+          <li><b>Compartir (📤) y Actualizar (🔄)</b>: Comparte el resumen de hoy, del fin de semana o la ficha lunar en un toque. Pulsa 🔄 para forzar una descarga inmediata (en uso normal se respeta una caché eficiente de 1 hora).</li>
         </ul>
 
-        <h4>2. ⏱️ DETALLE POR HORAS, MAR Y AIRE</h4>
+        <h4>2. 📱 TRES MODOS DE WIDGET PERSONALIZABLES</h4>
         <ul>
-          <li><b>Detalle desplegable</b>: Toca cualquier hora para ver sensación térmica, rachas de viento, humedad, punto de rocío, nubosidad (bajas/medias/altas) y presión barométrica con tendencia.</li>
-          <li><b>Costa y mar</b>: En municipios costeros muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
+          <li><b>📅 7 Días</b>: Viento (medio o rachas máx.), temperatura máx./mín., lluvia, 4.ª fila personalizable (<b>UV</b>, <b>Deporte</b> o <b>Ambos</b>) y cámara lunar 📷 filtrada por nubes.</li>
+          <li><b>⏱️ 4 días + 24h</b>: Primeros 4 días y previsión de las próximas 24 horas en columnas de 3 h con medias de viento, temperatura, lluvia y UV.</li>
+          <li><b>👆 4 días (horas) — Interactivo</b>: Muestra 4 días a la izquierda y permite <b>pulsar cualquier día</b> para ver a la derecha sus 7 tramos horarios (0–3, 4–7, 8–10, 11–13, 14–16, 17–19 y 20–23 h).</li>
+          <li><b>Estilo personalizable</b>: Configura el tema de la app y del widget (Claro, Oscuro o Automático), opacidad de fondo, viento máximo y 4.ª fila en ⚙️ Ajustes.</li>
+        </ul>
+
+        <h4>3. 🗂️ PANEL DE FICHAS, RADAR, MAR Y AIRE</h4>
+        <ul>
+          <li><b>Radar en vivo y Mapas (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con accesos a mapas de AEMET e IGN.</li>
+          <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
+          <li><b>🌊 Costa y mar</b>: En localidades costeras muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
           <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
+          <li><b>⚠️ Avisos AEMET y 🏞️ Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses cercanos (MITECO) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
         </ul>
 
-        <h4>3. 📱 DOS WIDGETS PERSONALIZABLES</h4>
+        <h4>4. 🌙 FICHA LUNA, BRÚJULA Y 📷 FOTO LUNAR</h4>
         <ul>
-          <li><b>Widget 7 Días (4×2)</b>: Viento, temperatura máx/mín, lluvia, 4.ª fila personalizable (UV / Deporte / Ambos) y cámara lunar 📷 filtrada por nubes.</li>
-          <li><b>Widget «4 días + 24h»</b>: Primeros 4 días idénticos al widget original y, debajo (al deslizar en Android), previsión de las próximas 24 horas en columnas de 3 h con medias de viento, temperatura, lluvia y UV.</li>
-          <li><b>Tema y opacidad</b>: Elige tema Claro, Oscuro o Automático para la app y para el widget en ⚙️ Ajustes.</li>
+          <li><b>🌙 Tarjeta Luna y pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+          <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
+          <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
         </ul>
 
-        <h4>4. 🏃 DEPORTE Y 📷 ASTRONOMÍA CON NUBES</h4>
+        <h4>5. 🏃 DEPORTE AL AIRE LIBRE Y 🌋 TERREMOTOS</h4>
         <ul>
           <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
-          <li><b>Cámara lunar inteligente (📷)</b>: Cruza la ventana solar/lunar con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa el evento para ver detalle de nubes por capas, acimut y crepúsculos.</li>
+          <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con ficha detallada, enlace al mapa, avisos configurables e indicador discreto 🌋 en los widgets.</li>
         </ul>
 
-        <h4>5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
+        <h4>6. ⚙️ AJUSTES, IDIOMA Y AVISOS</h4>
         <ul>
-          <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con avisos e indicador discreto 🌋 en ambos widgets.</li>
-          <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación configuradas (1–24 h).</li>
-          <li><b>Avisos para mañana</b>: 11 condiciones configurables, hora del resumen y horario silencioso nocturno.</li>
+          <li><b>🎨 Apariencia e Idioma</b>: Configura el tema de la app (Claro / Oscuro / Automático) y el idioma (<b>Automático / Español / English</b>).</li>
+          <li><b>🔔 Avisos y PWA</b>: Configura lluvia inminente (1–24 h), 11 condiciones de aviso para mañana, hora del resumen y horario silencioso. Además puedes instalar la web como PWA en tu dispositivo.</li>
         </ul>
       </div>
-      <button class="btn-submit" onclick="closeModal('modalHelp')">Entendido</button>
+      <button class="btn-submit" id="btnHelpConfirm" onclick="closeModal('modalHelp')">Entendido</button>
     </div>
   </div>
 
@@ -603,6 +617,82 @@
       <button type="button" class="moon-fs-close" onclick="closeMoonFullscreen()">✕ Cerrar</button>
     </div>
     <div class="moon-fs-body" id="moonFullscreenSlot"></div>
+  </div>
+
+  <!-- PANTALLA COMPLETA: PLANIFICADOR FOTO LUNA EN MAPA (250 m – 2 km) -->
+  <div class="moon-planner-overlay" id="modalMoonPlanner" style="display:none;">
+    <div class="mp-header">
+      <span class="mp-header-title" id="mpHeaderTitle">🗺️ Planificador Foto Luna</span>
+      <div class="mp-header-actions">
+        <button type="button" class="mp-pdf-header-btn" id="mpPdfHeaderBtn" onclick="exportWebMoonPlannerPdf()">📄 PDF</button>
+        <button type="button" class="mp-close-btn" id="mpCloseBtn" onclick="closeMoonPhotoPlanner()">✕ Cerrar</button>
+      </div>
+    </div>
+    <div id="mpPrintHeader" class="mp-print-only"></div>
+    <div class="mp-map-wrap" id="mpMapWrap">
+      <div id="moonPlannerMap"></div>
+      <div class="mp-map-floating">
+        <div class="mp-hint-pill" id="mpHintPill">Toca el mapa o arrastra 🎯 para situar el objetivo</div>
+        <div class="mp-btn-stack">
+          <button type="button" class="mp-mini-btn" id="mpLayerBtn" onclick="toggleMpBaseLayer()">🗺️ Callejero</button>
+          <button type="button" class="mp-mini-btn" onclick="recenterMpSubject()" title="Centrar">📍</button>
+          <button type="button" class="mp-mini-btn" onclick="toggleMpMapExpand()" title="Expandir mapa">⤢</button>
+        </div>
+      </div>
+    </div>
+    <div id="mpPrintBody" class="mp-print-only"></div>
+    <div class="mp-panel">
+      <div class="mp-card">
+        <div class="mp-auto-header">
+          <span class="mp-auto-title" id="mpAutoTitle">🌙 Fecha y barra horaria</span>
+          <span class="mp-phase-pill" id="mpPhasePill"></span>
+        </div>
+        <div class="mp-auto-row">
+          <input type="date" id="mpInDate" onchange="onMpAutoChanged()"/>
+          <input type="time" id="mpInTime" onchange="onMpTimeInputChanged(this.value)"/>
+        </div>
+        <div class="mp-slider-row">
+          <span>00:00</span>
+          <input type="range" id="mpInTimeSlider" min="0" max="1435" step="5" value="1260" oninput="onMpSliderChanged(this.value)"/>
+          <span>23:55</span>
+        </div>
+        <div class="mp-preset-row">
+          <button type="button" class="mp-chip-btn" id="mpPresetNow" onclick="applyMpPreset('now')">⏱️ Ahora</button>
+          <button type="button" class="mp-chip-btn" id="mpPresetRise" onclick="applyMpPreset('rise')">🌔 Salida +10m</button>
+          <button type="button" class="mp-chip-btn" id="mpPresetSet" onclick="applyMpPreset('set')">🌘 Puesta -10m</button>
+        </div>
+        <div class="mp-inputs-grid">
+          <div class="mp-field">
+            <label id="mpLblAz">Azimut (°)</label>
+            <input type="text" id="mpInAz" readonly value="90.0°"/>
+          </div>
+          <div class="mp-field">
+            <label id="mpLblAlt">Elev. (°)</label>
+            <input type="text" id="mpInAlt" readonly value="2.0°"/>
+          </div>
+          <div class="mp-field">
+            <label id="mpLblZoom">Zoom (1–120x)</label>
+            <input type="number" id="mpInZoom" min="1" max="120" step="0.5" value="5" oninput="onMpZoomOrHeightChanged(false)"/>
+          </div>
+          <div class="mp-field">
+            <label id="mpLblHeight">Alt. obj (m)</label>
+            <input type="number" id="mpInHeight" min="0" max="500" step="1" value="15" oninput="onMpZoomOrHeightChanged(true)"/>
+          </div>
+        </div>
+        <div class="mp-zoom-pills" id="mpZoomPills"></div>
+      </div>
+
+      <div class="mp-card">
+        <div class="mp-line-head">
+          <span id="mpLineTitle">📍 Puntos de disparo (cada 250 m · máx. 2 km)</span>
+          <span id="mpElevStatus"></span>
+        </div>
+        <div class="mp-dist-strip" id="mpDistStrip"></div>
+        <div class="mp-legend-row" id="mpLegendRow"></div>
+      </div>
+
+      <div class="mp-card" id="mpDetailCard"></div>
+    </div>
   </div>
 
   <!-- MODAL: CALIBRAR BRÚJULA -->

@@ -417,12 +417,16 @@ object AppSettingsDialog {
             )
             setPadding(0, padXs, 0, padSm)
         }
+        val savedLat = prefs.getFloat("lat", 36.4578f).toDouble()
+        val savedLon = prefs.getFloat("lon", -5.9272f).toDouble()
+        val isLocationInSpain = AemetWarningsHelper.isLocationInSpain(savedLat, savedLon)
         val aemetRealtimeSwitch = Switch(activity).apply {
             text = AppLang.tr(activity, "⚠️ Avisos oficiales AEMET al instante", "⚠️ Instant official AEMET alerts (Spain)")
             textSize = 14f
             setTextColor(palette.textPrimary)
             isChecked = AemetWarningsHelper.isRealtimeNotifEnabled(activity)
             setPadding(0, padXs, 0, padSm)
+            visibility = if (isLocationInSpain) View.VISIBLE else View.GONE
         }
         val savedImminentRainHours = WeatherNotificationHelper.getImminentRainHours(activity)
         val imminentRainSwitch = Switch(activity).apply {

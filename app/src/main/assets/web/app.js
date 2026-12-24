@@ -109,9 +109,125 @@ function applyWebStaticLanguage() {
   setText('shareModalTitle', '📤 Compartir previsión', '📤 Share forecast');
   setSel('#modalSettings .modal-title', '⚙️ Ajustes', '⚙️ Settings');
 
+  const helpBtn = document.getElementById('btnHelpHeader');
+  if (helpBtn) helpBtn.title = tr('Manual y Guía de Uso', 'User Manual & Guide');
+  setWebHelpManualLang(en);
+
   document.querySelectorAll('[data-es][data-en]').forEach(el => {
     el.textContent = en ? el.getAttribute('data-en') : el.getAttribute('data-es');
   });
+}
+
+function setWebHelpManualLang(en) {
+  const titleEl = document.getElementById('modalHelpTitle');
+  if (titleEl) titleEl.textContent = en ? '📖 User Manual & Guide' : '📖 Manual y Guía de Uso';
+  const confirmEl = document.getElementById('btnHelpConfirm');
+  if (confirmEl) confirmEl.textContent = en ? 'Got it' : 'Entendido';
+  const btnEs = document.getElementById('btnHelpLangEs');
+  const btnEn = document.getElementById('btnHelpLangEn');
+  if (btnEs) btnEs.classList.toggle('active', !en);
+  if (btnEn) btnEn.classList.toggle('active', !!en);
+  renderWebHelpManual(!!en);
+  const bodyEl = document.getElementById('helpManualBody');
+  if (bodyEl) bodyEl.scrollTop = 0;
+}
+
+function renderWebHelpManual(en) {
+  const el = document.getElementById('helpManualBody');
+  if (!el) return;
+  el.innerHTML = en ? `
+    <p><b>Minimal Weather Widget</b> combines 7-day weather forecasts (Open-Meteo), live rain radar, air quality &amp; pollen, sea &amp; tides, advanced lunar astronomy with compass, global earthquakes, favorites comparison, sharing and <b>three customizable widget views</b>. Works worldwide with automatic time zones, bilingual support (English / Spanish), and official AEMET warnings &amp; reservoirs when viewing locations in Spain.</p>
+    <hr/>
+    <h4>1. 📍 WORLDWIDE LOCATION, FAVORITES &amp; SHARING</h4>
+    <ul>
+      <li><b>GPS (📍) &amp; global search</b>: Automatically uses your location or lets you search any city worldwide with automatic local time zone detection.</li>
+      <li><b>Favorites (★) &amp; quick switch</b>: Star your favorite places to switch instantly between GPS and saved cities from the header.</li>
+      <li><b>Compare locations (📊)</b>: Available in the favorites bar to compare <b>Today</b> or <b>Weekend</b> weather across all your saved cities at a glance.</li>
+      <li><b>Share (📤) &amp; Refresh (🔄)</b>: Share today's summary, weekend outlook or the Moon card in one tap. Tap 🔄 to force an immediate update (normal use respects an efficient 1-hour cache).</li>
+    </ul>
+
+    <h4>2. 📱 THREE CUSTOMIZABLE WIDGET VIEWS</h4>
+    <ul>
+      <li><b>📅 7 Days</b>: Daily wind (average or max gusts), max/min temperature, rain, customizable 4th row (<b>UV</b>, <b>Sport</b> or <b>Both</b>) and cloud-filtered moon photo icon 📷.</li>
+      <li><b>⏱️ 4 days + 24h</b>: First 4 days plus the next 24 hours in 3-hour columns with wind, temperature, rain and UV averages.</li>
+      <li><b>👆 4 days (hourly) — Interactive</b>: Shows 4 days on the left; <b>tap any day</b> to inspect its 7 hourly time slots on the right (0–3, 4–7, 8–10, 11–13, 14–16, 17–19 and 20–23 h).</li>
+      <li><b>Custom styling</b>: Configure app and widget theme (Light, Dark or Auto), background opacity, max wind gusts and 4th row in ⚙️ Settings.</li>
+    </ul>
+
+    <h4>3. 🗂️ INFO CARDS, RADAR, SEA &amp; AIR</h4>
+    <ul>
+      <li><b>Live Radar &amp; Maps (🗺️)</b>: Animated rain radar centered on your location (RainViewer + OpenStreetMap) plus official AEMET and IGN map links.</li>
+      <li><b>Hourly detail &amp; 7-day bar</b>: Jump quickly between days and tap any hour to expand feels-like temperature, gusts, humidity, dew point, cloud layers (low/mid/high) and barometric pressure trend.</li>
+      <li><b>🌊 Coast &amp; Sea</b>: In coastal locations shows high/low tides, sea water temperature and wave height/period.</li>
+      <li><b>🌫️ Air Quality, Dust &amp; Pollen</b>: Collapsible card with European AQI, Saharan dust (current and 24 h peak), PM10/PM2.5 and pollen levels.</li>
+      <li><b>⚠️ AEMET Warnings &amp; 🏞️ Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET weather alerts, nearby MITECO reservoirs and the 🏞️ national reservoir explorer), and automatically hidden outside Spain.</li>
+    </ul>
+
+    <h4>4. 🌙 MOON CARD, COMPASS &amp; 📷 LUNAR PHOTO</h4>
+    <ul>
+      <li><b>🌙 Moon Card &amp; Fullscreen</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
+      <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
+      <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
+    </ul>
+
+    <h4>5. 🏃 OUTDOOR SPORTS &amp; 🌋 EARTHQUAKES</h4>
+    <ul>
+      <li><b>Outdoor Sports traffic light (🏃)</b>: Scores every daylight hour against your personal thresholds for temperature, wind, rain and UV.</li>
+      <li><b>🌋 Earthquakes</b>: Recent seismic activity (<b>Nearby</b>, <b>Spain</b> and <b>World</b> via EMSC/USGS + IGN) with detail sheet, map link, custom alerts and a discreet 🌋 badge on widgets.</li>
+    </ul>
+
+    <h4>6. ⚙️ SETTINGS, LANGUAGE &amp; ALERTS</h4>
+    <ul>
+      <li><b>🎨 Appearance &amp; Language</b>: Choose App theme (Light / Dark / Auto) and language (<b>Auto / Español / English</b>).</li>
+      <li><b>🔔 Alerts &amp; PWA</b>: Configure imminent rain (1–24 h), 11 tomorrow alert conditions, daily summary time and quiet hours. You can also install this web app as a PWA on your device.</li>
+    </ul>
+  ` : `
+    <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días (Open-Meteo), radar de lluvia en vivo, calidad del aire y polen, mar y mareas, astronomía lunar avanzada con brújula, sismología global, comparador de favoritos, exportación/compartición y <b>tres modos de widget personalizables</b>. Funciona en todo el mundo con zona horaria automática, idioma bilingüe (Español / English) y, en localidades de España, avisos oficiales de AEMET y estado de embalses.</p>
+    <hr/>
+    <h4>1. 📍 UBICACIÓN MUNDIAL, FAVORITOS Y COMPARTIR</h4>
+    <ul>
+      <li><b>GPS (📍) y búsqueda mundial</b>: Detecta tu ubicación automáticamente o busca cualquier ciudad del mundo con ajuste automático de su zona horaria.</li>
+      <li><b>Favoritos (★) y cambio rápido</b>: Guarda tus localidades con ★ para alternar al instante entre GPS y tus ciudades favoritas desde la cabecera.</li>
+      <li><b>Comparar localidades (📊)</b>: Disponible en la barra de favoritos para comparar de un vistazo la previsión de <b>Hoy</b> o del <b>Fin de semana</b> entre todas tus ciudades guardadas.</li>
+      <li><b>Compartir (📤) y Actualizar (🔄)</b>: Comparte el resumen de hoy, del fin de semana o la ficha lunar en un toque. Pulsa 🔄 para forzar una descarga inmediata (en uso normal se respeta una caché eficiente de 1 hora).</li>
+    </ul>
+
+    <h4>2. 📱 TRES MODOS DE WIDGET PERSONALIZABLES</h4>
+    <ul>
+      <li><b>📅 7 Días</b>: Viento (medio o rachas máx.), temperatura máx./mín., lluvia, 4.ª fila personalizable (<b>UV</b>, <b>Deporte</b> o <b>Ambos</b>) y cámara lunar 📷 filtrada por nubes.</li>
+      <li><b>⏱️ 4 días + 24h</b>: Primeros 4 días y previsión de las próximas 24 horas en columnas de 3 h con medias de viento, temperatura, lluvia y UV.</li>
+      <li><b>👆 4 días (horas) — Interactivo</b>: Muestra 4 días a la izquierda y permite <b>pulsar cualquier día</b> para ver a la derecha sus 7 tramos horarios (0–3, 4–7, 8–10, 11–13, 14–16, 17–19 y 20–23 h).</li>
+      <li><b>Estilo personalizable</b>: Configura el tema de la app y del widget (Claro, Oscuro o Automático), opacidad de fondo, viento máximo y 4.ª fila en ⚙️ Ajustes.</li>
+    </ul>
+
+    <h4>3. 🗂️ PANEL DE FICHAS, RADAR, MAR Y AIRE</h4>
+    <ul>
+      <li><b>Radar en vivo y Mapas (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con accesos a mapas de AEMET e IGN.</li>
+      <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
+      <li><b>🌊 Costa y mar</b>: En localidades costeras muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
+      <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
+      <li><b>⚠️ Avisos AEMET y 🏞️ Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses cercanos (MITECO) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
+    </ul>
+
+    <h4>4. 🌙 FICHA LUNA, BRÚJULA Y 📷 FOTO LUNAR</h4>
+    <ul>
+      <li><b>🌙 Tarjeta Luna y pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+      <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
+      <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
+    </ul>
+
+    <h4>5. 🏃 DEPORTE AL AIRE LIBRE Y 🌋 TERREMOTOS</h4>
+    <ul>
+      <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
+      <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con ficha detallada, enlace al mapa, avisos configurables e indicador discreto 🌋 en los widgets.</li>
+    </ul>
+
+    <h4>6. ⚙️ AJUSTES, IDIOMA Y AVISOS</h4>
+    <ul>
+      <li><b>🎨 Apariencia e Idioma</b>: Configura el tema de la app (Claro / Oscuro / Automático) y el idioma (<b>Automático / Español / English</b>).</li>
+      <li><b>🔔 Avisos y PWA</b>: Configura lluvia inminente (1–24 h), 11 condiciones de aviso para mañana, hora del resumen y horario silencioso. Además puedes instalar la web como PWA en tu dispositivo.</li>
+    </ul>
+  `;
 }
 
 function showToast(msg) {
@@ -141,38 +257,43 @@ document.addEventListener('click', (e) => {
 });
 
 // =========================================================================
-// ZONA HORARIA EUROPE/MADRID (Exacta para cálculos Sol/Luna igual que Java)
+// ZONA HORARIA AUTOMÁTICA (Ubicación activa / dispositivo, compatible mundial)
 // =========================================================================
+let currentLocationTimeZone = null;
+
+function getActiveTimeZone() {
+  if (currentLocationTimeZone) return currentLocationTimeZone;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz) return tz;
+  } catch (_e) {}
+  return 'Europe/Madrid';
+}
+
 function getMadridOffsetHours(year, month, day) {
+  const activeTz = getActiveTimeZone();
   try {
     const probe = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Europe/Madrid',
+      timeZone: activeTz,
       timeZoneName: 'shortOffset'
     }).formatToParts(probe);
-    const tzPart = parts.find(p => p.type === 'timeZoneName')?.value || 'GMT+1';
-    const m = tzPart.match(/GMT([+-]\d+)(?::(\d+))?/i);
+    const tzPart = parts.find(p => p.type === 'timeZoneName')?.value || 'GMT+0';
+    if (/^(GMT|UTC)$/i.test(tzPart.trim())) return 0;
+    const m = tzPart.match(/(?:GMT|UTC)([+-]\d+)(?::(\d+))?/i);
     if (m) {
       const h = parseInt(m[1], 10);
       const mins = m[2] ? parseInt(m[2], 10) : 0;
       return h >= 0 ? h + mins / 60 : h - mins / 60;
     }
   } catch (_e) {}
-  // Respaldo horario verano UE (último domingo marzo a último domingo octubre)
-  const lastSunday = (y, mZero) => {
-    const d = new Date(Date.UTC(y, mZero + 1, 0));
-    return d.getUTCDate() - d.getUTCDay();
-  };
-  const dstStart = Date.UTC(year, 2, lastSunday(year, 2), 1);
-  const dstEnd = Date.UTC(year, 9, lastSunday(year, 9), 1);
-  const cur = Date.UTC(year, month - 1, day, 12);
-  return (cur >= dstStart && cur < dstEnd) ? 2 : 1;
+  return -new Date(year, month - 1, day, 12, 0, 0).getTimezoneOffset() / 60;
 }
 
 function getMadridNowParts() {
   const now = new Date();
   const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Madrid',
+    timeZone: getActiveTimeZone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -467,7 +588,7 @@ async function fetchOpenMeteoMarine(lat, lon) {
   if (!coast) return { tides, dailySummary };
 
   try {
-    const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${coast.marineLat}&longitude=${coast.marineLon}&hourly=sea_level_height_msl,wave_height,wave_period,sea_surface_temperature&timezone=Europe%2FMadrid&forecast_days=4`;
+    const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${coast.marineLat}&longitude=${coast.marineLon}&hourly=sea_level_height_msl,wave_height,wave_period,sea_surface_temperature&timezone=auto&forecast_days=4`;
     const resp = await fetch(url);
     if (!resp.ok) return { tides, dailySummary };
     const json = await resp.json();
@@ -1241,7 +1362,7 @@ async function refreshData(forceRefresh = false) {
 
   setLoadingState(true);
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${currentLat}&longitude=${currentLon}&current=temperature_2m,weather_code,uv_index,precipitation&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,relative_humidity_2m,dew_point_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,surface_pressure&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&timezone=Europe%2FMadrid&forecast_days=7`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${currentLat}&longitude=${currentLon}&current=temperature_2m,weather_code,uv_index,precipitation&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,relative_humidity_2m,dew_point_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,surface_pressure&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&timezone=auto&forecast_days=7`;
     const [resWeather, marineData] = await Promise.all([
       fetch(url),
       fetchOpenMeteoMarine(currentLat, currentLon)
@@ -1251,7 +1372,7 @@ async function refreshData(forceRefresh = false) {
       throw new Error('Respuesta incompleta de Open-Meteo');
     }
 
-    const nowStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const nowStr = new Date().toLocaleTimeString(isEnglish() ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' });
     localStorage.setItem('om_cache_key', cacheKey);
     localStorage.setItem('om_cache_time', String(Date.now()));
     localStorage.setItem('om_cache_time_str', nowStr);
@@ -1274,13 +1395,27 @@ async function refreshData(forceRefresh = false) {
 }
 
 function renderAllFromData(data, marineData, forceRefresh = false) {
+  currentLocationTimeZone = (data && data.timezone) ? data.timezone : null;
+  const inSpain = isCoordsInSpain(currentLat, currentLon);
+  const btnEmb = document.getElementById('btnEmbalsesHeader');
+  const cardWarn = document.getElementById('cardWarnings');
+  const cardEmb = document.getElementById('cardEmbalses');
+  if (btnEmb) btnEmb.style.display = inSpain ? '' : 'none';
+  if (cardWarn) cardWarn.style.display = inSpain ? '' : 'none';
+  if (cardEmb) cardEmb.style.display = inSpain ? '' : 'none';
+
   document.getElementById('currentCityLabel').textContent = currentCity;
   updateStarIconState();
   rebuildFavChipsBar();
   renderWidgetScrollable(data);
   renderSmartDailySummary(data);
-  loadOfficialAemetWarningsCard(forceRefresh);
-  renderProvinceReservoirsCard(currentCity);
+  if (inSpain) {
+    loadOfficialAemetWarningsCard(forceRefresh);
+    renderProvinceReservoirsCard(currentCity);
+  } else {
+    setCardStatusColor('cardWarnings', 'ok');
+    setCardStatusColor('cardEmbalses', 'ok');
+  }
   loadAirQualityForCurrentLocation(false);
   loadEarthquakesForCurrentLocation(false);
   renderMoonCard(data);
@@ -4237,8 +4372,8 @@ function fmtHoursCompactWeb(mins) {
 }
 
 function fmtEpochMadridHm(epochSec) {
-  return new Date(epochSec * 1000).toLocaleTimeString('es-ES', {
-    timeZone: 'Europe/Madrid',
+  return new Date(epochSec * 1000).toLocaleTimeString(isEnglish() ? 'en-GB' : 'es-ES', {
+    timeZone: getActiveTimeZone(),
     hour: '2-digit',
     minute: '2-digit',
     hour12: false
@@ -5047,6 +5182,10 @@ function renderMoonCard(data) {
       <div class="moon-verdict-banner ${bannerClass}" ${bannerClickAttr} style="margin-bottom:0;">
         ${bannerRowsHtml}
       </div>
+      <button type="button" class="moon-planner-cta" onclick="openMoonPhotoPlanner('${selectedDateStr}', ${arcData.nowAzDeg.toFixed(1)}, ${arcData.nowAltDeg.toFixed(1)})">
+        <div class="moon-planner-cta-title">${tr('🗺️ Planificador foto en mapa (250 m – 2 km) →', '🗺️ Moon photo map planner (250 m – 2 km) →')}</div>
+        <div class="moon-planner-cta-sub">${tr('Marca tu objetivo, desliza la hora, ajusta el zoom (hasta 120x), abre los puntos en Google Maps o exporta el plan en PDF.', 'Pin your target, slide the time, set zoom (up to 120x), open spots in Google Maps or export the plan as PDF.')}</div>
+      </button>
     </div>
 
     <div class="moon-box" style="margin-bottom:0;">
@@ -5769,6 +5908,724 @@ async function shareWebForecastType(kind) {
     window.prompt(tr('Copia la previsión:', 'Copy forecast:'), text);
   }
 }
+
+// =========================================================================
+// PLANIFICADOR FOTO LUNA EN MAPA (250 m – 2 km, Auto + Zoom 120x + PDF)
+// =========================================================================
+const MP_DISTANCES = [250, 500, 750, 1000, 1250, 1500, 1750, 2000];
+const MP_EARTH_R = 6371000.0;
+const MP_MOON_ANG_DEG = 0.52;
+
+const mpState = {
+  map: null,
+  esriSat: null,
+  esriLabels: null,
+  osmLayer: null,
+  isSatellite: true,
+  subjectMarker: null,
+  shootingPolyline: null,
+  moonRayPolyline: null,
+  moonRayMarker: null,
+  pointMarkers: [],
+  originLat: 36.4578,
+  originLon: -5.9272,
+  subjectLat: 36.4578,
+  subjectLon: -5.9272,
+  moonAz: 90,
+  moonAlt: 2,
+  moonIllum: 50,
+  moonPhaseName: '',
+  selectedIdx: 3,
+  userPickedPoint: false,
+  elevTimer: null,
+  elevSeq: 0,
+  lastElevations: null,
+  points: []
+};
+
+function _mpDestPoint(lat, lon, distM, bearingDeg) {
+  const toRad = Math.PI / 180.0;
+  const toDeg = 180.0 / Math.PI;
+  const phi1 = lat * toRad;
+  const lam1 = lon * toRad;
+  const brng = bearingDeg * toRad;
+  const delta = distM / MP_EARTH_R;
+  const sinPhi2 = Math.sin(phi1) * Math.cos(delta) + Math.cos(phi1) * Math.sin(delta) * Math.cos(brng);
+  const phi2 = Math.asin(Math.max(-1, Math.min(1, sinPhi2)));
+  const lam2 = lam1 + Math.atan2(
+    Math.sin(brng) * Math.sin(delta) * Math.cos(phi1),
+    Math.cos(delta) - Math.sin(phi1) * Math.sin(phi2)
+  );
+  return { lat: phi2 * toDeg, lon: ((lam2 * toDeg + 540) % 360) - 180 };
+}
+
+function _mpLocalToEpoch(dateStr, minsOfDay) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const hh = Math.floor(minsOfDay / 60);
+  const mm = minsOfDay % 60;
+  const tzOffset = getMadridOffsetHours(y, m, d);
+  return Math.floor((Date.UTC(y, m - 1, d, hh, mm, 0) - tzOffset * 3600000) / 1000);
+}
+
+function _mpFindMoonEvents(dateStr, lat, lon) {
+  let riseMins = -1;
+  let setMins = -1;
+  let prevAlt = getMoonAltAz(_mpLocalToEpoch(dateStr, 0), lat, lon).alt;
+  for (let m = 5; m <= 1440; m += 5) {
+    const alt = getMoonAltAz(_mpLocalToEpoch(dateStr, Math.min(1439, m)), lat, lon).alt;
+    if (riseMins < 0 && prevAlt <= 0 && alt > 0) riseMins = m;
+    if (setMins < 0 && prevAlt > 0 && alt <= 0) setMins = m;
+    prevAlt = alt;
+  }
+  return { riseMins, setMins };
+}
+
+function _mpAzToCardinal(az) {
+  const dirs = isWebEnglish() ? ['N','NE','E','SE','S','SW','W','NW'] : ['N','NE','E','SE','S','SO','O','NO'];
+  const norm = ((az % 360) + 360) % 360;
+  return dirs[Math.floor(((norm + 22.5) % 360) / 45)];
+}
+
+function _mpMoonPhaseInfo(epochSec) {
+  const synodic = 29.53058867;
+  const refNewMoon = 947182440;
+  const ageDays = ((((epochSec - refNewMoon) / 86400.0) % synodic) + synodic) % synodic;
+  const angle = (ageDays / synodic) * 360.0;
+  const illum = Math.round(((1 - Math.cos(angle * Math.PI / 180.0)) / 2.0) * 100);
+  let emoji = '🌕';
+  let name = tr('Luna llena', 'Full Moon');
+  if (angle < 15 || angle >= 345) { emoji = '🌑'; name = tr('Luna nueva', 'New Moon'); }
+  else if (angle < 75) { emoji = '🌒'; name = tr('Creciente', 'Waxing Crescent'); }
+  else if (angle < 105) { emoji = '🌓'; name = tr('Cuarto creciente', 'First Quarter'); }
+  else if (angle < 165) { emoji = '🌔'; name = tr('Gibosa creciente', 'Waxing Gibbous'); }
+  else if (angle < 195) { emoji = '🌕'; name = tr('Luna llena', 'Full Moon'); }
+  else if (angle < 255) { emoji = '🌖'; name = tr('Gibosa menguante', 'Waning Gibbous'); }
+  else if (angle < 285) { emoji = '🌗'; name = tr('Cuarto menguante', 'Last Quarter'); }
+  else { emoji = '🌘'; name = tr('Menguante', 'Waning Crescent'); }
+  return { illum, emoji, name };
+}
+
+function _mpGetClampedZoom() {
+  const raw = parseFloat(document.getElementById('mpInZoom')?.value);
+  if (isNaN(raw)) return 5;
+  return Math.max(1, Math.min(120, raw));
+}
+
+function _mpComputeOptics(dist, zoomX) {
+  const eqFocalMm = Math.round(zoomX * 24);
+  const fovHDeg = 2.0 * Math.atan(36.0 / (2.0 * eqFocalMm)) * 180.0 / Math.PI;
+  const moonApparentM = 2.0 * dist * Math.tan((MP_MOON_ANG_DEG / 2.0) * Math.PI / 180.0);
+  const sceneWidthM = 2.0 * dist * Math.tan((fovHDeg / 2.0) * Math.PI / 180.0);
+  const moonPctFrame = Math.min(100, (MP_MOON_ANG_DEG / fovHDeg) * 100.0);
+  return { eqFocalMm, fovHDeg, moonApparentM, sceneWidthM, moonPctFrame };
+}
+
+function _mpInitStaticLabels() {
+  const setTxt = (id, es, en) => { const el = document.getElementById(id); if (el) el.textContent = tr(es, en); };
+  setTxt('mpHeaderTitle', '🗺️ Planificador Foto Luna', '🗺️ Moon Photo Planner');
+  setTxt('mpPdfHeaderBtn', '📄 PDF', '📄 PDF');
+  setTxt('mpCloseBtn', '✕ Cerrar', '✕ Close');
+  setTxt('mpHintPill', 'Toca el mapa o arrastra 🎯 para situar el objetivo', 'Tap map or drag 🎯 to place target subject');
+  setTxt('mpLayerBtn', mpState.isSatellite ? '🗺️ Callejero' : '🛰️ Satélite', mpState.isSatellite ? '🗺️ Street' : '🛰️ Satellite');
+  setTxt('mpAutoTitle', '🌙 Fecha y barra horaria', '🌙 Date & time slider');
+  setTxt('mpPresetNow', '⏱️ Ahora', '⏱️ Now');
+  setTxt('mpPresetRise', '🌔 Salida +10m', '🌔 Rise +10m');
+  setTxt('mpPresetSet', '🌘 Puesta -10m', '🌘 Set -10m');
+  setTxt('mpLblAz', 'Azimut (°)', 'Azimuth (°)');
+  setTxt('mpLblAlt', 'Elev. (°)', 'Elev. (°)');
+  setTxt('mpLblZoom', 'Zoom (1–120x)', 'Zoom (1–120x)');
+  setTxt('mpLblHeight', 'Alt. obj (m)', 'Obj H (m)');
+  setTxt('mpLineTitle', '📍 Puntos de disparo (cada 250 m · máx. 2 km)', '📍 Shooting spots (every 250 m · max 2 km)');
+  const leg = document.getElementById('mpLegendRow');
+  if (leg) {
+    leg.innerHTML =
+      `<span>🟢 ${tr('Óptimo (alineado)', 'Optimal (aligned)')}</span>` +
+      `<span>🟡 ${tr('Cercano (±1,5°)', 'Close (±1.5°)')}</span>` +
+      `<span>⚪ ${tr('Desalineado', 'Off-angle')}</span>`;
+  }
+  const pillsWrap = document.getElementById('mpZoomPills');
+  if (pillsWrap) {
+    pillsWrap.innerHTML = `<span>${tr('Zoom:', 'Zoom:')}</span>`;
+    [1, 3, 5, 10, 20, 30, 50, 100, 120].forEach(z => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mp-chip-btn';
+      b.textContent = z + 'x';
+      b.dataset.zoom = z;
+      b.onclick = () => {
+        document.getElementById('mpInZoom').value = z;
+        onMpZoomOrHeightChanged(false);
+      };
+      pillsWrap.appendChild(b);
+    });
+  }
+  _mpHighlightZoomPills();
+}
+
+function _mpHighlightZoomPills() {
+  const z = _mpGetClampedZoom();
+  document.querySelectorAll('#mpZoomPills .mp-chip-btn').forEach(b => {
+    b.classList.toggle('active', Math.abs(parseFloat(b.dataset.zoom) - z) < 0.01);
+  });
+}
+
+function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
+  const overlay = document.getElementById('modalMoonPlanner');
+  if (!overlay) return;
+
+  mpState.originLat = Number(currentLat) || 36.4578;
+  mpState.originLon = Number(currentLon) || -5.9272;
+  mpState.subjectLat = mpState.originLat;
+  mpState.subjectLon = mpState.originLon;
+  mpState.userPickedPoint = false;
+  mpState.lastElevations = null;
+
+  const savedZoom = parseFloat(localStorage.getItem('lunar_planner_zoom_x')) || 5;
+  const savedHeight = parseFloat(localStorage.getItem('lunar_planner_subject_h_m'));
+  document.getElementById('mpInZoom').value = Math.max(1, Math.min(120, savedZoom));
+  document.getElementById('mpInHeight').value = isNaN(savedHeight) ? 15 : Math.max(0, Math.min(500, savedHeight));
+
+  const targetDate = dateStr || getMadridNowParts().dateStr;
+  document.getElementById('mpInDate').value = targetDate;
+
+  overlay.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  _mpInitStaticLabels();
+
+  if (!mpState.map && typeof L !== 'undefined') {
+    mpState.map = L.map('moonPlannerMap', { zoomControl: true }).setView([mpState.subjectLat, mpState.subjectLon], 14);
+    mpState.esriSat = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, attribution: 'Esri Satellite' }
+    );
+    mpState.esriLabels = L.tileLayer(
+      'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, opacity: 0.85 }
+    );
+    mpState.osmLayer = L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19, attribution: '© OpenStreetMap' }
+    );
+    mpState.esriSat.addTo(mpState.map);
+    mpState.esriLabels.addTo(mpState.map);
+
+    const subjIcon = L.divIcon({
+      className: '',
+      html: '<div class="mp-subj-pin">🎯</div>',
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    mpState.subjectMarker = L.marker([mpState.subjectLat, mpState.subjectLon], {
+      icon: subjIcon,
+      draggable: true,
+      zIndexOffset: 1000
+    }).addTo(mpState.map);
+
+    mpState.subjectMarker.on('dragend', () => {
+      const ll = mpState.subjectMarker.getLatLng();
+      mpState.subjectLat = ll.lat;
+      mpState.subjectLon = ll.lng;
+      mpState.userPickedPoint = false;
+      _mpSyncAutoFromInputs();
+      _mpRecalculate(true);
+    });
+
+    mpState.map.on('click', (e) => {
+      mpState.subjectLat = e.latlng.lat;
+      mpState.subjectLon = e.latlng.lng;
+      mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
+      mpState.userPickedPoint = false;
+      _mpSyncAutoFromInputs();
+      _mpRecalculate(true);
+    });
+  } else if (mpState.subjectMarker) {
+    mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
+  }
+
+  const nowParts = getMadridNowParts();
+  const nowMins = Math.min(1435, Math.round((nowParts.hour * 60 + nowParts.minute) / 5) * 5);
+  const ev = _mpFindMoonEvents(targetDate, mpState.subjectLat, mpState.subjectLon);
+
+  if (typeof initAlt === 'number' && !isNaN(initAlt) && initAlt >= 0.2) {
+    document.getElementById('mpInTimeSlider').value = nowMins;
+    document.getElementById('mpInTime').value = fmtMins(nowMins);
+  } else if (ev.riseMins >= 0) {
+    const m = Math.min(1435, Math.round((ev.riseMins + 10) / 5) * 5);
+    document.getElementById('mpInTimeSlider').value = m;
+    document.getElementById('mpInTime').value = fmtMins(m);
+  } else {
+    document.getElementById('mpInTimeSlider').value = nowMins;
+    document.getElementById('mpInTime').value = fmtMins(nowMins);
+  }
+  _mpSyncAutoFromInputs();
+
+  setTimeout(() => {
+    if (mpState.map) mpState.map.invalidateSize();
+    _mpRecalculate(true);
+  }, 80);
+}
+
+function closeMoonPhotoPlanner() {
+  const overlay = document.getElementById('modalMoonPlanner');
+  if (overlay) overlay.style.display = 'none';
+  const moonFs = document.getElementById('modalMoonFullscreen');
+  if (!moonFs || moonFs.style.display === 'none') {
+    document.body.style.overflow = '';
+  }
+}
+
+function toggleMpBaseLayer() {
+  if (!mpState.map) return;
+  mpState.isSatellite = !mpState.isSatellite;
+  if (mpState.isSatellite) {
+    mpState.map.removeLayer(mpState.osmLayer);
+    mpState.esriSat.addTo(mpState.map);
+    mpState.esriLabels.addTo(mpState.map);
+  } else {
+    mpState.map.removeLayer(mpState.esriSat);
+    mpState.map.removeLayer(mpState.esriLabels);
+    mpState.osmLayer.addTo(mpState.map);
+  }
+  const btn = document.getElementById('mpLayerBtn');
+  if (btn) btn.textContent = mpState.isSatellite ? tr('🗺️ Callejero', '🗺️ Street') : tr('🛰️ Satélite', '🛰️ Satellite');
+}
+
+function toggleMpMapExpand() {
+  const wrap = document.getElementById('mpMapWrap');
+  if (wrap) wrap.classList.toggle('expanded');
+  setTimeout(() => { if (mpState.map) mpState.map.invalidateSize(); }, 230);
+}
+
+function recenterMpSubject() {
+  mpState.subjectLat = mpState.originLat;
+  mpState.subjectLon = mpState.originLon;
+  if (mpState.subjectMarker) mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
+  mpState.userPickedPoint = false;
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(true);
+}
+
+function _mpSyncAutoFromInputs() {
+  const dateStr = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
+  const mins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10) || 0;
+  const epoch = _mpLocalToEpoch(dateStr, mins);
+  const pos = getMoonAltAz(epoch, mpState.subjectLat, mpState.subjectLon);
+  const ph = _mpMoonPhaseInfo(epoch);
+  mpState.moonAz = ((pos.az % 360) + 360) % 360;
+  mpState.moonAlt = pos.alt;
+  mpState.moonIllum = ph.illum;
+  mpState.moonPhaseName = ph.name;
+  document.getElementById('mpInAz').value = `${mpState.moonAz.toFixed(1)}° ${_mpAzToCardinal(mpState.moonAz)}`;
+  document.getElementById('mpInAlt').value = `${mpState.moonAlt.toFixed(1)}°`;
+  const pill = document.getElementById('mpPhasePill');
+  if (pill) pill.textContent = `${ph.emoji} ${ph.illum}%`;
+}
+
+function onMpAutoChanged() {
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(false);
+}
+
+function onMpTimeInputChanged(val) {
+  const parts = (val || '21:00').split(':').map(Number);
+  const mins = Math.min(1435, (parts[0] || 0) * 60 + (parts[1] || 0));
+  document.getElementById('mpInTimeSlider').value = mins;
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(false);
+}
+
+function onMpSliderChanged(val) {
+  const mins = parseInt(val, 10) || 0;
+  document.getElementById('mpInTime').value = fmtMins(mins);
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(false);
+}
+
+function applyMpPreset(kind) {
+  const nowParts = getMadridNowParts();
+  let dateStr = document.getElementById('mpInDate').value || nowParts.dateStr;
+  let mins = nowParts.hour * 60 + nowParts.minute;
+  if (kind === 'now') {
+    dateStr = nowParts.dateStr;
+    document.getElementById('mpInDate').value = dateStr;
+  } else {
+    const ev = _mpFindMoonEvents(dateStr, mpState.subjectLat, mpState.subjectLon);
+    if (kind === 'rise' && ev.riseMins >= 0) mins = Math.min(1435, ev.riseMins + 10);
+    else if (kind === 'set' && ev.setMins >= 0) mins = Math.max(0, ev.setMins - 10);
+  }
+  const rounded = Math.min(1435, Math.round(mins / 5) * 5);
+  document.getElementById('mpInTimeSlider').value = rounded;
+  document.getElementById('mpInTime').value = fmtMins(rounded);
+  _mpSyncAutoFromInputs();
+  mpState.userPickedPoint = false;
+  _mpRecalculate(false);
+}
+
+function onMpZoomOrHeightChanged(recalcLine) {
+  const z = _mpGetClampedZoom();
+  const h = Math.max(0, Math.min(500, parseFloat(document.getElementById('mpInHeight')?.value) || 0));
+  try {
+    localStorage.setItem('lunar_planner_zoom_x', String(z));
+    localStorage.setItem('lunar_planner_subject_h_m', String(h));
+  } catch (_e) {}
+  _mpHighlightZoomPills();
+  if (recalcLine) {
+    mpState.userPickedPoint = false;
+    _mpRecalculate(false);
+  } else {
+    _mpRenderDetail();
+  }
+}
+
+function _mpEvalFit(pt, moonAlt, subjectHeightM) {
+  if (moonAlt < -0.5) {
+    return {
+      status: 'off', alphaBase: 0, alphaTop: 0, gapDeg: Math.abs(moonAlt),
+      verdict: tr('La Luna está por debajo del horizonte a esa hora.', 'The Moon is below the horizon at this time.')
+    };
+  }
+  const curvDrop = 0.87 * (pt.dist * pt.dist) / (2 * MP_EARTH_R);
+  const hCam = pt.ptElev + 1.6;
+  const alphaBase = Math.atan((pt.subjElev - curvDrop - hCam) / pt.dist) * 180.0 / Math.PI;
+  const alphaTop = Math.atan((pt.subjElev + subjectHeightM - curvDrop - hCam) / pt.dist) * 180.0 / Math.PI;
+
+  if (moonAlt >= alphaBase - 0.26 && moonAlt <= alphaTop + 0.35) {
+    return {
+      status: 'optimal', alphaBase, alphaTop, gapDeg: 0,
+      verdict: tr(
+        '¡Punto óptimo! La Luna quedará justo detrás o rozando la parte superior del objetivo.',
+        'Optimal spot! The Moon will sit directly behind or touching the top of your subject.'
+      )
+    };
+  }
+  const diffAbove = moonAlt - alphaTop;
+  const diffBelow = alphaBase - moonAlt;
+  const gapDeg = moonAlt > alphaTop ? diffAbove : diffBelow;
+  if (gapDeg <= 1.5) {
+    const dirTxt = moonAlt > alphaTop
+      ? tr(`unos ${diffAbove.toFixed(1)}° por encima de la cima`, `about ${diffAbove.toFixed(1)}° above the top`)
+      : tr(`unos ${diffBelow.toFixed(1)}° por debajo de la base`, `about ${diffBelow.toFixed(1)}° below the base`);
+    return {
+      status: 'close', alphaBase, alphaTop, gapDeg,
+      verdict: tr(`Alineación cercana: la Luna quedará ${dirTxt} del objetivo.`, `Close alignment: the Moon will appear ${dirTxt} of the subject.`)
+    };
+  }
+  const farTxt = moonAlt > alphaTop
+    ? tr(`demasiado alta (+${diffAbove.toFixed(1)}° sobre la cima). Mueve la barra horaria o acércate.`, `too high (+${diffAbove.toFixed(1)}° above top). Adjust the time slider or move closer.`)
+    : tr(`demasiado baja (-${diffBelow.toFixed(1)}° bajo la base). Mueve la barra horaria o aléjate.`, `too low (-${diffBelow.toFixed(1)}° below base). Adjust the time slider or move farther.`);
+  return { status: 'off', alphaBase, alphaTop, gapDeg, verdict: tr('Luna ', 'Moon ') + farTxt };
+}
+
+function _mpAutoPickBest() {
+  if (mpState.userPickedPoint) return;
+  let bestIdx = 0;
+  let bestScore = 99999;
+  mpState.points.forEach((p, idx) => {
+    const rank = p.fit.status === 'optimal' ? 0 : (p.fit.status === 'close' ? 100 : 1000);
+    const score = rank + p.fit.gapDeg;
+    if (score < bestScore) { bestScore = score; bestIdx = idx; }
+  });
+  mpState.selectedIdx = bestIdx;
+}
+
+function _mpRecalculate(fitBounds) {
+  const moonAz = mpState.moonAz;
+  const safeAlt = mpState.moonAlt;
+  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
+  const backAz = (moonAz + 180.0) % 360.0;
+
+  mpState.points = MP_DISTANCES.map((dist, idx) => {
+    const dest = _mpDestPoint(mpState.subjectLat, mpState.subjectLon, dist, backAz);
+    const hasE = mpState.lastElevations && mpState.lastElevations.length === MP_DISTANCES.length + 1;
+    const pt = {
+      idx, dist, lat: dest.lat, lon: dest.lon,
+      subjElev: hasE ? mpState.lastElevations[0] : 0,
+      ptElev: hasE ? mpState.lastElevations[idx + 1] : 0,
+      hasRealElev: !!hasE
+    };
+    pt.fit = _mpEvalFit(pt, safeAlt, subjectHeightM);
+    return pt;
+  });
+
+  _mpAutoPickBest();
+  _mpDrawOverlays(moonAz, fitBounds);
+  _mpRenderDistStrip();
+  _mpRenderDetail();
+  _mpScheduleElevationFetch();
+}
+
+function _mpDrawOverlays(moonAz, fitBounds) {
+  if (!mpState.map || typeof L === 'undefined') return;
+  if (mpState.shootingPolyline) mpState.map.removeLayer(mpState.shootingPolyline);
+  if (mpState.moonRayPolyline) mpState.map.removeLayer(mpState.moonRayPolyline);
+  if (mpState.moonRayMarker) mpState.map.removeLayer(mpState.moonRayMarker);
+  mpState.pointMarkers.forEach(m => mpState.map.removeLayer(m));
+  mpState.pointMarkers = [];
+
+  const lineCoords = [[mpState.subjectLat, mpState.subjectLon], ...mpState.points.map(p => [p.lat, p.lon])];
+  mpState.shootingPolyline = L.polyline(lineCoords, {
+    color: '#38BDF8', weight: 3, dashArray: '7, 7', opacity: 0.92
+  }).addTo(mpState.map);
+
+  const moonTip = _mpDestPoint(mpState.subjectLat, mpState.subjectLon, 450, moonAz);
+  mpState.moonRayPolyline = L.polyline([[mpState.subjectLat, mpState.subjectLon], [moonTip.lat, moonTip.lon]], {
+    color: '#FACC15', weight: 2.5, dashArray: '4, 6', opacity: 0.9
+  }).addTo(mpState.map);
+
+  mpState.moonRayMarker = L.marker([moonTip.lat, moonTip.lon], {
+    interactive: false,
+    icon: L.divIcon({
+      className: '',
+      html: `<div class="mp-moon-ray-icon">🌙 ${moonAz.toFixed(0)}° ${_mpAzToCardinal(moonAz)}</div>`,
+      iconSize: [76, 20],
+      iconAnchor: [38, 10]
+    })
+  }).addTo(mpState.map);
+
+  mpState.points.forEach((p, idx) => {
+    const col = p.fit.status === 'optimal' ? '#16A34A' : (p.fit.status === 'close' ? '#D97706' : '#64748B');
+    const isSel = idx === mpState.selectedIdx;
+    const cm = L.circleMarker([p.lat, p.lon], {
+      radius: isSel ? 9 : 6.5,
+      color: isSel ? '#FFFFFF' : '#0F172A',
+      weight: isSel ? 3 : 1.5,
+      fillColor: col,
+      fillOpacity: 0.95
+    }).addTo(mpState.map);
+
+    const lblText = p.dist >= 1000 ? `${p.dist / 1000}km` : `${p.dist}m`;
+    cm.bindTooltip(lblText, { permanent: true, direction: 'right', offset: [8, 0], className: 'mp-pt-label' });
+    cm.on('click', (ev) => {
+      L.DomEvent.stopPropagation(ev);
+      mpState.selectedIdx = idx;
+      mpState.userPickedPoint = true;
+      _mpDrawOverlays(moonAz, false);
+      _mpRenderDistStrip();
+      _mpRenderDetail();
+    });
+    mpState.pointMarkers.push(cm);
+  });
+
+  if (fitBounds) {
+    mpState.map.fitBounds(L.latLngBounds(lineCoords), { padding: [26, 26], maxZoom: 15 });
+  }
+}
+
+function _mpScheduleElevationFetch() {
+  clearTimeout(mpState.elevTimer);
+  const el = document.getElementById('mpElevStatus');
+  if (el) el.textContent = tr('⛰️ Consultando relieve...', '⛰️ Fetching terrain...');
+  mpState.elevTimer = setTimeout(_mpFetchElevations, 320);
+}
+
+async function _mpFetchElevations() {
+  const seq = ++mpState.elevSeq;
+  const lats = [mpState.subjectLat, ...mpState.points.map(p => p.lat)].map(v => v.toFixed(5)).join(',');
+  const lons = [mpState.subjectLon, ...mpState.points.map(p => p.lon)].map(v => v.toFixed(5)).join(',');
+  const statusEl = document.getElementById('mpElevStatus');
+  try {
+    const resp = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    if (seq !== mpState.elevSeq) return;
+    if (Array.isArray(json.elevation) && json.elevation.length === MP_DISTANCES.length + 1) {
+      mpState.lastElevations = json.elevation.map(v => Number(v) || 0);
+      if (statusEl) statusEl.textContent = tr('⛰️ Relieve real (Open-Meteo)', '⛰️ Real terrain (Open-Meteo)');
+      const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
+      mpState.points.forEach((p, idx) => {
+        p.subjElev = mpState.lastElevations[0];
+        p.ptElev = mpState.lastElevations[idx + 1];
+        p.hasRealElev = true;
+        p.fit = _mpEvalFit(p, mpState.moonAlt, subjectHeightM);
+      });
+      _mpAutoPickBest();
+      _mpDrawOverlays(mpState.moonAz, false);
+      _mpRenderDistStrip();
+      _mpRenderDetail();
+      return;
+    }
+    throw new Error('Bad response');
+  } catch (_e) {
+    if (seq !== mpState.elevSeq) return;
+    mpState.lastElevations = null;
+    if (statusEl) statusEl.textContent = tr('⚠️ Sin relieve (terreno plano)', '⚠️ No terrain (flat ground)');
+  }
+}
+
+function _mpRenderDistStrip() {
+  const strip = document.getElementById('mpDistStrip');
+  if (!strip) return;
+  strip.innerHTML = '';
+  mpState.points.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mp-dist-pill' + (idx === mpState.selectedIdx ? ' selected' : '');
+    const lbl = p.dist >= 1000 ? (p.dist / 1000).toFixed(p.dist % 1000 === 0 ? 0 : 2).replace(/0$/, '') + ' km' : p.dist + ' m';
+    btn.innerHTML = `<span class="mp-dot-ind mp-dot-${p.fit.status}"></span><span>${lbl}</span>`;
+    btn.onclick = () => {
+      mpState.selectedIdx = idx;
+      mpState.userPickedPoint = true;
+      _mpDrawOverlays(mpState.moonAz, false);
+      _mpRenderDistStrip();
+      _mpRenderDetail();
+      if (mpState.map) mpState.map.panTo([p.lat, p.lon], { animate: true });
+    };
+    strip.appendChild(btn);
+  });
+}
+
+function _mpRenderDetail() {
+  const card = document.getElementById('mpDetailCard');
+  const p = mpState.points[mpState.selectedIdx];
+  if (!card || !p) return;
+
+  const zoomX = _mpGetClampedZoom();
+  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
+  const opt = _mpComputeOptics(p.dist, zoomX);
+  const previewDiamPx = Math.max(5, Math.min(42, Math.round((opt.moonPctFrame / 100.0) * 58)));
+
+  const distLabel = p.dist >= 1000
+    ? `${(p.dist / 1000).toFixed(p.dist % 1000 === 0 ? 0 : 2).replace(/0$/, '')} km (${p.dist} m)`
+    : `${p.dist} m`;
+  const fitText = p.fit.status === 'optimal'
+    ? tr('🟢 Óptimo', '🟢 Optimal')
+    : (p.fit.status === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Desalineado', '⚪ Off-angle'));
+  const elevTxt = p.hasRealElev
+    ? `${Math.round(p.ptElev)} m → ${Math.round(p.subjElev)} m (+${Math.round(subjectHeightM)} m)`
+    : `${tr('Terreno plano (+', 'Flat ground (+')}${Math.round(subjectHeightM)} m)`;
+
+  const coordsStr = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+
+  card.innerHTML = `
+    <div class="mp-detail-head">
+      <div class="mp-detail-title">📍 ${distLabel}</div>
+      <span class="mp-fit-badge mp-fit-${p.fit.status}">${fitText}</span>
+    </div>
+    <div class="mp-verdict-note">${p.fit.verdict}</div>
+    <div class="mp-detail-grid">
+      <div class="mp-metric-box">
+        <div class="mp-metric-lbl">${tr('Ángulo al objetivo vs Luna', 'Target angle vs Moon')}</div>
+        <div class="mp-metric-val">${p.fit.alphaBase.toFixed(1)}°–${p.fit.alphaTop.toFixed(1)}° · 🌙 ${mpState.moonAlt.toFixed(1)}°</div>
+        <div class="mp-metric-sub">⛰️ ${elevTxt}</div>
+      </div>
+      <div class="mp-metric-box">
+        <div class="mp-metric-lbl">${tr('Luna con Zoom ', 'Moon at Zoom ')}${zoomX}x (≈${opt.eqFocalMm} mm)</div>
+        <div class="mp-metric-val">🌕 ~${opt.moonApparentM.toFixed(1)} m ${tr('detrás', 'behind')}</div>
+        <div class="mp-metric-sub">${tr('Encuadre: ', 'Frame: ')}${Math.round(opt.sceneWidthM)} m (${opt.moonPctFrame.toFixed(1)}%)</div>
+      </div>
+    </div>
+    <div class="mp-frame-lbl">
+      <span>${tr(`Proporción de la Luna en el encuadre (${zoomX}x)`, `Moon scale in frame (${zoomX}x)`)}</span>
+      <span>${opt.moonPctFrame.toFixed(1)}% · Az ${mpState.moonAz.toFixed(1)}°</span>
+    </div>
+    <div class="mp-frame-preview"><div class="mp-frame-moon" style="width:${previewDiamPx}px;height:${previewDiamPx}px;"></div></div>
+    <div class="mp-coords-line">GPS: ${coordsStr}</div>
+    <div class="mp-actions-row">
+      <button type="button" class="mp-gmaps-btn" onclick="window.open('${mapsUrl}', '_blank')">📍 Google Maps</button>
+      <button type="button" class="mp-pdf-btn" onclick="exportWebMoonPlannerPdf()">📄 ${tr('Exportar PDF', 'Export PDF')}</button>
+    </div>
+  `;
+}
+
+function exportWebMoonPlannerPdf() {
+  const headerEl = document.getElementById('mpPrintHeader');
+  const bodyEl = document.getElementById('mpPrintBody');
+  const p = mpState.points[mpState.selectedIdx] || mpState.points[0];
+  if (!headerEl || !bodyEl || !p) return;
+
+  const dateStr = document.getElementById('mpInDate')?.value || '';
+  const timeStr = document.getElementById('mpInTime')?.value || '';
+  const zoomX = _mpGetClampedZoom();
+  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
+  const backAz = (mpState.moonAz + 180.0) % 360.0;
+  const optSel = _mpComputeOptics(p.dist, zoomX);
+  const statusLbl = (st) => st === 'optimal' ? tr('🟢 Óptimo', '🟢 Optimal')
+    : (st === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Desalineado', '⚪ Off-angle'));
+  const distFmt = (d) => d >= 1000 ? `${(d / 1000).toFixed(d % 1000 === 0 ? 0 : 2).replace(/0$/, '')} km` : `${d} m`;
+
+  headerEl.innerHTML = `
+    <div class="mp-pdf-banner">
+      <div>
+        <h2>${tr('Minimal Weather Widget — Plan Foto Luna', 'Minimal Weather Widget — Moon Photo Plan')}</h2>
+        <div class="mp-pdf-sub">${dateStr} · ${timeStr} · ${mpState.moonPhaseName} (${mpState.moonIllum}%)</div>
+        <div class="mp-pdf-sub">${tr('Objetivo', 'Target')}: ${mpState.subjectLat.toFixed(5)}, ${mpState.subjectLon.toFixed(5)} · ${tr('Alt. obj', 'Obj H')}: ${Math.round(subjectHeightM)} m · Zoom: ${zoomX}x (≈${optSel.eqFocalMm} mm)</div>
+      </div>
+      <div class="mp-pdf-right">
+        <div>Az ${mpState.moonAz.toFixed(1)}° ${_mpAzToCardinal(mpState.moonAz)} · Elev ${mpState.moonAlt.toFixed(1)}°</div>
+        <div style="font-size:10px;color:#DBEAFE;">${tr('Línea disparo', 'Line bearing')}: ${backAz.toFixed(1)}°</div>
+      </div>
+    </div>`;
+
+  const rowsHtml = mpState.points.map((pt, idx) => {
+    const opt = _mpComputeOptics(pt.dist, zoomX);
+    const elevStr = pt.hasRealElev ? `${Math.round(pt.ptElev)} m` : '—';
+    return `<tr class="${idx === mpState.selectedIdx ? 'sel-row' : ''}">
+      <td>${distFmt(pt.dist)}</td>
+      <td>${statusLbl(pt.fit.status)}</td>
+      <td>${elevStr}</td>
+      <td>${pt.fit.alphaBase.toFixed(1)}°–${pt.fit.alphaTop.toFixed(1)}°</td>
+      <td>~${opt.moonApparentM.toFixed(1)} m</td>
+      <td>${opt.moonPctFrame.toFixed(1)}%</td>
+      <td>${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)}</td>
+    </tr>`;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    <div class="mp-pdf-legend">
+      <span>🟢 ${tr('Óptimo (alineado)', 'Optimal (aligned)')} &nbsp;·&nbsp; 🟡 ${tr('Cercano (±1,5°)', 'Close (±1.5°)')} &nbsp;·&nbsp; ⚪ ${tr('Desalineado', 'Off-angle')}</span>
+      <span>${p.hasRealElev ? tr('Relieve real (Open-Meteo)', 'Real terrain (Open-Meteo)') : tr('Terreno plano', 'Flat ground')}</span>
+    </div>
+    <div class="mp-pdf-sel">
+      <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:4px;">
+        <span>${tr('Punto seleccionado', 'Selected spot')}: ${distFmt(p.dist)} (${statusLbl(p.fit.status)})</span>
+        <span style="color:#1D4ED8;">GPS: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span>
+      </div>
+      <div style="margin-bottom:4px;">${p.fit.verdict}</div>
+      <div>
+        <b>${tr('Ángulo objetivo', 'Target angle')}:</b> ${p.fit.alphaBase.toFixed(1)}°–${p.fit.alphaTop.toFixed(1)}° ·
+        <b>${tr('Elev. Luna', 'Moon elev.')}:</b> ${mpState.moonAlt.toFixed(1)}° ·
+        <b>${tr('Luna a', 'Moon at')} ${zoomX}x:</b> ~${optSel.moonApparentM.toFixed(1)} m (${optSel.moonPctFrame.toFixed(1)}% ${tr('del encuadre de', 'of')} ${Math.round(optSel.sceneWidthM)} m)
+      </div>
+      <div style="margin-top:3px;color:#2563EB;font-size:9.5px;">Google Maps: https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}</div>
+    </div>
+    <table class="mp-pdf-table">
+      <thead>
+        <tr>
+          <th>${tr('Dist.', 'Dist.')}</th>
+          <th>${tr('Estado', 'Alignment')}</th>
+          <th>${tr('Cota', 'Elev.')}</th>
+          <th>${tr('Áng. obj.', 'Target ang.')}</th>
+          <th>${tr('Luna (m)', 'Moon size')}</th>
+          <th>${tr('Encuadre', 'Frame %')}</th>
+          <th>${tr('Coordenadas GPS', 'GPS Coordinates')}</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="mp-pdf-footer">${tr('Generado por Minimal Weather Widget · Relieve: Open-Meteo · Mapa: Esri / OSM', 'Generated by Minimal Weather Widget · Elevation: Open-Meteo · Map: Esri / OSM')}</div>
+  `;
+
+  document.body.classList.add('printing-moon-planner');
+  const cleanup = () => {
+    document.body.classList.remove('printing-moon-planner');
+    window.removeEventListener('afterprint', cleanup);
+    setTimeout(() => { if (mpState.map) mpState.map.invalidateSize(); }, 150);
+  };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(() => {
+    if (mpState.map) {
+      mpState.map.invalidateSize();
+      const lineCoords = [[mpState.subjectLat, mpState.subjectLon], ...mpState.points.map(pt => [pt.lat, pt.lon])];
+      mpState.map.fitBounds(L.latLngBounds(lineCoords), { padding: [22, 22], maxZoom: 15, animate: false });
+    }
+    setTimeout(() => {
+      window.print();
+      setTimeout(cleanup, 1500);
+    }, 260);
+  }, 120);
+}
+
 
 
 

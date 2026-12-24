@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
     private var earthquakesExpandAction: (() -> Unit)? = null
     private var earthquakesReloadTrigger: ((Boolean) -> Unit)? = null
     private var masterPanelExpandAction: (() -> Unit)? = null
+    private var btnEmbalses: View? = null
     private var lastStickyHeaderHeight: Int = 0
     private lateinit var scrollView: ScrollView
     private val dayHeadersInfo = mutableListOf<DayHeaderInfo>()
@@ -591,7 +592,13 @@ class MainActivity : ComponentActivity() {
             val lon = p.getFloat("lon", -5.9272f).toDouble()
             RadarMapsDialog.show(this@MainActivity, lat, lon, currentCityName.ifBlank { "Ubicación" })
         }
-        val btnEmbalses = createHeaderIconButton("🏞️") { showReservoirsCommunitiesDialog() }
+        val embalsesBtn = createHeaderIconButton("🏞️") { showReservoirsCommunitiesDialog() }.apply {
+            val p = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+            val savedLat = p.getFloat("lat", 36.4578f).toDouble()
+            val savedLon = p.getFloat("lon", -5.9272f).toDouble()
+            visibility = if (AemetWarningsHelper.isLocationInSpain(savedLat, savedLon)) View.VISIBLE else View.GONE
+        }
+        btnEmbalses = embalsesBtn
         val btnSports = createHeaderIconButton("🏃") { showOutdoorSportsSettingsDialog() }
         val btnWeb = createHeaderIconButton("🌐") { openWebVersion() }
         val btnHelp = createHeaderIconButton("📖") { showHelpManualDialog() }
@@ -607,7 +614,7 @@ class MainActivity : ComponentActivity() {
 
         row3.addView(btnChangeCity)
         row3.addView(btnMaps)
-        row3.addView(btnEmbalses)
+        row3.addView(embalsesBtn)
         row3.addView(btnSports)
         row3.addView(btnWeb)
         row3.addView(btnHelp)
@@ -1331,67 +1338,207 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showHelpManualDialog() {
-        val container = ScrollView(this).apply {
-            setPadding(dp(16), dp(10), dp(16), dp(10))
-            setBackgroundColor(appPalette.cardBg)
-        }
-
+        var showingEn = AppLang.isEnglish(this)
         val hColor = if (appPalette.isDark) "#60A5FA" else "#2B6CB0"
-        val htmlText = """
+
+        val htmlEs = """
             <h3>📖 MANUAL Y GUÍA DE USO</h3>
-            <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días, radar en vivo, calidad del aire, avisos oficiales de AEMET, embalses, astronomía lunar, notificaciones inteligentes y dos widgets personalizables.</p>
+            <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días (Open-Meteo), radar de lluvia en vivo, calidad del aire y polen, mar y mareas, astronomía lunar avanzada con brújula, sismología global, comparador de favoritos, notificaciones inteligentes y <b>tres widgets personalizables</b>. Funciona en todo el mundo con zona horaria automática, idioma bilingüe (Español / English) y, en localidades de España, avisos oficiales de AEMET y estado de embalses.</p>
 
             <hr/>
 
-            <h4 style="color:$hColor;">1. 📍 UBICACIÓN, FAVORITOS Y RADAR EN VIVO</h4>
+            <h4 style="color:$hColor;">1. 📍 UBICACIÓN MUNDIAL, FAVORITOS Y COMPARTIR</h4>
             <ul>
-              <li><b>GPS (📍) y Cambio rápido</b>: Guarda tus municipios con ★ para cambiar entre GPS y tus ciudades favoritas con un solo toque desde la cabecera.</li>
-              <li><b>Radar en vivo (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con todos los mapas oficiales de AEMET e IGN.</li>
-              <li><b>Desliza hacia abajo o pulsa 🔄</b>: Fuerza una descarga inmediata. En uso normal se respeta una caché eficiente de 1 hora.</li>
+              <li><b>GPS (📍) y búsqueda mundial</b>: Detecta tu ubicación automáticamente o busca cualquier ciudad del mundo con ajuste automático de su zona horaria.</li>
+              <li><b>Favoritos (★) y cambio rápido</b>: Guarda tus localidades con ★ para alternar con un solo toque desde la cabecera entre GPS y tus ciudades favoritas.</li>
+              <li><b>Comparar localidades (📊)</b>: Disponible en la barra de favoritos para comparar de un vistazo la previsión de <b>Hoy</b> o del <b>Fin de semana</b> entre todas tus ciudades guardadas.</li>
+              <li><b>Compartir (📤) y Actualizar (🔄)</b>: Comparte el resumen de hoy, del fin de semana o la ficha lunar en un toque. Desliza hacia abajo o pulsa 🔄 para forzar una descarga inmediata (en uso normal se respeta una caché eficiente de 1 hora).</li>
             </ul>
 
-            <h4 style="color:$hColor;">2. ⏱️ DETALLE POR HORAS, MAR Y AIRE</h4>
+            <h4 style="color:$hColor;">2. 📱 TRES WIDGETS PERSONALIZABLES</h4>
             <ul>
-              <li><b>Detalle desplegable</b>: Toca cualquier hora para ver sensación térmica, rachas de viento, humedad, punto de rocío, nubosidad (bajas/medias/altas) y presión barométrica con tendencia.</li>
-              <li><b>Costa y mar</b>: En municipios costeros muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
+              <li><b>Widget 7 Días (4×2)</b>: Viento (medio o rachas máx.), Tª máx./mín., lluvia, 4.ª fila personalizable (<b>UV</b>, <b>Deporte</b> o <b>Ambos</b>) y cámara lunar 📷 filtrada por nubes.</li>
+              <li><b>Widget «4 días + 24h» (4×2)</b>: Primeros 4 días y, al deslizar, previsión de las próximas 24 horas en columnas de 3 h (medias de viento, Tª, lluvia y UV).</li>
+              <li><b>Widget «4 días Interactivo» (4×2)</b>: Muestra 4 días a la izquierda y permite <b>pulsar cualquier día</b> para desplegar a la derecha su previsión por tramos horarios (7 franjas: 0–3, 4–7, 8–10, 11–13, 14–16, 17–19 y 20–23 h).</li>
+              <li><b>Instalación y estilo</b>: Añade cualquier widget desde ⚙️ Ajustes (<b>➕ Añadir widget a la pantalla de inicio</b>) y configura tema (Claro, Oscuro o Automático), opacidad del fondo (0%–100%), viento máximo y 4.ª fila.</li>
+            </ul>
+
+            <h4 style="color:$hColor;">3. 🗂️ PANEL DE FICHAS, RADAR, MAR Y AIRE</h4>
+            <ul>
+              <li><b>Radar en vivo y Mapas (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con mapas oficiales de AEMET e IGN.</li>
+              <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
+              <li><b>🌊 Costa y mar</b>: En localidades costeras muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
               <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
+              <li><b>⚠️ Avisos AEMET y 🏞️ Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses cercanos (MITECO) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
             </ul>
 
-            <h4 style="color:$hColor;">3. 📱 DOS WIDGETS PERSONALIZABLES</h4>
+            <h4 style="color:$hColor;">4. 🌙 FICHA LUNA, BRÚJULA Y 📷 FOTO LUNAR</h4>
             <ul>
-              <li><b>Widget 7 Días (4×2)</b>: Viento, Tª máx/mín, lluvia, 4.ª fila personalizable (UV / Deporte / Ambos) y cámara lunar 📷 filtrada por nubes.</li>
-              <li><b>Widget «4 días + 24h» (4×2)</b>: Primeros 4 días idénticos al widget original y, al deslizar hacia arriba, previsión de las próximas 24 horas por columnas (tramos de 3 h con medias de viento, Tª, lluvia y UV).</li>
-              <li><b>Tema y opacidad</b>: Configura el tema de la app y del widget (Claro, Oscuro o Automático) y la opacidad del fondo (0%–100%) en ⚙️ Ajustes.</li>
+              <li><b>🌙 Tarjeta Luna y pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+              <li><b>🧭 Brújula de horizonte</b>: Apunta el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
+              <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
             </ul>
 
-            <h4 style="color:$hColor;">4. 🏃 DEPORTE Y 📷 ASTRONOMÍA CON NUBES</h4>
+            <h4 style="color:$hColor;">5. 🏃 DEPORTE AL AIRE LIBRE Y 🌋 TERREMOTOS</h4>
             <ul>
               <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
-              <li><b>Cámara lunar inteligente (📷)</b>: Cruza la ventana solar/lunar con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa el evento para ver detalle de nubes por capas, acimut y crepúsculos.</li>
+              <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con ficha detallada, mapa, avisos configurables e indicador discreto 🌋 en los widgets.</li>
             </ul>
 
-            <h4 style="color:$hColor;">5. ⚙️ AJUSTES, AVISOS Y TERREMOTOS</h4>
+            <h4 style="color:$hColor;">6. ⚙️ AJUSTES, IDIOMA, AVISOS Y VERSIÓN WEB</h4>
             <ul>
-              <li><b>🌋 Terremotos</b>: Sismos recientes (Cercanos, España y Mundo vía EMSC/USGS + IGN) con avisos e indicador discreto 🌋 en ambos widgets.</li>
-              <li><b>Lluvia inminente</b>: Avisa si va a llover dentro de las horas de antelación que elijas (1–24 h).</li>
-              <li><b>Avisos para mañana y silencio nocturno</b>: 11 condiciones configurables, hora exacta del resumen y horario silencioso nocturno.</li>
+              <li><b>🎨 Apariencia e Idioma</b>: Configura el tema de la app (Claro / Oscuro / Automático) y el idioma (<b>Automático / Español / English</b>).</li>
+              <li><b>📌 Notificaciones en tiempo real</b>: Notificación permanente (Tª actual y UV ≥ 3), aviso de <b>lluvia inminente</b> (1–24 h de antelación) y avisos oficiales AEMET al instante (en España).</li>
+              <li><b>🔔 Avisos para mañana y silencio nocturno</b>: 11 condiciones configurables, hora exacta del resumen diario y horario silencioso nocturno.</li>
+              <li><b>🌐 Versión Web</b>: Abre o comparte la versión Web / PWA directamente desde la cabecera.</li>
             </ul>
         """.trimIndent()
 
+        val htmlEn = """
+            <h3>📖 USER MANUAL &amp; GUIDE</h3>
+            <p><b>Minimal Weather Widget</b> combines 7-day weather forecasts (Open-Meteo), live rain radar, air quality &amp; pollen, sea &amp; tides, advanced lunar astronomy with compass, global earthquakes, favorites comparison, smart notifications and <b>three customizable widgets</b>. Works worldwide with automatic time zones, bilingual support (English / Spanish), and official AEMET warnings &amp; reservoirs when viewing locations in Spain.</p>
+
+            <hr/>
+
+            <h4 style="color:$hColor;">1. 📍 WORLDWIDE LOCATION, FAVORITES &amp; SHARING</h4>
+            <ul>
+              <li><b>GPS (📍) &amp; global search</b>: Automatically uses your location or lets you search any city worldwide with automatic local time zone detection.</li>
+              <li><b>Favorites (★) &amp; quick switch</b>: Star your favorite places to switch between GPS and saved cities in one tap from the header chips.</li>
+              <li><b>Compare locations (📊)</b>: Available in the favorites bar to compare <b>Today</b> or <b>Weekend</b> weather across all your saved cities at a glance.</li>
+              <li><b>Share (📤) &amp; Refresh (🔄)</b>: Share today's summary, weekend outlook or the Moon card in one tap. Pull down or tap 🔄 to force an immediate update (normal use respects an efficient 1-hour cache).</li>
+            </ul>
+
+            <h4 style="color:$hColor;">2. 📱 THREE CUSTOMIZABLE WIDGETS</h4>
+            <ul>
+              <li><b>7-Day Widget (4×2)</b>: Daily wind (average or max gusts), max/min temperature, rain, customizable 4th row (<b>UV</b>, <b>Sport</b> or <b>Both</b>) and cloud-filtered moon photo icon 📷.</li>
+              <li><b>«4 Days + 24h» Widget (4×2)</b>: First 4 days plus a swipeable view of the next 24 hours in 3-hour columns (wind, temperature, rain and UV averages).</li>
+              <li><b>«4 Days Interactive» Widget (4×2)</b>: Shows 4 days on the left; <b>tap any day</b> to expand its 7 time-slot hourly breakdown on the right (0–3, 4–7, 8–10, 11–13, 14–16, 17–19 and 20–23 h).</li>
+              <li><b>Easy setup &amp; styling</b>: Add any widget directly from ⚙️ Settings (<b>➕ Add widget to home screen</b>) and customize theme (Light, Dark or Auto), background opacity (0%–100%), max wind gusts and 4th row.</li>
+            </ul>
+
+            <h4 style="color:$hColor;">3. 🗂️ INFO CARDS, RADAR, SEA &amp; AIR</h4>
+            <ul>
+              <li><b>Live Radar &amp; Maps (🗺️)</b>: Animated rain radar centered on your location (RainViewer + OpenStreetMap) plus official weather and seismic map links.</li>
+              <li><b>Hourly detail &amp; 7-day bar</b>: Jump quickly between days and tap any hour to expand feels-like temperature, gusts, humidity, dew point, cloud layers (low/mid/high) and barometric pressure trend.</li>
+              <li><b>🌊 Coast &amp; Sea</b>: In coastal locations shows high/low tides, sea water temperature and wave height/period.</li>
+              <li><b>🌫️ Air Quality, Dust &amp; Pollen</b>: Collapsible card with European AQI, Saharan dust (current and 24 h peak), PM10/PM2.5 and pollen levels.</li>
+              <li><b>⚠️ AEMET Warnings &amp; 🏞️ Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET weather alerts, nearby MITECO reservoirs and the 🏞️ national reservoir explorer), and automatically hidden outside Spain.</li>
+            </ul>
+
+            <h4 style="color:$hColor;">4. 🌙 MOON CARD, COMPASS &amp; 📷 LUNAR PHOTO</h4>
+            <ul>
+              <li><b>🌙 Moon Card &amp; Fullscreen</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
+              <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
+              <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
+            </ul>
+
+            <h4 style="color:$hColor;">5. 🏃 OUTDOOR SPORTS &amp; 🌋 EARTHQUAKES</h4>
+            <ul>
+              <li><b>Outdoor Sports traffic light (🏃)</b>: Scores every daylight hour against your personal thresholds for temperature, wind, rain and UV.</li>
+              <li><b>🌋 Earthquakes</b>: Recent seismic activity (<b>Nearby</b>, <b>Spain</b> and <b>World</b> via EMSC/USGS + IGN) with detail sheet, map link, custom alerts and a discreet 🌋 badge on widgets.</li>
+            </ul>
+
+            <h4 style="color:$hColor;">6. ⚙️ SETTINGS, LANGUAGE, NOTIFICATIONS &amp; WEB</h4>
+            <ul>
+              <li><b>🎨 Appearance &amp; Language</b>: Choose App theme (Light / Dark / Auto) and language (<b>Auto / Español / English</b>).</li>
+              <li><b>📌 Real-time notifications</b>: Ongoing notification (current temp &amp; UV ≥ 3), <b>imminent rain alert</b> (1–24 h lead time) and instant official AEMET alerts (in Spain).</li>
+              <li><b>🔔 Tomorrow's alerts &amp; quiet hours</b>: 11 configurable weather conditions, exact daily summary time and overnight quiet hours.</li>
+              <li><b>🌐 Web Version</b>: Open or share the companion Web / PWA version directly from the header.</li>
+            </ul>
+        """.trimIndent()
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(appPalette.cardBg)
+        }
+
+        val langBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(16), dp(10), dp(16), dp(6))
+        }
+
+        val btnEs = TextView(this).apply {
+            text = "🇪🇸 Español"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(6)
+            }
+        }
+        val btnEn = TextView(this).apply {
+            text = "🇬🇧 English"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(6)
+            }
+        }
+        langBar.addView(btnEs)
+        langBar.addView(btnEn)
+
+        val container = ScrollView(this).apply {
+            setPadding(dp(16), dp(6), dp(16), dp(10))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+
         val content = TextView(this).apply {
-            text = android.text.Html.fromHtml(htmlText, android.text.Html.FROM_HTML_MODE_LEGACY)
             textSize = 13.5f
             setTextColor(appPalette.textPrimary)
             setLineSpacing(dp(2).toFloat(), 1.05f)
         }
-
         container.addView(content)
+        root.addView(langBar)
+        root.addView(container)
 
-        AlertDialog.Builder(this, AppThemeHelper.dialogThemeRes(this))
-            .setTitle("📖 Manual y Guía de Uso")
-            .setView(container)
-            .setPositiveButton("Entendido", null)
-            .show()
+        val dialog = AlertDialog.Builder(this, AppThemeHelper.dialogThemeRes(this))
+            .setTitle(if (showingEn) "📖 User Manual & Guide" else "📖 Manual y Guía de Uso")
+            .setView(root)
+            .setPositiveButton(if (showingEn) "Got it" else "Entendido", null)
+            .create()
+
+        fun styleLangBtn(btn: TextView, active: Boolean) {
+            btn.setTextColor(if (active) Color.WHITE else appPalette.textPrimary)
+            btn.background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                if (active) {
+                    setColor(appPalette.accentBlue)
+                    setStroke(dp(1), appPalette.accentBlue)
+                } else {
+                    setColor(appPalette.chipBg)
+                    setStroke(dp(1), appPalette.cardBorder)
+                }
+            }
+        }
+
+        fun applyManualLang(en: Boolean) {
+            showingEn = en
+            styleLangBtn(btnEs, !en)
+            styleLangBtn(btnEn, en)
+            content.text = android.text.Html.fromHtml(
+                if (en) htmlEn else htmlEs,
+                android.text.Html.FROM_HTML_MODE_LEGACY
+            )
+            container.scrollTo(0, 0)
+            dialog.setTitle(if (en) "📖 User Manual & Guide" else "📖 Manual y Guía de Uso")
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.text = if (en) "Got it" else "Entendido"
+        }
+
+        btnEs.setOnClickListener { applyManualLang(false) }
+        btnEn.setOnClickListener { applyManualLang(true) }
+
+        dialog.setOnShowListener {
+            applyManualLang(showingEn)
+        }
+        applyManualLang(showingEn)
+        dialog.show()
     }
 
     private fun selectResolvedGeoLocation(result: GeoSearchResult) {
@@ -1868,10 +2015,11 @@ class MainActivity : ComponentActivity() {
     private fun showLunarPhotoDetailSheet(date: LocalDate, city: String, lat: Double, lon: Double) {
         val moon = MainActivityHelper.calculateAccurateMoonData(date, lat, lon)
         val sun = MainActivityHelper.calculateSunTimesStatic(date, lat, lon)
-        val zone = ZoneId.of("Europe/Madrid")
+        val zone = ZoneId.systemDefault()
         val startOfDay = date.atStartOfDay(zone)
 
-        val formatDay = date.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("es", "ES")))
+        val datePattern = if (AppLang.isEnglish(this)) "EEEE, MMMM d" else "EEEE, d 'de' MMMM"
+        val formatDay = date.format(DateTimeFormatter.ofPattern(datePattern, AppLang.locale(this)))
 
         fun findCloudForHour(targetHour: Int): TimelineItem? {
             if (targetHour < 0) return null
@@ -2735,6 +2883,8 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val lat = prefs.getFloat("lat", 36.4578f).toDouble()
         val lon = prefs.getFloat("lon", -5.9272f).toDouble()
+        val isInSpain = AemetWarningsHelper.isLocationInSpain(lat, lon)
+        btnEmbalses?.visibility = if (isInSpain) View.VISIBLE else View.GONE
         val currentHourItem = list.firstOrNull { !it.isAstroEvent }
         val currentScreenTemp = currentHourItem?.temp
             ?.replace("°", "")
@@ -2896,38 +3046,39 @@ class MainActivity : ComponentActivity() {
             masterBody.addView(summaryCard)
         }
 
-        // 2. Ficha plegable: ⚠️ Avisos AEMET (exclusivamente avisos oficiales de www.aemet.es)
-        val warningsCard = AemetWarningsHelper.createCollapsibleCard(
-            context = this,
-            palette = appPalette,
-            municipioCode = municipioCode,
-            city = city,
-            lat = lat,
-            lon = lon,
-            scope = CoroutineScope(Dispatchers.Main),
-            forceRefresh = forceRefreshWarnings,
-            onSeverityChanged = { sev ->
-                cardSeverities["warnings"] = sev
-                updateMasterCardSeverity()
-            }
-        )
-        masterBody.addView(warningsCard)
-
-        // 3. Ficha plegable: 💧 Embalses (consulta en vivo Embalses.net + respaldo MITECO)
-        if (list.isNotEmpty()) {
-            val reservoirsCard = ReservoirHelper.createCollapsibleCard(
+        // 2 y 3. Fichas exclusivas de España: ⚠️ Avisos AEMET y 💧 Embalses
+        if (isInSpain) {
+            val warningsCard = AemetWarningsHelper.createCollapsibleCard(
                 context = this,
                 palette = appPalette,
+                municipioCode = municipioCode,
                 city = city,
                 lat = lat,
                 lon = lon,
                 scope = CoroutineScope(Dispatchers.Main),
+                forceRefresh = forceRefreshWarnings,
                 onSeverityChanged = { sev ->
-                    cardSeverities["reservoirs"] = sev
+                    cardSeverities["warnings"] = sev
                     updateMasterCardSeverity()
                 }
             )
-            masterBody.addView(reservoirsCard)
+            masterBody.addView(warningsCard)
+
+            if (list.isNotEmpty()) {
+                val reservoirsCard = ReservoirHelper.createCollapsibleCard(
+                    context = this,
+                    palette = appPalette,
+                    city = city,
+                    lat = lat,
+                    lon = lon,
+                    scope = CoroutineScope(Dispatchers.Main),
+                    onSeverityChanged = { sev ->
+                        cardSeverities["reservoirs"] = sev
+                        updateMasterCardSeverity()
+                    }
+                )
+                masterBody.addView(reservoirsCard)
+            }
         }
 
         // 4. Ficha plegable: 🌫️ Aire, Calima y Polen (Open-Meteo Air Quality)
@@ -3740,7 +3891,7 @@ class MainActivity : ComponentActivity() {
         val clean = dayLabel.trim()
         if (clean.equals("Hoy", ignoreCase = true)) return "Hoy"
         if (clean.startsWith("Mañana", ignoreCase = true)) {
-            val tomorrow = LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(1)
+            val tomorrow = LocalDate.now().plusDays(1)
             val initial = when (tomorrow.dayOfWeek.value) {
                 1 -> "L"
                 2 -> "M"
@@ -3889,7 +4040,7 @@ class MainActivity : ComponentActivity() {
         val coast = getNearestCoastPoint(lat, lon) ?: return MarineFetchResult(tidesMap, summaryMap)
         try {
             val url = "https://marine-api.open-meteo.com/v1/marine?latitude=${coast.marineLat}&longitude=${coast.marineLon}" +
-                "&hourly=sea_level_height_msl,wave_height,wave_period,sea_surface_temperature&timezone=Europe%2FMadrid&forecast_days=4"
+                "&hourly=sea_level_height_msl,wave_height,wave_period,sea_surface_temperature&timezone=auto&forecast_days=4"
             val resp = httpGet(url, Charset.forName("UTF-8")) ?: return MarineFetchResult(tidesMap, summaryMap)
             val hourly = JSONObject(resp).optJSONObject("hourly") ?: return MarineFetchResult(tidesMap, summaryMap)
             val times = hourly.getJSONArray("time")
@@ -4480,7 +4631,7 @@ object MainActivityHelper {
         val hourAngle = Math.toDegrees(acos(cosHourAngle.coerceIn(-1.0, 1.0)))
         val solarNoonUtc = 12.0 - (lon / 15.0)
 
-        val zone = ZoneId.of("Europe/Madrid")
+        val zone = ZoneId.systemDefault()
         val zdt = date.atStartOfDay(zone)
         val tzOffset = zdt.offset.totalSeconds / 3600.0
 
@@ -4496,7 +4647,7 @@ object MainActivityHelper {
     }
 
     fun calculateAccurateMoonData(date: LocalDate, lat: Double, lon: Double): AccurateMoonData {
-        val zone = ZoneId.of("Europe/Madrid")
+        val zone = ZoneId.systemDefault()
         val startOfDay = date.atStartOfDay(zone)
 
         var riseMins = -1
@@ -4599,7 +4750,7 @@ object MainActivityHelper {
 
     fun calculateSunAzimuths(date: LocalDate, lat: Double, lon: Double): SunAzimuthInfo {
         val sun = calculateSunTimesStatic(date, lat, lon)
-        val zone = ZoneId.of("Europe/Madrid")
+        val zone = ZoneId.systemDefault()
         val srZdt = date.atStartOfDay(zone).plusMinutes(sun.sunriseTotalMins.toLong())
         val ssZdt = date.atStartOfDay(zone).plusMinutes(sun.sunsetTotalMins.toLong())
         val srAz = getSunAltAz(srZdt, lat, lon).second
