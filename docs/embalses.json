@@ -1,11 +1,11 @@
 {
-  "updatedDate": "15/12/2026",
-  "updatedDateIso": "2026-12-15",
+  "updatedDate": "22/12/2026",
+  "updatedDateIso": "2026-12-22",
   "source": "MITECO (Boletín Hidrológico Semanal)",
   "national": {
-    "storedHm3": 31814.0,
+    "storedHm3": 32038.0,
     "capacityHm3": 56049.0,
-    "percentage": 56.8,
+    "percentage": 57.2,
     "reservoirCount": 375
   },
   "communities": [
@@ -14,14 +14,14 @@
       "provinces": [
         {
           "provinceName": "Almería",
-          "storedHm3": 23.0,
+          "storedHm3": 24.0,
           "capacityHm3": 224.0,
-          "percentage": 10.3,
+          "percentage": 10.7,
           "reservoirs": [
             {
               "name": "Cuevas de Almanzora",
               "capacityHm3": 161.0,
-              "storedHm3": 14.0,
+              "storedHm3": 15.0,
               "basin": "Cuenca Mediterránea Andaluza"
             },
             {
@@ -34,32 +34,32 @@
         },
         {
           "provinceName": "Cádiz",
-          "storedHm3": 1329.0,
+          "storedHm3": 1335.0,
           "capacityHm3": 1821.0,
-          "percentage": 73.0,
+          "percentage": 73.3,
           "reservoirs": [
             {
               "name": "Guadalcacín",
               "capacityHm3": 800.0,
-              "storedHm3": 664.0,
+              "storedHm3": 663.0,
               "basin": "Guadalete-Barbate"
             },
             {
               "name": "Barbate",
               "capacityHm3": 228.0,
-              "storedHm3": 155.0,
+              "storedHm3": 157.0,
               "basin": "Guadalete-Barbate"
             },
             {
               "name": "Zahara - El Gastor",
               "capacityHm3": 223.0,
-              "storedHm3": 143.0,
+              "storedHm3": 144.0,
               "basin": "Guadalete-Barbate"
             },
             {
               "name": "Bornos",
               "capacityHm3": 200.0,
-              "storedHm3": 131.0,
+              "storedHm3": 132.0,
               "basin": "Guadalete-Barbate"
             },
             {
@@ -77,19 +77,19 @@
             {
               "name": "Charco Redondo",
               "capacityHm3": 82.0,
-              "storedHm3": 44.0,
+              "storedHm3": 45.0,
               "basin": "Cuenca Mediterránea Andaluza"
             },
             {
               "name": "Celemín",
               "capacityHm3": 45.0,
-              "storedHm3": 33.0,
+              "storedHm3": 34.0,
               "basin": "Guadalete-Barbate"
             },
             {
               "name": "Arcos",
               "capacityHm3": 14.0,
-              "storedHm3": 13.0,
+              "storedHm3": 14.0,
               "basin": "Guadalete-Barbate"
             },
             {
@@ -102,20 +102,20 @@
         },
         {
           "provinceName": "Córdoba",
-          "storedHm3": 2514.0,
+          "storedHm3": 2524.0,
           "capacityHm3": 3377.0,
-          "percentage": 74.4,
+          "percentage": 74.7,
           "reservoirs": [
             {
               "name": "Iznájar",
               "capacityHm3": 920.0,
-              "storedHm3": 709.0,
+              "storedHm3": 714.0,
               "basin": "Guadalquivir"
             },
             {
               "name": "La Breña II",
               "capacityHm3": 823.0,
-              "storedHm3": 641.0,
+              "storedHm3": 644.0,
               "basin": "Guadalquivir"
             },
             {
@@ -145,7 +145,7 @@
             {
               "name": "San Rafael de Navallana",
               "capacityHm3": 160.0,
-              "storedHm3": 100.0,
+              "storedHm3": 101.0,
               "basin": "Guadalquivir"
             },
             {
@@ -163,7 +163,7 @@
             {
               "name": "Retortillo",
               "capacityHm3": 61.0,
-              "storedHm3": 46.0,
+              "storedHm3": 47.0,
               "basin": "Guadalquivir"
             },
             {
@@ -188,9 +188,9 @@
         },
         {
           "provinceName": "Granada",
-          "storedHm3": 685.0,
+          "storedHm3": 688.0,
           "capacityHm3": 1170.0,
-          "percentage": 58.5,
+          "percentage": 58.8,
           "reservoirs": [
             {
               "name": "Negratín",
@@ -213,7 +213,7 @@
             {
               "name": "Los Bermejales",
               "capacityHm3": 91.0,
-              "storedHm3": 62.0,
+              "storedHm3": 63.0,
               "basin": "Guadalquivir"
             },
             {
@@ -243,7 +243,7 @@
             {
               "name": "El Portillo",
               "capacityHm3": 31.0,
-              "storedHm3": 28.0,
+              "storedHm3": 29.0,
               "basin": "Guadalquivir"
             },
             {
@@ -255,33 +255,33 @@
             {
               "name": "Quéntar",
               "capacityHm3": 14.0,
-              "storedHm3": 0.0,
+              "storedHm3": 1.0,
               "basin": "Guadalquivir"
             }
           ]
         },
         {
           "provinceName": "Huelva",
-          "storedHm3": 1113.0,
+          "storedHm3": 1110.0,
           "capacityHm3": 1505.0,
-          "percentage": 74.0,
+          "percentage": 73.8,
           "reservoirs": [
             {
               "name": "Andévalo",
               "capacityHm3": 634.0,
-              "storedHm3": 540.0,
+              "storedHm3": 539.0,
               "basin": "Guadiana"
             },
             {
               "name": "Chanza",
               "capacityHm3": 338.0,
-              "storedHm3": 183.0,
+              "storedHm3": 182.0,
               "basin": "Guadiana"
             },
             {
               "name": "Zufre",
               "capacityHm3": 175.0,
-              "storedHm3": 133.0,
+              "storedHm3": 132.0,
               "basin": "Guadalquivir"
             },
             {
@@ -293,7 +293,7 @@
             {
               "name": "Piedras",
               "capacityHm3": 60.0,
-              "storedHm3": 24.0,
+              "storedHm3": 23.0,
               "basin": "Tinto, Odiel y Piedras"
             },
             {
@@ -305,7 +305,7 @@
             {
               "name": "Jarrama",
               "capacityHm3": 43.0,
-              "storedHm3": 26.0,
+              "storedHm3": 27.0,
               "basin": "Tinto, Odiel y Piedras"
             },
             {
@@ -336,32 +336,32 @@
         },
         {
           "provinceName": "Jaén",
-          "storedHm3": 1561.0,
+          "storedHm3": 1570.0,
           "capacityHm3": 2363.0,
-          "percentage": 66.1,
+          "percentage": 66.4,
           "reservoirs": [
             {
               "name": "Tranco de Beas",
               "capacityHm3": 506.0,
-              "storedHm3": 364.0,
+              "storedHm3": 367.0,
               "basin": "Guadalquivir"
             },
             {
               "name": "Giribaile",
               "capacityHm3": 491.0,
-              "storedHm3": 357.0,
+              "storedHm3": 360.0,
               "basin": "Guadalquivir"
             },
             {
               "name": "Guadalmena",
               "capacityHm3": 345.0,
-              "storedHm3": 248.0,
+              "storedHm3": 247.0,
               "basin": "Guadalquivir"
             },
             {
               "name": "Jándula",
               "capacityHm3": 325.0,
-              "storedHm3": 182.0,
+              "storedHm3": 183.0,
               "basin": "Guadalquivir"
             },
             {
@@ -373,7 +373,7 @@
             {
               "name": "Guadalén",
               "capacityHm3": 163.0,
-              "storedHm3": 71.0,
+              "storedHm3": 72.0,
               "basin": "Guadalquivir"
             },
             {
@@ -397,7 +397,7 @@
             {
               "name": "Siles",
               "capacityHm3": 30.0,
-              "storedHm3": 24.0,
+              "storedHm3": 25.0,
               "basin": "Guadalquivir"
             },
             {
@@ -409,7 +409,7 @@
             {
               "name": "Aguascebas",
               "capacityHm3": 6.0,
-              "storedHm3": 2.0,
+              "storedHm3": 3.0,
               "basin": "Guadalquivir"
             },
             {
@@ -466,20 +466,20 @@
         },
         {
           "provinceName": "Sevilla",
-          "storedHm3": 617.0,
+          "storedHm3": 620.0,
           "capacityHm3": 920.0,
-          "percentage": 67.1,
+          "percentage": 67.4,
           "reservoirs": [
             {
               "name": "El Pintado",
               "capacityHm3": 215.0,
-              "storedHm3": 173.0,
+              "storedHm3": 174.0,
               "basin": "Guadalquivir"
             },
             {
               "name": "Los Melonares",
               "capacityHm3": 186.0,
-              "storedHm3": 151.0,
+              "storedHm3": 150.0,
               "basin": "Guadalquivir"
             },
             {
@@ -491,7 +491,7 @@
             {
               "name": "José Torán",
               "capacityHm3": 101.0,
-              "storedHm3": 61.0,
+              "storedHm3": 62.0,
               "basin": "Guadalquivir"
             },
             {
@@ -509,7 +509,7 @@
             {
               "name": "La Minilla",
               "capacityHm3": 58.0,
-              "storedHm3": 31.0,
+              "storedHm3": 32.0,
               "basin": "Guadalquivir"
             },
             {
@@ -527,7 +527,7 @@
             {
               "name": "El Agrio",
               "capacityHm3": 20.0,
-              "storedHm3": 13.0,
+              "storedHm3": 14.0,
               "basin": "Guadalquivir"
             }
           ]
@@ -539,62 +539,62 @@
       "provinces": [
         {
           "provinceName": "Huesca",
-          "storedHm3": 1308.0,
+          "storedHm3": 1336.0,
           "capacityHm3": 2596.0,
-          "percentage": 50.4,
+          "percentage": 51.5,
           "reservoirs": [
             {
               "name": "Canelles",
               "capacityHm3": 679.0,
-              "storedHm3": 310.0,
+              "storedHm3": 306.0,
               "basin": "Ebro"
             },
             {
               "name": "Mediano",
               "capacityHm3": 435.0,
-              "storedHm3": 135.0,
+              "storedHm3": 138.0,
               "basin": "Ebro"
             },
             {
               "name": "El Grado",
               "capacityHm3": 400.0,
-              "storedHm3": 275.0,
+              "storedHm3": 285.0,
               "basin": "Ebro"
             },
             {
               "name": "Santa Ana",
               "capacityHm3": 237.0,
-              "storedHm3": 160.0,
+              "storedHm3": 167.0,
               "basin": "Ebro"
             },
             {
               "name": "La Sotonera",
               "capacityHm3": 189.0,
-              "storedHm3": 69.0,
+              "storedHm3": 73.0,
               "basin": "Ebro"
             },
             {
               "name": "Escales",
               "capacityHm3": 152.0,
-              "storedHm3": 108.0,
+              "storedHm3": 105.0,
               "basin": "Ebro"
             },
             {
               "name": "San Salvador",
               "capacityHm3": 137.0,
-              "storedHm3": 58.0,
+              "storedHm3": 67.0,
               "basin": "Ebro"
             },
             {
               "name": "Barasona",
               "capacityHm3": 85.0,
-              "storedHm3": 71.0,
+              "storedHm3": 69.0,
               "basin": "Ebro"
             },
             {
               "name": "Búbal",
               "capacityHm3": 63.0,
-              "storedHm3": 26.0,
+              "storedHm3": 28.0,
               "basin": "Ebro"
             },
             {
@@ -606,7 +606,7 @@
             {
               "name": "Baserca",
               "capacityHm3": 22.0,
-              "storedHm3": 18.0,
+              "storedHm3": 15.0,
               "basin": "Ebro"
             },
             {
@@ -630,7 +630,7 @@
             {
               "name": "Llauset",
               "capacityHm3": 17.0,
-              "storedHm3": 6.0,
+              "storedHm3": 9.0,
               "basin": "Ebro"
             },
             {
@@ -642,7 +642,7 @@
             {
               "name": "La Peña",
               "capacityHm3": 15.0,
-              "storedHm3": 8.0,
+              "storedHm3": 10.0,
               "basin": "Ebro"
             },
             {
@@ -753,14 +753,14 @@
         },
         {
           "provinceName": "Zaragoza",
-          "storedHm3": 722.0,
+          "storedHm3": 719.0,
           "capacityHm3": 1744.0,
-          "percentage": 41.4,
+          "percentage": 41.2,
           "reservoirs": [
             {
               "name": "Mequinenza",
               "capacityHm3": 1373.0,
-              "storedHm3": 567.0,
+              "storedHm3": 563.0,
               "basin": "Ebro"
             },
             {
@@ -772,19 +772,19 @@
             {
               "name": "Caspe II",
               "capacityHm3": 82.0,
-              "storedHm3": 53.0,
+              "storedHm3": 54.0,
               "basin": "Ebro"
             },
             {
               "name": "La Tranquera",
               "capacityHm3": 82.0,
-              "storedHm3": 50.0,
+              "storedHm3": 51.0,
               "basin": "Ebro"
             },
             {
               "name": "Laverne",
               "capacityHm3": 38.0,
-              "storedHm3": 10.0,
+              "storedHm3": 9.0,
               "basin": "Ebro"
             },
             {
@@ -826,20 +826,20 @@
       "provinces": [
         {
           "provinceName": "Asturias",
-          "storedHm3": 230.0,
+          "storedHm3": 249.0,
           "capacityHm3": 451.0,
-          "percentage": 51.0,
+          "percentage": 55.2,
           "reservoirs": [
             {
               "name": "Salime",
               "capacityHm3": 238.0,
-              "storedHm3": 81.0,
+              "storedHm3": 86.0,
               "basin": "Cantábrico Occidental"
             },
             {
               "name": "Doiras",
               "capacityHm3": 97.0,
-              "storedHm3": 70.0,
+              "storedHm3": 78.0,
               "basin": "Cantábrico Occidental"
             },
             {
@@ -851,13 +851,13 @@
             {
               "name": "Tanes",
               "capacityHm3": 34.0,
-              "storedHm3": 17.0,
+              "storedHm3": 20.0,
               "basin": "Cantábrico Occidental"
             },
             {
               "name": "La Barca",
               "capacityHm3": 29.0,
-              "storedHm3": 18.0,
+              "storedHm3": 21.0,
               "basin": "Cantábrico Occidental"
             },
             {
@@ -881,14 +881,14 @@
       "provinces": [
         {
           "provinceName": "Cantabria",
-          "storedHm3": 286.0,
+          "storedHm3": 290.0,
           "capacityHm3": 575.0,
-          "percentage": 49.7,
+          "percentage": 50.4,
           "reservoirs": [
             {
               "name": "Ebro",
               "capacityHm3": 541.0,
-              "storedHm3": 269.0,
+              "storedHm3": 272.0,
               "basin": "Ebro"
             },
             {
@@ -900,7 +900,7 @@
             {
               "name": "La Cohilla",
               "capacityHm3": 12.0,
-              "storedHm3": 1.0,
+              "storedHm3": 2.0,
               "basin": "Cantábrico Occidental"
             }
           ]
@@ -912,26 +912,26 @@
       "provinces": [
         {
           "provinceName": "Burgos",
-          "storedHm3": 82.0,
+          "storedHm3": 84.0,
           "capacityHm3": 139.0,
-          "percentage": 59.0,
+          "percentage": 60.4,
           "reservoirs": [
             {
               "name": "Uzquiza",
               "capacityHm3": 75.0,
-              "storedHm3": 42.0,
+              "storedHm3": 41.0,
               "basin": "Duero"
             },
             {
               "name": "Arlanzón",
               "capacityHm3": 22.0,
-              "storedHm3": 15.0,
+              "storedHm3": 17.0,
               "basin": "Duero"
             },
             {
               "name": "Ordunte",
               "capacityHm3": 22.0,
-              "storedHm3": 9.0,
+              "storedHm3": 10.0,
               "basin": "Cantábrico Oriental"
             },
             {
@@ -944,38 +944,38 @@
         },
         {
           "provinceName": "León",
-          "storedHm3": 656.0,
+          "storedHm3": 658.0,
           "capacityHm3": 1774.0,
-          "percentage": 37.0,
+          "percentage": 37.1,
           "reservoirs": [
             {
               "name": "Riaño",
               "capacityHm3": 641.0,
-              "storedHm3": 268.0,
+              "storedHm3": 274.0,
               "basin": "Duero"
             },
             {
               "name": "Bárcena",
               "capacityHm3": 341.0,
-              "storedHm3": 116.0,
+              "storedHm3": 114.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Porma (Juan Benet)",
               "capacityHm3": 318.0,
-              "storedHm3": 128.0,
+              "storedHm3": 130.0,
               "basin": "Duero"
             },
             {
               "name": "Barrios de Luna",
               "capacityHm3": 311.0,
-              "storedHm3": 85.0,
+              "storedHm3": 88.0,
               "basin": "Duero"
             },
             {
               "name": "Matalavilla",
               "capacityHm3": 65.0,
-              "storedHm3": 31.0,
+              "storedHm3": 25.0,
               "basin": "Miño - Sil"
             },
             {
@@ -987,13 +987,13 @@
             {
               "name": "Las Rozas",
               "capacityHm3": 28.0,
-              "storedHm3": 6.0,
+              "storedHm3": 4.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Villameca",
               "capacityHm3": 19.0,
-              "storedHm3": 4.0,
+              "storedHm3": 5.0,
               "basin": "Duero"
             },
             {
@@ -1006,14 +1006,14 @@
         },
         {
           "provinceName": "Palencia",
-          "storedHm3": 189.0,
+          "storedHm3": 193.0,
           "capacityHm3": 480.0,
-          "percentage": 39.4,
+          "percentage": 40.2,
           "reservoirs": [
             {
               "name": "Aguilar de Campoo",
               "capacityHm3": 247.0,
-              "storedHm3": 103.0,
+              "storedHm3": 105.0,
               "basin": "Duero"
             },
             {
@@ -1025,13 +1025,13 @@
             {
               "name": "Camporredondo",
               "capacityHm3": 69.0,
-              "storedHm3": 25.0,
+              "storedHm3": 26.0,
               "basin": "Duero"
             },
             {
               "name": "Requejada",
               "capacityHm3": 59.0,
-              "storedHm3": 33.0,
+              "storedHm3": 34.0,
               "basin": "Duero"
             },
             {
@@ -1044,38 +1044,38 @@
         },
         {
           "provinceName": "Salamanca",
-          "storedHm3": 1605.0,
+          "storedHm3": 1614.0,
           "capacityHm3": 3585.0,
-          "percentage": 44.8,
+          "percentage": 45.0,
           "reservoirs": [
             {
               "name": "Almendra",
               "capacityHm3": 2649.0,
-              "storedHm3": 873.0,
+              "storedHm3": 879.0,
               "basin": "Duero"
             },
             {
               "name": "Santa Teresa",
               "capacityHm3": 496.0,
-              "storedHm3": 351.0,
+              "storedHm3": 356.0,
               "basin": "Duero"
             },
             {
               "name": "Saucelle",
               "capacityHm3": 181.0,
-              "storedHm3": 179.0,
+              "storedHm3": 178.0,
               "basin": "Duero"
             },
             {
               "name": "Aldeadávila",
               "capacityHm3": 114.0,
-              "storedHm3": 109.0,
+              "storedHm3": 110.0,
               "basin": "Duero"
             },
             {
               "name": "Irueña",
               "capacityHm3": 110.0,
-              "storedHm3": 67.0,
+              "storedHm3": 64.0,
               "basin": "Duero"
             },
             {
@@ -1087,7 +1087,7 @@
             {
               "name": "Navamuño",
               "capacityHm3": 14.0,
-              "storedHm3": 8.0,
+              "storedHm3": 9.0,
               "basin": "Tajo"
             },
             {
@@ -1100,14 +1100,14 @@
         },
         {
           "provinceName": "Segovia",
-          "storedHm3": 37.0,
+          "storedHm3": 38.0,
           "capacityHm3": 80.0,
-          "percentage": 46.2,
+          "percentage": 47.5,
           "reservoirs": [
             {
               "name": "Linares del Arroyo",
               "capacityHm3": 54.0,
-              "storedHm3": 21.0,
+              "storedHm3": 22.0,
               "basin": "Duero"
             },
             {
@@ -1132,14 +1132,14 @@
         },
         {
           "provinceName": "Soria",
-          "storedHm3": 167.0,
+          "storedHm3": 173.0,
           "capacityHm3": 267.0,
-          "percentage": 62.5,
+          "percentage": 64.8,
           "reservoirs": [
             {
               "name": "Cuerda del Pozo",
               "capacityHm3": 249.0,
-              "storedHm3": 154.0,
+              "storedHm3": 160.0,
               "basin": "Duero"
             },
             {
@@ -1172,9 +1172,9 @@
         },
         {
           "provinceName": "Zamora",
-          "storedHm3": 596.0,
+          "storedHm3": 599.0,
           "capacityHm3": 1767.0,
-          "percentage": 33.7,
+          "percentage": 33.9,
           "reservoirs": [
             {
               "name": "Ricobayo",
@@ -1185,7 +1185,7 @@
             {
               "name": "Cernadilla",
               "capacityHm3": 255.0,
-              "storedHm3": 77.0,
+              "storedHm3": 84.0,
               "basin": "Duero"
             },
             {
@@ -1197,13 +1197,13 @@
             {
               "name": "Villalcampo",
               "capacityHm3": 66.0,
-              "storedHm3": 62.0,
+              "storedHm3": 60.0,
               "basin": "Duero"
             },
             {
               "name": "San Sebastián",
               "capacityHm3": 46.0,
-              "storedHm3": 17.0,
+              "storedHm3": 16.0,
               "basin": "Miño - Sil"
             },
             {
@@ -1221,27 +1221,27 @@
             {
               "name": "Puente Porto",
               "capacityHm3": 23.0,
-              "storedHm3": 5.0,
+              "storedHm3": 4.0,
               "basin": "Duero"
             }
           ]
         },
         {
           "provinceName": "Ávila",
-          "storedHm3": 112.0,
+          "storedHm3": 115.0,
           "capacityHm3": 289.0,
-          "percentage": 38.8,
+          "percentage": 39.8,
           "reservoirs": [
             {
               "name": "El Burguillo",
               "capacityHm3": 201.0,
-              "storedHm3": 72.0,
+              "storedHm3": 74.0,
               "basin": "Tajo"
             },
             {
               "name": "Castro de las Cogotas",
               "capacityHm3": 58.0,
-              "storedHm3": 22.0,
+              "storedHm3": 23.0,
               "basin": "Duero"
             },
             {
@@ -1265,20 +1265,20 @@
       "provinces": [
         {
           "provinceName": "Albacete",
-          "storedHm3": 376.0,
+          "storedHm3": 373.0,
           "capacityHm3": 727.0,
-          "percentage": 51.7,
+          "percentage": 51.3,
           "reservoirs": [
             {
               "name": "El Cenajo",
               "capacityHm3": 437.0,
-              "storedHm3": 216.0,
+              "storedHm3": 213.0,
               "basin": "Segura"
             },
             {
               "name": "Fuensanta",
               "capacityHm3": 210.0,
-              "storedHm3": 131.0,
+              "storedHm3": 130.0,
               "basin": "Segura"
             },
             {
@@ -1290,7 +1290,7 @@
             {
               "name": "El Talave",
               "capacityHm3": 35.0,
-              "storedHm3": 9.0,
+              "storedHm3": 10.0,
               "basin": "Segura"
             },
             {
@@ -1303,9 +1303,9 @@
         },
         {
           "provinceName": "Ciudad Real",
-          "storedHm3": 367.0,
+          "storedHm3": 366.0,
           "capacityHm3": 513.0,
-          "percentage": 71.5,
+          "percentage": 71.3,
           "reservoirs": [
             {
               "name": "Torre de Abraham",
@@ -1316,7 +1316,7 @@
             {
               "name": "Montoro",
               "capacityHm3": 105.0,
-              "storedHm3": 90.0,
+              "storedHm3": 89.0,
               "basin": "Guadalquivir"
             },
             {
@@ -1365,52 +1365,52 @@
         },
         {
           "provinceName": "Cuenca",
-          "storedHm3": 832.0,
+          "storedHm3": 847.0,
           "capacityHm3": 1134.0,
-          "percentage": 73.4,
+          "percentage": 74.7,
           "reservoirs": [
             {
               "name": "Alarcón",
               "capacityHm3": 1118.0,
-              "storedHm3": 823.0,
+              "storedHm3": 836.0,
               "basin": "Júcar"
             },
             {
               "name": "La Toba",
               "capacityHm3": 10.0,
-              "storedHm3": 4.0,
+              "storedHm3": 5.0,
               "basin": "Júcar"
             },
             {
               "name": "Molino de Chincha",
               "capacityHm3": 6.0,
-              "storedHm3": 5.0,
+              "storedHm3": 6.0,
               "basin": "Tajo"
             }
           ]
         },
         {
           "provinceName": "Guadalajara",
-          "storedHm3": 1514.0,
+          "storedHm3": 1509.0,
           "capacityHm3": 2975.0,
-          "percentage": 50.9,
+          "percentage": 50.7,
           "reservoirs": [
             {
               "name": "Buendía",
               "capacityHm3": 1705.0,
-              "storedHm3": 805.0,
+              "storedHm3": 804.0,
               "basin": "Tajo"
             },
             {
               "name": "Entrepeñas",
               "capacityHm3": 813.0,
-              "storedHm3": 471.0,
+              "storedHm3": 464.0,
               "basin": "Tajo"
             },
             {
               "name": "Alcorlo",
               "capacityHm3": 180.0,
-              "storedHm3": 99.0,
+              "storedHm3": 100.0,
               "basin": "Tajo"
             },
             {
@@ -1422,7 +1422,7 @@
             {
               "name": "El Vado",
               "capacityHm3": 56.0,
-              "storedHm3": 19.0,
+              "storedHm3": 20.0,
               "basin": "Tajo"
             },
             {
@@ -1440,7 +1440,7 @@
             {
               "name": "Bolarque",
               "capacityHm3": 31.0,
-              "storedHm3": 24.0,
+              "storedHm3": 25.0,
               "basin": "Tajo"
             },
             {
@@ -1459,9 +1459,9 @@
         },
         {
           "provinceName": "Toledo",
-          "storedHm3": 230.0,
+          "storedHm3": 232.0,
           "capacityHm3": 451.0,
-          "percentage": 51.0,
+          "percentage": 51.4,
           "reservoirs": [
             {
               "name": "Finisterre",
@@ -1478,7 +1478,7 @@
             {
               "name": "Rosarito",
               "capacityHm3": 82.0,
-              "storedHm3": 45.0,
+              "storedHm3": 47.0,
               "basin": "Tajo"
             },
             {
@@ -1532,14 +1532,14 @@
       "provinces": [
         {
           "provinceName": "Barcelona",
-          "storedHm3": 202.0,
+          "storedHm3": 200.0,
           "capacityHm3": 274.0,
-          "percentage": 73.7,
+          "percentage": 73.0,
           "reservoirs": [
             {
               "name": "Sau",
               "capacityHm3": 165.0,
-              "storedHm3": 106.0,
+              "storedHm3": 104.0,
               "basin": "Cuencas Internas de Cataluña"
             },
             {
@@ -1552,14 +1552,14 @@
         },
         {
           "provinceName": "Girona",
-          "storedHm3": 241.0,
+          "storedHm3": 242.0,
           "capacityHm3": 294.0,
-          "percentage": 82.0,
+          "percentage": 82.3,
           "reservoirs": [
             {
               "name": "Susqueda",
               "capacityHm3": 233.0,
-              "storedHm3": 203.0,
+              "storedHm3": 204.0,
               "basin": "Cuencas Internas de Cataluña"
             },
             {
@@ -1572,32 +1572,32 @@
         },
         {
           "provinceName": "Lleida",
-          "storedHm3": 699.0,
+          "storedHm3": 698.0,
           "capacityHm3": 1145.0,
           "percentage": 61.0,
           "reservoirs": [
             {
               "name": "Rialb",
               "capacityHm3": 404.0,
-              "storedHm3": 234.0,
+              "storedHm3": 233.0,
               "basin": "Ebro"
             },
             {
               "name": "Tremp o Talarn",
               "capacityHm3": 227.0,
-              "storedHm3": 132.0,
+              "storedHm3": 133.0,
               "basin": "Ebro"
             },
             {
               "name": "Camarasa",
               "capacityHm3": 163.0,
-              "storedHm3": 77.0,
+              "storedHm3": 78.0,
               "basin": "Ebro"
             },
             {
               "name": "Oliana",
               "capacityHm3": 84.0,
-              "storedHm3": 58.0,
+              "storedHm3": 59.0,
               "basin": "Ebro"
             },
             {
@@ -1615,7 +1615,7 @@
             {
               "name": "Terradets",
               "capacityHm3": 33.0,
-              "storedHm3": 33.0,
+              "storedHm3": 31.0,
               "basin": "Ebro"
             },
             {
@@ -1657,21 +1657,21 @@
             {
               "name": "Sallente",
               "capacityHm3": 6.0,
-              "storedHm3": 2.0,
+              "storedHm3": 1.0,
               "basin": "Ebro"
             }
           ]
         },
         {
           "provinceName": "Tarragona",
-          "storedHm3": 228.0,
+          "storedHm3": 233.0,
           "capacityHm3": 248.0,
-          "percentage": 91.9,
+          "percentage": 94.0,
           "reservoirs": [
             {
               "name": "Ribarroja",
               "capacityHm3": 210.0,
-              "storedHm3": 201.0,
+              "storedHm3": 206.0,
               "basin": "Ebro"
             },
             {
@@ -1707,14 +1707,14 @@
       "provinces": [
         {
           "provinceName": "Alicante",
-          "storedHm3": 105.0,
+          "storedHm3": 106.0,
           "capacityHm3": 315.0,
-          "percentage": 33.3,
+          "percentage": 33.7,
           "reservoirs": [
             {
               "name": "La Pedrera",
               "capacityHm3": 246.0,
-              "storedHm3": 85.0,
+              "storedHm3": 86.0,
               "basin": "Segura"
             },
             {
@@ -1745,14 +1745,14 @@
         },
         {
           "provinceName": "Castellón",
-          "storedHm3": 86.0,
+          "storedHm3": 87.0,
           "capacityHm3": 221.0,
-          "percentage": 38.9,
+          "percentage": 39.4,
           "reservoirs": [
             {
               "name": "Arenos",
               "capacityHm3": 137.0,
-              "storedHm3": 54.0,
+              "storedHm3": 55.0,
               "basin": "Júcar"
             },
             {
@@ -1783,14 +1783,14 @@
         },
         {
           "provinceName": "Valencia",
-          "storedHm3": 596.0,
+          "storedHm3": 599.0,
           "capacityHm3": 1420.0,
-          "percentage": 42.0,
+          "percentage": 42.2,
           "reservoirs": [
             {
               "name": "Tous - la Ribera",
               "capacityHm3": 379.0,
-              "storedHm3": 79.0,
+              "storedHm3": 82.0,
               "basin": "Júcar"
             },
             {
@@ -1802,13 +1802,13 @@
             {
               "name": "Benagéber",
               "capacityHm3": 221.0,
-              "storedHm3": 80.0,
+              "storedHm3": 81.0,
               "basin": "Júcar"
             },
             {
               "name": "Cortes II",
               "capacityHm3": 118.0,
-              "storedHm3": 102.0,
+              "storedHm3": 98.0,
               "basin": "Júcar"
             },
             {
@@ -1820,7 +1820,7 @@
             {
               "name": "Loriguilla",
               "capacityHm3": 73.0,
-              "storedHm3": 20.0,
+              "storedHm3": 21.0,
               "basin": "Júcar"
             },
             {
@@ -1838,13 +1838,13 @@
             {
               "name": "El Naranjero",
               "capacityHm3": 29.0,
-              "storedHm3": 18.0,
+              "storedHm3": 17.0,
               "basin": "Júcar"
             },
             {
               "name": "La Muela",
               "capacityHm3": 20.0,
-              "storedHm3": 10.0,
+              "storedHm3": 13.0,
               "basin": "Júcar"
             },
             {
@@ -1868,26 +1868,26 @@
       "provinces": [
         {
           "provinceName": "Madrid",
-          "storedHm3": 682.0,
+          "storedHm3": 680.0,
           "capacityHm3": 1060.0,
-          "percentage": 64.3,
+          "percentage": 64.2,
           "reservoirs": [
             {
               "name": "El Atazar",
               "capacityHm3": 426.0,
-              "storedHm3": 267.0,
+              "storedHm3": 266.0,
               "basin": "Tajo"
             },
             {
               "name": "San Juan",
               "capacityHm3": 138.0,
-              "storedHm3": 103.0,
+              "storedHm3": 100.0,
               "basin": "Tajo"
             },
             {
               "name": "Valmayor",
               "capacityHm3": 124.0,
-              "storedHm3": 90.0,
+              "storedHm3": 91.0,
               "basin": "Tajo"
             },
             {
@@ -1899,7 +1899,7 @@
             {
               "name": "Puentes Viejas",
               "capacityHm3": 53.0,
-              "storedHm3": 31.0,
+              "storedHm3": 32.0,
               "basin": "Tajo"
             },
             {
@@ -1917,7 +1917,7 @@
             {
               "name": "Pedrezuela",
               "capacityHm3": 41.0,
-              "storedHm3": 35.0,
+              "storedHm3": 36.0,
               "basin": "Tajo"
             },
             {
@@ -1929,7 +1929,7 @@
             {
               "name": "El Villar",
               "capacityHm3": 23.0,
-              "storedHm3": 15.0,
+              "storedHm3": 14.0,
               "basin": "Tajo"
             },
             {
@@ -1959,56 +1959,56 @@
       "provinces": [
         {
           "provinceName": "Badajoz",
-          "storedHm3": 5750.0,
+          "storedHm3": 5776.0,
           "capacityHm3": 7692.0,
-          "percentage": 74.8,
+          "percentage": 75.1,
           "reservoirs": [
             {
               "name": "La Serena",
               "capacityHm3": 3219.0,
-              "storedHm3": 2633.0,
+              "storedHm3": 2637.0,
               "basin": "Guadiana"
             },
             {
               "name": "Cíjara",
               "capacityHm3": 1505.0,
-              "storedHm3": 1184.0,
+              "storedHm3": 1192.0,
               "basin": "Guadiana"
             },
             {
               "name": "Alange",
               "capacityHm3": 852.0,
-              "storedHm3": 431.0,
+              "storedHm3": 432.0,
               "basin": "Guadiana"
             },
             {
               "name": "Orellana",
               "capacityHm3": 808.0,
-              "storedHm3": 601.0,
+              "storedHm3": 603.0,
               "basin": "Guadiana"
             },
             {
               "name": "García de Sola",
               "capacityHm3": 554.0,
-              "storedHm3": 294.0,
+              "storedHm3": 299.0,
               "basin": "Guadiana"
             },
             {
               "name": "Zújar",
               "capacityHm3": 302.0,
-              "storedHm3": 268.0,
+              "storedHm3": 267.0,
               "basin": "Guadiana"
             },
             {
               "name": "Villar del Rey",
               "capacityHm3": 131.0,
-              "storedHm3": 95.0,
+              "storedHm3": 98.0,
               "basin": "Guadiana"
             },
             {
               "name": "Villalba de los Barros",
               "capacityHm3": 106.0,
-              "storedHm3": 94.0,
+              "storedHm3": 95.0,
               "basin": "Guadiana"
             },
             {
@@ -2026,7 +2026,7 @@
             {
               "name": "Horno Tejero",
               "capacityHm3": 24.0,
-              "storedHm3": 13.0,
+              "storedHm3": 14.0,
               "basin": "Guadiana"
             },
             {
@@ -2038,13 +2038,13 @@
             {
               "name": "Valuengo",
               "capacityHm3": 20.0,
-              "storedHm3": 9.0,
+              "storedHm3": 10.0,
               "basin": "Guadiana"
             },
             {
               "name": "Nogales",
               "capacityHm3": 18.0,
-              "storedHm3": 11.0,
+              "storedHm3": 12.0,
               "basin": "Guadiana"
             },
             {
@@ -2105,50 +2105,50 @@
         },
         {
           "provinceName": "Cáceres",
-          "storedHm3": 3373.0,
+          "storedHm3": 3384.0,
           "capacityHm3": 6752.0,
-          "percentage": 50.0,
+          "percentage": 50.1,
           "reservoirs": [
             {
               "name": "Alcántara",
               "capacityHm3": 3160.0,
-              "storedHm3": 1408.0,
+              "storedHm3": 1448.0,
               "basin": "Tajo"
             },
             {
               "name": "Valdecañas",
               "capacityHm3": 1446.0,
-              "storedHm3": 648.0,
+              "storedHm3": 613.0,
               "basin": "Tajo"
             },
             {
               "name": "Gabriel y Galán",
               "capacityHm3": 911.0,
-              "storedHm3": 473.0,
+              "storedHm3": 488.0,
               "basin": "Tajo"
             },
             {
               "name": "Cedillo",
               "capacityHm3": 260.0,
-              "storedHm3": 249.0,
+              "storedHm3": 236.0,
               "basin": "Tajo"
             },
             {
               "name": "Sierra Brava",
               "capacityHm3": 233.0,
-              "storedHm3": 112.0,
+              "storedHm3": 114.0,
               "basin": "Guadiana"
             },
             {
               "name": "Torrejón (Tajo - Tiétar)",
               "capacityHm3": 188.0,
-              "storedHm3": 169.0,
+              "storedHm3": 163.0,
               "basin": "Tajo"
             },
             {
               "name": "Borbollón",
               "capacityHm3": 88.0,
-              "storedHm3": 59.0,
+              "storedHm3": 62.0,
               "basin": "Tajo"
             },
             {
@@ -2160,13 +2160,13 @@
             {
               "name": "Jerte - Plasencia",
               "capacityHm3": 59.0,
-              "storedHm3": 34.0,
+              "storedHm3": 37.0,
               "basin": "Tajo"
             },
             {
               "name": "Valdeobispo",
               "capacityHm3": 53.0,
-              "storedHm3": 51.0,
+              "storedHm3": 50.0,
               "basin": "Tajo"
             },
             {
@@ -2178,13 +2178,13 @@
             {
               "name": "Rivera de Gata",
               "capacityHm3": 49.0,
-              "storedHm3": 29.0,
+              "storedHm3": 31.0,
               "basin": "Tajo"
             },
             {
               "name": "Ruecas",
               "capacityHm3": 42.0,
-              "storedHm3": 17.0,
+              "storedHm3": 18.0,
               "basin": "Guadiana"
             },
             {
@@ -2196,7 +2196,7 @@
             {
               "name": "Portaje",
               "capacityHm3": 23.0,
-              "storedHm3": 18.0,
+              "storedHm3": 19.0,
               "basin": "Tajo"
             },
             {
@@ -2208,7 +2208,7 @@
             {
               "name": "Cancho del Fresno",
               "capacityHm3": 15.0,
-              "storedHm3": 8.0,
+              "storedHm3": 9.0,
               "basin": "Guadiana"
             },
             {
@@ -2220,7 +2220,7 @@
             {
               "name": "Guijo de Granadilla",
               "capacityHm3": 13.0,
-              "storedHm3": 12.0,
+              "storedHm3": 10.0,
               "basin": "Tajo"
             },
             {
@@ -2238,44 +2238,44 @@
       "provinces": [
         {
           "provinceName": "A Coruña",
-          "storedHm3": 230.0,
+          "storedHm3": 245.0,
           "capacityHm3": 359.0,
-          "percentage": 64.1,
+          "percentage": 68.2,
           "reservoirs": [
             {
               "name": "Eume",
               "capacityHm3": 123.0,
-              "storedHm3": 81.0,
+              "storedHm3": 91.0,
               "basin": "Galicia Costa"
             },
             {
               "name": "Fervenza",
               "capacityHm3": 103.0,
-              "storedHm3": 70.0,
+              "storedHm3": 67.0,
               "basin": "Galicia Costa"
             },
             {
               "name": "La Ribeira",
               "capacityHm3": 33.0,
-              "storedHm3": 25.0,
+              "storedHm3": 28.0,
               "basin": "Galicia Costa"
             },
             {
               "name": "Barrié de la Maza",
               "capacityHm3": 31.0,
-              "storedHm3": 12.0,
+              "storedHm3": 9.0,
               "basin": "Galicia Costa"
             },
             {
               "name": "Cecebre",
               "capacityHm3": 22.0,
-              "storedHm3": 10.0,
+              "storedHm3": 11.0,
               "basin": "Galicia Costa"
             },
             {
               "name": "Santa Eugenia",
               "capacityHm3": 18.0,
-              "storedHm3": 11.0,
+              "storedHm3": 17.0,
               "basin": "Galicia Costa"
             },
             {
@@ -2287,27 +2287,27 @@
             {
               "name": "Forcadas",
               "capacityHm3": 11.0,
-              "storedHm3": 4.0,
+              "storedHm3": 5.0,
               "basin": "Galicia Costa"
             }
           ]
         },
         {
           "provinceName": "Lugo",
-          "storedHm3": 381.0,
+          "storedHm3": 397.0,
           "capacityHm3": 895.0,
-          "percentage": 42.6,
+          "percentage": 44.4,
           "reservoirs": [
             {
               "name": "Belesar",
               "capacityHm3": 655.0,
-              "storedHm3": 191.0,
+              "storedHm3": 202.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Los Peares",
               "capacityHm3": 182.0,
-              "storedHm3": 152.0,
+              "storedHm3": 157.0,
               "basin": "Miño - Sil"
             },
             {
@@ -2325,7 +2325,7 @@
             {
               "name": "Montefurado",
               "capacityHm3": 10.0,
-              "storedHm3": 10.0,
+              "storedHm3": 9.0,
               "basin": "Miño - Sil"
             },
             {
@@ -2337,7 +2337,7 @@
             {
               "name": "Riocobo",
               "capacityHm3": 6.0,
-              "storedHm3": 3.0,
+              "storedHm3": 4.0,
               "basin": "Galicia Costa"
             }
           ]
@@ -2351,43 +2351,43 @@
             {
               "name": "Las Portas",
               "capacityHm3": 536.0,
-              "storedHm3": 188.0,
+              "storedHm3": 182.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Bao",
               "capacityHm3": 238.0,
-              "storedHm3": 151.0,
+              "storedHm3": 143.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "San Esteban",
               "capacityHm3": 213.0,
-              "storedHm3": 166.0,
+              "storedHm3": 181.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Prada",
               "capacityHm3": 122.0,
-              "storedHm3": 56.0,
+              "storedHm3": 54.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Albarellos",
               "capacityHm3": 91.0,
-              "storedHm3": 29.0,
+              "storedHm3": 31.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Salas",
               "capacityHm3": 87.0,
-              "storedHm3": 23.0,
+              "storedHm3": 24.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Las Conchas",
               "capacityHm3": 80.0,
-              "storedHm3": 27.0,
+              "storedHm3": 29.0,
               "basin": "Miño - Sil"
             },
             {
@@ -2399,7 +2399,7 @@
             {
               "name": "Castrelo",
               "capacityHm3": 60.0,
-              "storedHm3": 50.0,
+              "storedHm3": 49.0,
               "basin": "Miño - Sil"
             },
             {
@@ -2411,19 +2411,19 @@
             {
               "name": "Velle",
               "capacityHm3": 17.0,
-              "storedHm3": 13.0,
+              "storedHm3": 12.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Edrada",
               "capacityHm3": 14.0,
-              "storedHm3": 6.0,
+              "storedHm3": 5.0,
               "basin": "Miño - Sil"
             },
             {
               "name": "Peñarrubia",
               "capacityHm3": 13.0,
-              "storedHm3": 11.0,
+              "storedHm3": 10.0,
               "basin": "Miño - Sil"
             },
             {
@@ -2454,20 +2454,20 @@
         },
         {
           "provinceName": "Pontevedra",
-          "storedHm3": 143.0,
+          "storedHm3": 144.0,
           "capacityHm3": 363.0,
-          "percentage": 39.4,
+          "percentage": 39.7,
           "reservoirs": [
             {
               "name": "Portodemouros",
               "capacityHm3": 297.0,
-              "storedHm3": 87.0,
+              "storedHm3": 90.0,
               "basin": "Galicia Costa"
             },
             {
               "name": "Frieira",
               "capacityHm3": 44.0,
-              "storedHm3": 39.0,
+              "storedHm3": 37.0,
               "basin": "Miño - Sil"
             },
             {
@@ -2485,14 +2485,14 @@
       "provinces": [
         {
           "provinceName": "La Rioja",
-          "storedHm3": 78.0,
+          "storedHm3": 81.0,
           "capacityHm3": 190.0,
-          "percentage": 41.1,
+          "percentage": 42.6,
           "reservoirs": [
             {
               "name": "Mansilla",
               "capacityHm3": 68.0,
-              "storedHm3": 37.0,
+              "storedHm3": 40.0,
               "basin": "Ebro"
             },
             {
@@ -2528,26 +2528,26 @@
       "provinces": [
         {
           "provinceName": "Navarra",
-          "storedHm3": 329.0,
+          "storedHm3": 356.0,
           "capacityHm3": 1019.0,
-          "percentage": 32.3,
+          "percentage": 34.9,
           "reservoirs": [
             {
               "name": "Yesa",
               "capacityHm3": 447.0,
-              "storedHm3": 123.0,
+              "storedHm3": 140.0,
               "basin": "Ebro"
             },
             {
               "name": "Itoiz",
               "capacityHm3": 417.0,
-              "storedHm3": 138.0,
+              "storedHm3": 146.0,
               "basin": "Ebro"
             },
             {
               "name": "Alloz",
               "capacityHm3": 66.0,
-              "storedHm3": 20.0,
+              "storedHm3": 21.0,
               "basin": "Ebro"
             },
             {
@@ -2559,7 +2559,7 @@
             {
               "name": "Eugui",
               "capacityHm3": 21.0,
-              "storedHm3": 11.0,
+              "storedHm3": 12.0,
               "basin": "Ebro"
             },
             {
@@ -2621,20 +2621,20 @@
         },
         {
           "provinceName": "Álava",
-          "storedHm3": 116.0,
+          "storedHm3": 120.0,
           "capacityHm3": 223.0,
-          "percentage": 52.0,
+          "percentage": 53.8,
           "reservoirs": [
             {
               "name": "Ullívarri",
               "capacityHm3": 146.0,
-              "storedHm3": 78.0,
+              "storedHm3": 79.0,
               "basin": "Ebro"
             },
             {
               "name": "Urrunaga",
               "capacityHm3": 72.0,
-              "storedHm3": 35.0,
+              "storedHm3": 38.0,
               "basin": "Ebro"
             },
             {
