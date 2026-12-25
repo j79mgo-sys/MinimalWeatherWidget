@@ -2552,15 +2552,25 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   color: #FFFFFF;
   flex-shrink: 0;
 }
-.mp-header-title { font-size: 0.96rem; font-weight: 800; }
-.mp-header-actions { display: flex; align-items: center; gap: 6px; }
+.mp-header-title { font-size: 0.94rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.mp-plans-header-btn {
+  background: #4338CA;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 .mp-pdf-header-btn {
   background: #0F766E;
   color: #FFFFFF;
   border: none;
   border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 0.82rem;
+  padding: 6px 9px;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2569,8 +2579,8 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   color: #FFFFFF;
   border: none;
   border-radius: 8px;
-  padding: 6px 11px;
-  font-size: 0.82rem;
+  padding: 6px 10px;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2585,6 +2595,7 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 }
 .mp-map-wrap.expanded { height: 70%; }
 #moonPlannerMap { width: 100%; height: 100%; }
+#moonPlannerMap.hide-pt-labels .mp-pt-label { display: none !important; }
 .mp-map-floating {
   position: absolute;
   top: 8px;
@@ -2601,28 +2612,361 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   pointer-events: auto;
   background: rgba(15, 23, 42, 0.84);
   color: #F8FAFC;
-  font-size: 0.7rem;
+  font-size: 0.69rem;
   font-weight: 600;
-  padding: 5px 9px;
+  padding: 5px 8px;
   border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, 0.35);
-  max-width: 65%;
+  max-width: 52%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mp-btn-stack {
   pointer-events: auto;
   display: flex;
-  gap: 5px;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .mp-mini-btn {
   background: rgba(15, 23, 42, 0.88);
   color: #F8FAFC;
   border: 1px solid rgba(148, 163, 184, 0.45);
   border-radius: 9px;
-  padding: 5px 8px;
-  font-size: 0.72rem;
+  padding: 5px 7px;
+  font-size: 0.71rem;
   font-weight: 700;
   cursor: pointer;
 }
+.mp-mini-btn.search-active {
+  background: #2563EB;
+  border-color: #60A5FA;
+}
+.mp-search-box {
+  position: absolute;
+  top: 44px;
+  left: 8px;
+  right: 8px;
+  z-index: 650;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  border-radius: 12px;
+  padding: 7px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  display: none;
+}
+.mp-search-box.open { display: block; }
+.mp-search-row { display: flex; gap: 5px; align-items: center; }
+.mp-search-row input {
+  flex: 1;
+  background: #0B1220;
+  color: #F8FAFC;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  outline: none;
+}
+.mp-search-row input:focus { border-color: #60A5FA; }
+.mp-search-go-btn {
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-search-close-btn {
+  background: #334155;
+  color: #F8FAFC;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-search-results {
+  margin-top: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mp-search-res-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #1E293B;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.mp-search-res-main { flex: 1; min-width: 0; cursor: pointer; }
+.mp-search-res-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-search-res-sub {
+  font-size: 0.68rem;
+  color: #94A3B8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-search-res-fix {
+  background: #16A34A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-search-status {
+  font-size: 0.74rem;
+  color: #CBD5E1;
+  padding: 6px 4px;
+  text-align: center;
+}
+.mp-pending-bar {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 640;
+  background: rgba(15, 23, 42, 0.94);
+  color: #F8FAFC;
+  border: 1px solid #38BDF8;
+  border-radius: 12px;
+  padding: 7px 9px;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.mp-pending-bar.open { display: flex; }
+.mp-pending-info { flex: 1; min-width: 0; }
+.mp-pending-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-pending-coords { font-size: 0.68rem; color: #93C5FD; font-weight: 600; }
+.mp-fix-btn {
+  background: #16A34A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-cancel-pin-btn {
+  background: #334155;
+  color: #F8FAFC;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-pending-pin {
+  background: #0284C7;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35), 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.mp-plans-quick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #CBD5E1;
+}
+.mp-target-name-lbl {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-plans-quick-btns { display: flex; gap: 5px; flex-shrink: 0; }
+.mp-plan-mini-btn {
+  background: #F8FAFC;
+  color: #2563EB;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-plans-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgba(2, 6, 23, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.mp-plans-backdrop.open { display: flex; }
+.mp-plans-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: 86vh;
+  background: #FFFFFF;
+  color: #1E293B;
+  border: 1px solid #CBD5E1;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+.mp-plans-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 13px;
+  background: #1E3A8A;
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.mp-plans-head button {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-plans-body {
+  padding: 11px 13px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mp-save-plan-box {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 9px;
+}
+.mp-save-plan-box label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+.mp-save-plan-row { display: flex; gap: 6px; }
+.mp-save-plan-row input {
+  flex: 1;
+  background: #FFFFFF;
+  color: #1E293B;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.mp-save-plan-btn {
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-save-plan-summary { font-size: 0.69rem; color: #64748B; margin-top: 5px; }
+.mp-saved-list-title { font-size: 0.78rem; font-weight: 800; margin-bottom: 6px; }
+.mp-saved-plans-list { display: flex; flex-direction: column; gap: 7px; }
+.mp-saved-plan-item {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 9px;
+}
+.mp-saved-plan-name { font-size: 0.82rem; font-weight: 800; }
+.mp-saved-plan-meta { font-size: 0.7rem; color: #64748B; margin-top: 3px; line-height: 1.35; }
+.mp-saved-plan-actions { display: flex; gap: 6px; margin-top: 7px; }
+.mp-btn-load-plan {
+  flex: 1;
+  background: #16A34A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-btn-del-plan {
+  background: #DC2626;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-toast-banner {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2600;
+  background: rgba(15, 23, 42, 0.94);
+  color: #F8FAFC;
+  border: 1px solid #38BDF8;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+.mp-toast-banner.show { display: block; }
 .mp-panel {
   flex: 1;
   overflow-y: auto;
@@ -2898,16 +3242,22 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 body.dark-theme .moon-planner-overlay { background: #0F172A; color: #F1F5F9; }
 body.dark-theme .mp-header { background: #1E3A8A; }
 body.dark-theme .mp-map-wrap { border-bottom-color: #334155; }
-body.dark-theme .mp-card { background: #1E293B; border-color: #334155; }
+body.dark-theme .mp-card,
+body.dark-theme .mp-plans-card { background: #1E293B; border-color: #334155; color: #F1F5F9; }
+body.dark-theme .mp-plans-quick-bar { border-bottom-color: #334155; }
 body.dark-theme .mp-mode-btn,
 body.dark-theme .mp-dist-pill,
 body.dark-theme .mp-metric-box,
 body.dark-theme .mp-verdict-note,
-body.dark-theme .mp-chip-btn {
+body.dark-theme .mp-chip-btn,
+body.dark-theme .mp-plan-mini-btn,
+body.dark-theme .mp-save-plan-box,
+body.dark-theme .mp-saved-plan-item {
   background: #0F172A;
   border-color: #334155;
   color: #E2E8F0;
 }
+body.dark-theme .mp-plan-mini-btn { color: #60A5FA; }
 body.dark-theme .mp-mode-btn.active,
 body.dark-theme .mp-chip-btn.active {
   background: #2563EB;
@@ -2917,7 +3267,8 @@ body.dark-theme .mp-chip-btn.active {
 body.dark-theme .mp-chip-btn { color: #60A5FA; }
 body.dark-theme .mp-chip-btn.active { color: #FFFFFF; }
 body.dark-theme .mp-auto-row input,
-body.dark-theme .mp-field input {
+body.dark-theme .mp-field input,
+body.dark-theme .mp-save-plan-row input {
   background: #0B1220;
   border-color: #334155;
   color: #F1F5F9;
@@ -2934,6 +3285,9 @@ body.dark-theme .mp-metric-sub,
 body.dark-theme .mp-frame-lbl,
 body.dark-theme .mp-legend-row,
 body.dark-theme .mp-coords-line,
+body.dark-theme .mp-target-name-lbl,
+body.dark-theme .mp-save-plan-summary,
+body.dark-theme .mp-saved-plan-meta,
 body.dark-theme #mpElevStatus { color: #94A3B8; }
 
 /* Hoja imprimible / Exportar a PDF del Planificador Foto Luna */
@@ -2954,6 +3308,10 @@ body.dark-theme #mpElevStatus { color: #94A3B8; }
   }
   body.printing-moon-planner .mp-header,
   body.printing-moon-planner .mp-map-floating,
+  body.printing-moon-planner .mp-search-box,
+  body.printing-moon-planner .mp-pending-bar,
+  body.printing-moon-planner .mp-plans-backdrop,
+  body.printing-moon-planner .mp-toast-banner,
   body.printing-moon-planner .leaflet-control-zoom,
   body.printing-moon-planner .mp-panel {
     display: none !important;

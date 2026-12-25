@@ -624,25 +624,52 @@
     <div class="mp-header">
       <span class="mp-header-title" id="mpHeaderTitle">🗺️ Planificador Foto Luna</span>
       <div class="mp-header-actions">
+        <button type="button" class="mp-plans-header-btn" id="mpPlansHeaderBtn" onclick="openMpSavedPlansModal(false)">💾 Planes</button>
         <button type="button" class="mp-pdf-header-btn" id="mpPdfHeaderBtn" onclick="exportWebMoonPlannerPdf()">📄 PDF</button>
-        <button type="button" class="mp-close-btn" id="mpCloseBtn" onclick="closeMoonPhotoPlanner()">✕ Cerrar</button>
+        <button type="button" class="mp-close-btn" id="mpCloseBtn" onclick="closeMoonPhotoPlanner()">✕</button>
       </div>
     </div>
     <div id="mpPrintHeader" class="mp-print-only"></div>
     <div class="mp-map-wrap" id="mpMapWrap">
       <div id="moonPlannerMap"></div>
-      <div class="mp-map-floating">
-        <div class="mp-hint-pill" id="mpHintPill">Toca el mapa o arrastra 🎯 para situar el objetivo</div>
+      <div class="mp-map-floating" id="mpMapFloating">
+        <div class="mp-hint-pill" id="mpHintPill">Toca el mapa y pulsa Fijar</div>
         <div class="mp-btn-stack">
+          <button type="button" class="mp-mini-btn" id="mpSearchToggleBtn" onclick="toggleMpSearchBox()">🔍 Buscar</button>
           <button type="button" class="mp-mini-btn" id="mpLayerBtn" onclick="toggleMpBaseLayer()">🗺️ Callejero</button>
-          <button type="button" class="mp-mini-btn" onclick="recenterMpSubject()" title="Centrar">📍</button>
+          <button type="button" class="mp-mini-btn" onclick="fitMpShootingLine()" title="Centrar">🎯</button>
           <button type="button" class="mp-mini-btn" onclick="toggleMpMapExpand()" title="Expandir mapa">⤢</button>
         </div>
+      </div>
+
+      <div class="mp-search-box" id="mpSearchBox">
+        <div class="mp-search-row">
+          <input type="text" id="mpSearchInput" autocomplete="off" placeholder="Buscar monumento, calle, lugar..." onkeydown="if(event.key==='Enter'){event.preventDefault();runMpPlaceSearch();}"/>
+          <button type="button" class="mp-search-go-btn" onclick="runMpPlaceSearch()">🔍</button>
+          <button type="button" class="mp-search-close-btn" onclick="closeMpSearchBox()">✕</button>
+        </div>
+        <div class="mp-search-results" id="mpSearchResults"></div>
+      </div>
+
+      <div class="mp-pending-bar" id="mpPendingBar">
+        <div class="mp-pending-info">
+          <div class="mp-pending-title" id="mpPendingTitle"></div>
+          <div class="mp-pending-coords" id="mpPendingCoords"></div>
+        </div>
+        <button type="button" class="mp-fix-btn" id="mpFixTargetBtn" onclick="confirmMpPendingTarget()">🎯 Fijar</button>
+        <button type="button" class="mp-cancel-pin-btn" onclick="clearMpPendingTarget()">✕</button>
       </div>
     </div>
     <div id="mpPrintBody" class="mp-print-only"></div>
     <div class="mp-panel">
       <div class="mp-card">
+        <div class="mp-plans-quick-bar">
+          <span class="mp-target-name-lbl" id="mpCurrentTargetLbl"></span>
+          <div class="mp-plans-quick-btns">
+            <button type="button" class="mp-plan-mini-btn" id="mpQuickSaveBtn" onclick="openMpSavedPlansModal(true)">💾 Guardar</button>
+            <button type="button" class="mp-plan-mini-btn" id="mpQuickLoadBtn" onclick="openMpSavedPlansModal(false)">📂 Cargar</button>
+          </div>
+        </div>
         <div class="mp-auto-header">
           <span class="mp-auto-title" id="mpAutoTitle">🌙 Fecha y barra horaria</span>
           <span class="mp-phase-pill" id="mpPhasePill"></span>
@@ -693,6 +720,31 @@
 
       <div class="mp-card" id="mpDetailCard"></div>
     </div>
+
+    <div class="mp-plans-backdrop" id="mpSavedPlansModal" onclick="if(event.target===this)closeMpSavedPlansModal()">
+      <div class="mp-plans-card">
+        <div class="mp-plans-head">
+          <span id="mpPlansModalTitle">💾 Planes guardados</span>
+          <button type="button" onclick="closeMpSavedPlansModal()">✕</button>
+        </div>
+        <div class="mp-plans-body">
+          <div class="mp-save-plan-box">
+            <label for="mpInPlanName" id="mpSavePlanHeading">Guardar configuración actual</label>
+            <div class="mp-save-plan-row">
+              <input type="text" id="mpInPlanName" maxlength="80" onkeydown="if(event.key==='Enter'){event.preventDefault();saveCurrentMpPlan();}"/>
+              <button type="button" class="mp-save-plan-btn" id="mpConfirmSaveBtn" onclick="saveCurrentMpPlan()">💾 Guardar</button>
+            </div>
+            <div class="mp-save-plan-summary" id="mpSavePlanSummary"></div>
+          </div>
+          <div>
+            <div class="mp-saved-list-title" id="mpSavedListHeading">Configuraciones guardadas</div>
+            <div class="mp-saved-plans-list" id="mpSavedPlansList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mp-toast-banner" id="mpToastBanner"></div>
   </div>
 
   <!-- MODAL: CALIBRAR BRÚJULA -->

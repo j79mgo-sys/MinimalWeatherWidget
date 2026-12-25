@@ -952,18 +952,24 @@ async function renderProvinceReservoirsCard(city, forceRefresh = false) {
     return;
   }
 
-  const pcts = prov.reservoirs.map(r => getReservoirPct(r));
   const provPct = typeof prov.percentage === 'number'
     ? prov.percentage
     : (prov.capacityHm3 > 0 ? (prov.storedHm3 / prov.capacityHm3) * 100 : 0);
-  const hasDrought = pcts.some(p => p <= 20) || provPct <= 25;
+  // Referencia Planes Especiales de Sequía / ACA (media provincial): <= 25% Sequía (rojo), <= 40% Prealerta (ámbar)
+  const isDrought = provPct <= 25;
+  const isPrealert = !isDrought && provPct <= 40;
 
-  setCardStatusColor('cardEmbalses', hasDrought ? 'alert' : 'ok');
+  setCardStatusColor('cardEmbalses', isDrought ? 'alert' : (isPrealert ? 'warn' : 'ok'));
   const pctLabel = formatPctEs(provPct);
   if (titleEl) {
-    titleEl.textContent = hasDrought
-      ? `💧 Embalses (${prov.provinceName}) • Sequía (${pctLabel})`
-      : `💧 Embalses (${prov.provinceName}) • ${pctLabel}`;
+    const resLabel = tr('💧 Embalses', '💧 Reservoirs');
+    if (isDrought) {
+      titleEl.textContent = `${resLabel} (${prov.provinceName}) • ${tr('Sequía', 'Drought')} (${pctLabel})`;
+    } else if (isPrealert) {
+      titleEl.textContent = `${resLabel} (${prov.provinceName}) • ${tr('Prealerta', 'Drought watch')} (${pctLabel})`;
+    } else {
+      titleEl.textContent = `${resLabel} (${prov.provinceName}) • ${pctLabel}`;
+    }
   }
   if (!bodyEl) return;
 
@@ -5915,6 +5921,7 @@ async function shareWebForecastType(kind) {
 const MP_DISTANCES = [250, 500, 750, 1000, 1250, 1500, 1750, 2000];
 const MP_EARTH_R = 6371000.0;
 const MP_MOON_ANG_DEG = 0.52;
+const MP_PLANS_LS_KEY = 'lunar_planner_saved_plans_v1';
 
 const mpState = {
   map: null,
@@ -5923,6 +5930,13 @@ const mpState = {
   osmLayer: null,
   isSatellite: true,
   subjectMarker: null,
+  pendingMarker: null,
+  pendingLat: null,
+  pendingLon: null,
+  pendingLabel: '',
+  targetName: '',
+  lastSearchResults: [],
+  toastTimer: null,
   shootingPolyline: null,
   moonRayPolyline: null,
   moonRayMarker: null,
@@ -5942,6 +5956,19 @@ const mpState = {
   lastElevations: null,
   points: []
 };
+
+function _mpEsc(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function _mpShowToast(msg) {
+  const el = document.getElementById('mpToastBanner');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(mpState.toastTimer);
+  mpState.toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
 
 function _mpDestPoint(lat, lon, distM, bearingDeg) {
   const toRad = Math.PI / 180.0;
@@ -6023,10 +6050,18 @@ function _mpComputeOptics(dist, zoomX) {
 function _mpInitStaticLabels() {
   const setTxt = (id, es, en) => { const el = document.getElementById(id); if (el) el.textContent = tr(es, en); };
   setTxt('mpHeaderTitle', '🗺️ Planificador Foto Luna', '🗺️ Moon Photo Planner');
+  setTxt('mpPlansHeaderBtn', '💾 Planes', '💾 Plans');
   setTxt('mpPdfHeaderBtn', '📄 PDF', '📄 PDF');
-  setTxt('mpCloseBtn', '✕ Cerrar', '✕ Close');
-  setTxt('mpHintPill', 'Toca el mapa o arrastra 🎯 para situar el objetivo', 'Tap map or drag 🎯 to place target subject');
+  setTxt('mpCloseBtn', '✕', '✕');
+  setTxt('mpHintPill', 'Toca el mapa y pulsa Fijar', 'Tap map and press Set target');
+  setTxt('mpSearchToggleBtn', '🔍 Buscar', '🔍 Search');
+  setTxt('mpFixTargetBtn', '🎯 Fijar', '🎯 Set target');
   setTxt('mpLayerBtn', mpState.isSatellite ? '🗺️ Callejero' : '🛰️ Satélite', mpState.isSatellite ? '🗺️ Street' : '🛰️ Satellite');
+  setTxt('mpQuickSaveBtn', '💾 Guardar', '💾 Save');
+  setTxt('mpPlansModalTitle', '💾 Planes guardados', '💾 Saved plans');
+  setTxt('mpSavePlanHeading', 'Guardar configuración actual', 'Save current configuration');
+  setTxt('mpConfirmSaveBtn', '💾 Guardar', '💾 Save');
+  setTxt('mpSavedListHeading', 'Configuraciones guardadas', 'Saved configurations');
   setTxt('mpAutoTitle', '🌙 Fecha y barra horaria', '🌙 Date & time slider');
   setTxt('mpPresetNow', '⏱️ Ahora', '⏱️ Now');
   setTxt('mpPresetRise', '🌔 Salida +10m', '🌔 Rise +10m');
@@ -6036,6 +6071,8 @@ function _mpInitStaticLabels() {
   setTxt('mpLblZoom', 'Zoom (1–120x)', 'Zoom (1–120x)');
   setTxt('mpLblHeight', 'Alt. obj (m)', 'Obj H (m)');
   setTxt('mpLineTitle', '📍 Puntos de disparo (cada 250 m · máx. 2 km)', '📍 Shooting spots (every 250 m · max 2 km)');
+  const srchInp = document.getElementById('mpSearchInput');
+  if (srchInp) srchInp.placeholder = tr('Buscar monumento, calle, lugar...', 'Search monument, street, place...');
   const leg = document.getElementById('mpLegendRow');
   if (leg) {
     leg.innerHTML =
@@ -6060,6 +6097,7 @@ function _mpInitStaticLabels() {
     });
   }
   _mpHighlightZoomPills();
+  _mpUpdateTargetLabelUI();
 }
 
 function _mpHighlightZoomPills() {
@@ -6067,6 +6105,368 @@ function _mpHighlightZoomPills() {
   document.querySelectorAll('#mpZoomPills .mp-chip-btn').forEach(b => {
     b.classList.toggle('active', Math.abs(parseFloat(b.dataset.zoom) - z) < 0.01);
   });
+}
+
+function _mpReadSavedPlans() {
+  try {
+    const raw = localStorage.getItem(MP_PLANS_LS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_e) {
+    return [];
+  }
+}
+
+function _mpWriteSavedPlans(plans) {
+  try { localStorage.setItem(MP_PLANS_LS_KEY, JSON.stringify(plans)); } catch (_e) {}
+  _mpUpdateTargetLabelUI();
+}
+
+function _mpUpdateTargetLabelUI() {
+  const lbl = document.getElementById('mpCurrentTargetLbl');
+  if (lbl) {
+    lbl.textContent = mpState.targetName
+      ? `🎯 ${mpState.targetName}`
+      : `🎯 ${mpState.subjectLat.toFixed(4)}, ${mpState.subjectLon.toFixed(4)}`;
+  }
+  const plans = _mpReadSavedPlans();
+  const btnLoad = document.getElementById('mpQuickLoadBtn');
+  if (btnLoad) {
+    btnLoad.textContent = tr('📂 Cargar', '📂 Load') + (plans.length > 0 ? ` (${plans.length})` : '');
+  }
+}
+
+function _mpSetBaseLayerMode(sat) {
+  if (!mpState.map) return;
+  mpState.isSatellite = !!sat;
+  if (mpState.isSatellite) {
+    if (mpState.map.hasLayer(mpState.osmLayer)) mpState.map.removeLayer(mpState.osmLayer);
+    if (!mpState.map.hasLayer(mpState.esriSat)) mpState.esriSat.addTo(mpState.map);
+    if (!mpState.map.hasLayer(mpState.esriLabels)) mpState.esriLabels.addTo(mpState.map);
+  } else {
+    if (mpState.map.hasLayer(mpState.esriSat)) mpState.map.removeLayer(mpState.esriSat);
+    if (mpState.map.hasLayer(mpState.esriLabels)) mpState.map.removeLayer(mpState.esriLabels);
+    if (!mpState.map.hasLayer(mpState.osmLayer)) mpState.osmLayer.addTo(mpState.map);
+  }
+  const btn = document.getElementById('mpLayerBtn');
+  if (btn) btn.textContent = mpState.isSatellite ? tr('🗺️ Callejero', '🗺️ Street') : tr('🛰️ Satélite', '🛰️ Satellite');
+}
+
+function showMpPendingTarget(lat, lon, label) {
+  if (!mpState.map || typeof L === 'undefined') return;
+  mpState.pendingLat = lat;
+  mpState.pendingLon = lon;
+  mpState.pendingLabel = (label || '').trim();
+  const pendingIcon = L.divIcon({
+    className: '',
+    html: '<div class="mp-pending-pin">📌</div>',
+    iconSize: [28, 28],
+    iconAnchor: [14, 14]
+  });
+  if (!mpState.pendingMarker) {
+    mpState.pendingMarker = L.marker([lat, lon], { icon: pendingIcon, zIndexOffset: 1100 }).addTo(mpState.map);
+  } else {
+    mpState.pendingMarker.setLatLng([lat, lon]);
+  }
+  const titleEl = document.getElementById('mpPendingTitle');
+  const coordsEl = document.getElementById('mpPendingCoords');
+  const barEl = document.getElementById('mpPendingBar');
+  if (titleEl) {
+    titleEl.textContent = mpState.pendingLabel
+      ? `📌 ${mpState.pendingLabel}`
+      : tr('📌 Posición seleccionada (sin fijar)', '📌 Selected spot (not set yet)');
+  }
+  if (coordsEl) coordsEl.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+  if (barEl) barEl.classList.add('open');
+}
+
+function clearMpPendingTarget() {
+  mpState.pendingLat = null;
+  mpState.pendingLon = null;
+  mpState.pendingLabel = '';
+  if (mpState.pendingMarker && mpState.map) {
+    mpState.map.removeLayer(mpState.pendingMarker);
+    mpState.pendingMarker = null;
+  }
+  const barEl = document.getElementById('mpPendingBar');
+  if (barEl) barEl.classList.remove('open');
+}
+
+function _mpApplyFixedTarget(lat, lon, label, fitBounds = true) {
+  mpState.subjectLat = lat;
+  mpState.subjectLon = lon;
+  mpState.targetName = (label || '').trim();
+  if (mpState.subjectMarker) mpState.subjectMarker.setLatLng([lat, lon]);
+  clearMpPendingTarget();
+  mpState.lastElevations = null;
+  mpState.userPickedPoint = false;
+  _mpUpdateTargetLabelUI();
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(fitBounds);
+  _mpShowToast(mpState.targetName ? `🎯 ${tr('Fijado: ', 'Target set: ')}${mpState.targetName}` : tr('🎯 Diana fijada', '🎯 Target set'));
+}
+
+function confirmMpPendingTarget() {
+  if (mpState.pendingLat === null || mpState.pendingLon === null) return;
+  _mpApplyFixedTarget(mpState.pendingLat, mpState.pendingLon, mpState.pendingLabel, true);
+}
+
+function toggleMpSearchBox() {
+  const box = document.getElementById('mpSearchBox');
+  const btn = document.getElementById('mpSearchToggleBtn');
+  if (!box) return;
+  const opening = !box.classList.contains('open');
+  box.classList.toggle('open', opening);
+  if (btn) btn.classList.toggle('search-active', opening);
+  if (opening) {
+    setTimeout(() => document.getElementById('mpSearchInput')?.focus(), 60);
+  }
+}
+
+function closeMpSearchBox() {
+  document.getElementById('mpSearchBox')?.classList.remove('open');
+  document.getElementById('mpSearchToggleBtn')?.classList.remove('search-active');
+}
+
+async function runMpPlaceSearch() {
+  const input = document.getElementById('mpSearchInput');
+  const resBox = document.getElementById('mpSearchResults');
+  if (!input || !resBox) return;
+  const q = (input.value || '').trim();
+  if (q.length < 2) {
+    resBox.innerHTML = `<div class="mp-search-status">${tr('Escribe al menos 2 letras...', 'Type at least 2 characters...')}</div>`;
+    return;
+  }
+  resBox.innerHTML = `<div class="mp-search-status">🔍 ${tr('Buscando...', 'Searching...')}</div>`;
+  let items = [];
+
+  try {
+    const lang = isWebEnglish() ? 'en' : 'es';
+    const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&accept-language=${lang}&q=${encodeURIComponent(q)}`);
+    if (resp.ok) {
+      const data = await resp.json();
+      if (Array.isArray(data)) {
+        items = data.map(r => {
+          const parts = (r.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
+          const name = (r.name && r.name.trim()) ? r.name.trim() : (parts[0] || q);
+          const sub = parts.slice(1, 4).join(', ');
+          return { name, sub, lat: parseFloat(r.lat), lon: parseFloat(r.lon) };
+        }).filter(it => !isNaN(it.lat) && !isNaN(it.lon));
+      }
+    }
+  } catch (_e) {}
+
+  if (!items.length) {
+    try {
+      const resp = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`);
+      if (resp.ok) {
+        const data = await resp.json();
+        const feats = Array.isArray(data.features) ? data.features : [];
+        items = feats.map(f => {
+          const p = f.properties || {};
+          const coords = (f.geometry && f.geometry.coordinates) || [];
+          const name = p.name || p.street || p.city || q;
+          const subParts = [p.street, p.city || p.town || p.village, p.state, p.country].filter(Boolean);
+          const sub = subParts.filter((v, i, a) => v !== name && a.indexOf(v) === i).slice(0, 3).join(', ');
+          return { name, sub, lat: parseFloat(coords[1]), lon: parseFloat(coords[0]) };
+        }).filter(it => !isNaN(it.lat) && !isNaN(it.lon));
+      }
+    } catch (_e) {}
+  }
+
+  mpState.lastSearchResults = items;
+  if (!items.length) {
+    resBox.innerHTML = `<div class="mp-search-status">${tr('No se encontraron lugares para "', 'No places found for "')}${_mpEsc(q)}"</div>`;
+    return;
+  }
+
+  resBox.innerHTML = items.map((it, idx) => `
+    <div class="mp-search-res-item">
+      <div class="mp-search-res-main" onclick="previewMpSearchResult(${idx})">
+        <div class="mp-search-res-name">${_mpEsc(it.name)}</div>
+        <div class="mp-search-res-sub">${_mpEsc(it.sub || `${it.lat.toFixed(4)}, ${it.lon.toFixed(4)}`)}</div>
+      </div>
+      <button type="button" class="mp-search-res-fix" onclick="fixMpSearchResult(${idx})">🎯 ${tr('Fijar', 'Set')}</button>
+    </div>
+  `).join('');
+}
+
+function previewMpSearchResult(idx) {
+  const it = mpState.lastSearchResults[idx];
+  if (!it) return;
+  closeMpSearchBox();
+  if (mpState.map) mpState.map.setView([it.lat, it.lon], 16, { animate: true });
+  showMpPendingTarget(it.lat, it.lon, it.name);
+}
+
+function fixMpSearchResult(idx) {
+  const it = mpState.lastSearchResults[idx];
+  if (!it) return;
+  closeMpSearchBox();
+  _mpApplyFixedTarget(it.lat, it.lon, it.name, true);
+}
+
+function openMpSavedPlansModal(focusNameInput = false) {
+  const dateStr = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
+  const timeStr = document.getElementById('mpInTime')?.value || '21:00';
+  const zoomX = _mpGetClampedZoom();
+  const h = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
+  const defaultName = `${mpState.targetName ? mpState.targetName + ' · ' : tr('Luna ', 'Moon ')}${dateStr} ${timeStr}`;
+  const inp = document.getElementById('mpInPlanName');
+  const sum = document.getElementById('mpSavePlanSummary');
+  if (inp) inp.value = defaultName;
+  if (sum) {
+    sum.textContent = `🎯 ${mpState.targetName || `${mpState.subjectLat.toFixed(4)}, ${mpState.subjectLon.toFixed(4)}`} · 📅 ${dateStr} ${timeStr} · 🔭 ${zoomX}x · 🏢 ${Math.round(h)} m`;
+  }
+  renderMpSavedPlansList();
+  document.getElementById('mpSavedPlansModal')?.classList.add('open');
+  if (focusNameInput && inp) {
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  }
+}
+
+function closeMpSavedPlansModal() {
+  document.getElementById('mpSavedPlansModal')?.classList.remove('open');
+}
+
+function saveCurrentMpPlan() {
+  const inp = document.getElementById('mpInPlanName');
+  const dateStr = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
+  const timeStr = document.getElementById('mpInTime')?.value || '21:00';
+  const timeMins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10) || 0;
+  const zoomX = _mpGetClampedZoom();
+  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
+  const selPt = mpState.points[mpState.selectedIdx];
+  const name = (inp?.value || '').trim() || `${mpState.targetName ? mpState.targetName + ' · ' : tr('Luna ', 'Moon ')}${dateStr} ${timeStr}`;
+
+  const plan = {
+    id: String(Date.now()),
+    name,
+    targetName: mpState.targetName,
+    subjectLat: mpState.subjectLat,
+    subjectLon: mpState.subjectLon,
+    dateStr,
+    timeStr,
+    timeMins,
+    zoomX,
+    subjectHeightM,
+    selectedDist: selPt ? selPt.dist : 1000,
+    isSatellite: mpState.isSatellite,
+    moonAz: Number(mpState.moonAz.toFixed(1)),
+    moonAlt: Number(mpState.moonAlt.toFixed(1)),
+    moonIllum: mpState.moonIllum,
+    savedAt: new Date().toISOString()
+  };
+  const plans = _mpReadSavedPlans();
+  plans.unshift(plan);
+  if (plans.length > 40) plans.length = 40;
+  _mpWriteSavedPlans(plans);
+  renderMpSavedPlansList();
+  _mpShowToast(`💾 ${tr('Configuración guardada', 'Plan saved')}`);
+}
+
+function renderMpSavedPlansList() {
+  const listEl = document.getElementById('mpSavedPlansList');
+  if (!listEl) return;
+  const plans = _mpReadSavedPlans();
+  if (!plans.length) {
+    listEl.innerHTML = `<div style="font-size:0.74rem;color:#64748B;padding:8px 2px;">${tr(
+      'Aún no has guardado ninguna configuración. Fija un objetivo, ajusta la hora y el zoom y pulsa Guardar.',
+      'No saved plans yet. Set a target, pick date/time and zoom, then tap Save.'
+    )}</div>`;
+    return;
+  }
+  listEl.innerHTML = plans.map(pl => {
+    const placeLine = pl.targetName
+      ? `🎯 ${_mpEsc(pl.targetName)} (${Number(pl.subjectLat).toFixed(4)}, ${Number(pl.subjectLon).toFixed(4)})`
+      : `🎯 ${Number(pl.subjectLat).toFixed(5)}, ${Number(pl.subjectLon).toFixed(5)}`;
+    const distTxt = pl.selectedDist >= 1000 ? `${pl.selectedDist / 1000} km` : `${pl.selectedDist || 1000} m`;
+    return `
+      <div class="mp-saved-plan-item">
+        <div class="mp-saved-plan-name">${_mpEsc(pl.name)}</div>
+        <div class="mp-saved-plan-meta">
+          📅 ${_mpEsc(pl.dateStr)} · 🕒 ${_mpEsc(pl.timeStr)}${pl.moonIllum != null ? ` · 🌙 ${pl.moonIllum}%` : ''}${pl.moonAz != null ? ` · Az ${pl.moonAz}° / ${pl.moonAlt}°` : ''}<br/>
+          ${placeLine}<br/>
+          🔭 ${pl.zoomX}x · 🏢 ${Math.round(pl.subjectHeightM || 0)} m · 📍 ${distTxt}
+        </div>
+        <div class="mp-saved-plan-actions">
+          <button type="button" class="mp-btn-load-plan" onclick="loadMpSavedPlan('${_mpEsc(pl.id)}')">📂 ${tr('Cargar', 'Load')}</button>
+          <button type="button" class="mp-btn-del-plan" onclick="deleteMpSavedPlan('${_mpEsc(pl.id)}')">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function loadMpSavedPlan(planId) {
+  const pl = _mpReadSavedPlans().find(x => String(x.id) === String(planId));
+  if (!pl) return;
+
+  clearMpPendingTarget();
+  closeMpSearchBox();
+  mpState.subjectLat = Number(pl.subjectLat) || mpState.originLat;
+  mpState.subjectLon = Number(pl.subjectLon) || mpState.originLon;
+  mpState.targetName = pl.targetName || '';
+  if (mpState.subjectMarker) mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
+
+  if (pl.dateStr) document.getElementById('mpInDate').value = pl.dateStr;
+  const mins = typeof pl.timeMins === 'number' ? pl.timeMins : (() => {
+    const parts = (pl.timeStr || '21:00').split(':').map(Number);
+    return (parts[0] || 0) * 60 + (parts[1] || 0);
+  })();
+  const clampedMins = Math.max(0, Math.min(1435, mins));
+  document.getElementById('mpInTimeSlider').value = clampedMins;
+  document.getElementById('mpInTime').value = pl.timeStr || fmtMins(clampedMins);
+
+  const z = Math.max(1, Math.min(120, Number(pl.zoomX) || 5));
+  const h = Math.max(0, Math.min(500, Number(pl.subjectHeightM) || 0));
+  document.getElementById('mpInZoom').value = z;
+  document.getElementById('mpInHeight').value = h;
+  try {
+    localStorage.setItem('lunar_planner_zoom_x', String(z));
+    localStorage.setItem('lunar_planner_subject_h_m', String(h));
+  } catch (_e) {}
+  _mpHighlightZoomPills();
+
+  if (typeof pl.isSatellite === 'boolean') _mpSetBaseLayerMode(pl.isSatellite);
+
+  const distIdx = MP_DISTANCES.indexOf(Number(pl.selectedDist));
+  if (distIdx >= 0) {
+    mpState.selectedIdx = distIdx;
+    mpState.userPickedPoint = true;
+  } else {
+    mpState.userPickedPoint = false;
+  }
+
+  mpState.lastElevations = null;
+  _mpUpdateTargetLabelUI();
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(true);
+  closeMpSavedPlansModal();
+  _mpShowToast(`📂 ${tr('Plan cargado: ', 'Loaded: ')}${pl.name}`);
+}
+
+function deleteMpSavedPlan(planId) {
+  const next = _mpReadSavedPlans().filter(x => String(x.id) !== String(planId));
+  _mpWriteSavedPlans(next);
+  renderMpSavedPlansList();
+}
+
+function _mpUpdatePointLabelsVisibility() {
+  if (!mpState.map) return;
+  const container = mpState.map.getContainer();
+  if (!container) return;
+  if (!mpState.points || mpState.points.length < 2) {
+    container.classList.add('hide-pt-labels');
+    return;
+  }
+  const pt0 = mpState.map.latLngToContainerPoint([mpState.points[0].lat, mpState.points[0].lon]);
+  const pt1 = mpState.map.latLngToContainerPoint([mpState.points[1].lat, mpState.points[1].lon]);
+  const dx = Math.abs(pt1.x - pt0.x);
+  const dy = Math.abs(pt1.y - pt0.y);
+  const distPx = Math.hypot(dx, dy);
+  const hasSpace = distPx >= 28 && (dx >= 50 || dy >= 20);
+  container.classList.toggle('hide-pt-labels', !hasSpace);
 }
 
 function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
@@ -6077,8 +6477,12 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
   mpState.originLon = Number(currentLon) || -5.9272;
   mpState.subjectLat = mpState.originLat;
   mpState.subjectLon = mpState.originLon;
+  mpState.targetName = currentCity || '';
   mpState.userPickedPoint = false;
   mpState.lastElevations = null;
+  clearMpPendingTarget();
+  closeMpSearchBox();
+  closeMpSavedPlansModal();
 
   const savedZoom = parseFloat(localStorage.getItem('lunar_planner_zoom_x')) || 5;
   const savedHeight = parseFloat(localStorage.getItem('lunar_planner_subject_h_m'));
@@ -6109,6 +6513,14 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
     mpState.esriSat.addTo(mpState.map);
     mpState.esriLabels.addTo(mpState.map);
 
+    ['mpMapFloating', 'mpSearchBox', 'mpPendingBar'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        L.DomEvent.disableClickPropagation(el);
+        L.DomEvent.disableScrollPropagation(el);
+      }
+    });
+
     const subjIcon = L.divIcon({
       className: '',
       html: '<div class="mp-subj-pin">🎯</div>',
@@ -6117,27 +6529,17 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
     });
     mpState.subjectMarker = L.marker([mpState.subjectLat, mpState.subjectLon], {
       icon: subjIcon,
-      draggable: true,
+      draggable: false,
       zIndexOffset: 1000
     }).addTo(mpState.map);
 
-    mpState.subjectMarker.on('dragend', () => {
-      const ll = mpState.subjectMarker.getLatLng();
-      mpState.subjectLat = ll.lat;
-      mpState.subjectLon = ll.lng;
-      mpState.userPickedPoint = false;
-      _mpSyncAutoFromInputs();
-      _mpRecalculate(true);
+    // Al pinchar en el mapa se coloca el marcador provisional y aparece el botón "Fijar"
+    mpState.map.on('click', (e) => {
+      closeMpSearchBox();
+      showMpPendingTarget(e.latlng.lat, e.latlng.lng, '');
     });
 
-    mpState.map.on('click', (e) => {
-      mpState.subjectLat = e.latlng.lat;
-      mpState.subjectLon = e.latlng.lng;
-      mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
-      mpState.userPickedPoint = false;
-      _mpSyncAutoFromInputs();
-      _mpRecalculate(true);
-    });
+    mpState.map.on('zoomend moveend', _mpUpdatePointLabelsVisibility);
   } else if (mpState.subjectMarker) {
     mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
   }
@@ -6175,34 +6577,26 @@ function closeMoonPhotoPlanner() {
 }
 
 function toggleMpBaseLayer() {
-  if (!mpState.map) return;
-  mpState.isSatellite = !mpState.isSatellite;
-  if (mpState.isSatellite) {
-    mpState.map.removeLayer(mpState.osmLayer);
-    mpState.esriSat.addTo(mpState.map);
-    mpState.esriLabels.addTo(mpState.map);
-  } else {
-    mpState.map.removeLayer(mpState.esriSat);
-    mpState.map.removeLayer(mpState.esriLabels);
-    mpState.osmLayer.addTo(mpState.map);
-  }
-  const btn = document.getElementById('mpLayerBtn');
-  if (btn) btn.textContent = mpState.isSatellite ? tr('🗺️ Callejero', '🗺️ Street') : tr('🛰️ Satélite', '🛰️ Satellite');
+  _mpSetBaseLayerMode(!mpState.isSatellite);
 }
 
 function toggleMpMapExpand() {
   const wrap = document.getElementById('mpMapWrap');
   if (wrap) wrap.classList.toggle('expanded');
-  setTimeout(() => { if (mpState.map) mpState.map.invalidateSize(); }, 230);
+  setTimeout(() => {
+    if (mpState.map) mpState.map.invalidateSize();
+    _mpUpdatePointLabelsVisibility();
+  }, 230);
 }
 
-function recenterMpSubject() {
-  mpState.subjectLat = mpState.originLat;
-  mpState.subjectLon = mpState.originLon;
-  if (mpState.subjectMarker) mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
-  mpState.userPickedPoint = false;
-  _mpSyncAutoFromInputs();
-  _mpRecalculate(true);
+function fitMpShootingLine() {
+  if (!mpState.map) return;
+  if (!mpState.points.length) {
+    mpState.map.setView([mpState.subjectLat, mpState.subjectLon], 15);
+    return;
+  }
+  const lineCoords = [[mpState.subjectLat, mpState.subjectLon], ...mpState.points.map(p => [p.lat, p.lon])];
+  mpState.map.fitBounds(L.latLngBounds(lineCoords), { padding: [26, 26], maxZoom: 15 });
 }
 
 function _mpSyncAutoFromInputs() {
@@ -6409,6 +6803,7 @@ function _mpDrawOverlays(moonAz, fitBounds) {
   if (fitBounds) {
     mpState.map.fitBounds(L.latLngBounds(lineCoords), { padding: [26, 26], maxZoom: 15 });
   }
+  _mpUpdatePointLabelsVisibility();
 }
 
 function _mpScheduleElevationFetch() {
@@ -6529,6 +6924,8 @@ function _mpRenderDetail() {
 }
 
 function exportWebMoonPlannerPdf() {
+  closeMpSearchBox();
+  closeMpSavedPlansModal();
   const headerEl = document.getElementById('mpPrintHeader');
   const bodyEl = document.getElementById('mpPrintBody');
   const p = mpState.points[mpState.selectedIdx] || mpState.points[0];
@@ -6543,13 +6940,16 @@ function exportWebMoonPlannerPdf() {
   const statusLbl = (st) => st === 'optimal' ? tr('🟢 Óptimo', '🟢 Optimal')
     : (st === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Desalineado', '⚪ Off-angle'));
   const distFmt = (d) => d >= 1000 ? `${(d / 1000).toFixed(d % 1000 === 0 ? 0 : 2).replace(/0$/, '')} km` : `${d} m`;
+  const targetLabel = mpState.targetName
+    ? `${_mpEsc(mpState.targetName)} (${mpState.subjectLat.toFixed(5)}, ${mpState.subjectLon.toFixed(5)})`
+    : `${mpState.subjectLat.toFixed(5)}, ${mpState.subjectLon.toFixed(5)}`;
 
   headerEl.innerHTML = `
     <div class="mp-pdf-banner">
       <div>
         <h2>${tr('Minimal Weather Widget — Plan Foto Luna', 'Minimal Weather Widget — Moon Photo Plan')}</h2>
         <div class="mp-pdf-sub">${dateStr} · ${timeStr} · ${mpState.moonPhaseName} (${mpState.moonIllum}%)</div>
-        <div class="mp-pdf-sub">${tr('Objetivo', 'Target')}: ${mpState.subjectLat.toFixed(5)}, ${mpState.subjectLon.toFixed(5)} · ${tr('Alt. obj', 'Obj H')}: ${Math.round(subjectHeightM)} m · Zoom: ${zoomX}x (≈${optSel.eqFocalMm} mm)</div>
+        <div class="mp-pdf-sub">${tr('Objetivo', 'Target')}: ${targetLabel} · ${tr('Alt. obj', 'Obj H')}: ${Math.round(subjectHeightM)} m · Zoom: ${zoomX}x (≈${optSel.eqFocalMm} mm)</div>
       </div>
       <div class="mp-pdf-right">
         <div>Az ${mpState.moonAz.toFixed(1)}° ${_mpAzToCardinal(mpState.moonAz)} · Elev ${mpState.moonAlt.toFixed(1)}°</div>
@@ -6610,7 +7010,7 @@ function exportWebMoonPlannerPdf() {
   const cleanup = () => {
     document.body.classList.remove('printing-moon-planner');
     window.removeEventListener('afterprint', cleanup);
-    setTimeout(() => { if (mpState.map) mpState.map.invalidateSize(); }, 150);
+    setTimeout(() => { if (mpState.map) { mpState.map.invalidateSize(); _mpUpdatePointLabelsVisibility(); } }, 150);
   };
   window.addEventListener('afterprint', cleanup);
   setTimeout(() => {
@@ -6618,6 +7018,7 @@ function exportWebMoonPlannerPdf() {
       mpState.map.invalidateSize();
       const lineCoords = [[mpState.subjectLat, mpState.subjectLon], ...mpState.points.map(pt => [pt.lat, pt.lon])];
       mpState.map.fitBounds(L.latLngBounds(lineCoords), { padding: [22, 22], maxZoom: 15, animate: false });
+      _mpUpdatePointLabelsVisibility();
     }
     setTimeout(() => {
       window.print();

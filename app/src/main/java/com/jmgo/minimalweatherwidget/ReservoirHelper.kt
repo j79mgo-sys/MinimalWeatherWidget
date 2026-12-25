@@ -216,14 +216,23 @@ object ReservoirHelper {
         return allProvinces.first { it.provinceName == "Cádiz" }
     }
 
+    const val DROUGHT_PREALERT_PCT = 40.0
+    const val DROUGHT_ALERT_PCT = 25.0
+
     /**
-     * Semáforo de la ficha de embalses:
-     *  0 = Verde (normal), 2 = Rojo (sequía / pre-alerta: media provincial <= 25% o algún embalse <= 20%).
+     * Semáforo de la ficha de embalses basado únicamente en la media/porcentaje total provincial
+     * (referencia Planes Especiales de Sequía en España / ACA):
+     *  0 = Verde (normalidad: > 40%),
+     *  1 = Ámbar (prealerta / reserva baja: ≤ 40% y > 25%),
+     *  2 = Rojo (sequía / excepcionalidad: ≤ 25%).
      */
     fun getSeverityLevel(data: ProvinceReservoirData?): Int {
         if (data == null || data.reservoirs.isEmpty()) return 0
-        val hasLowReservoir = data.reservoirs.any { it.percentage <= 20 }
-        return if (data.percentage <= 25.0 || hasLowReservoir) 2 else 0
+        return when {
+            data.percentage <= DROUGHT_ALERT_PCT -> 2
+            data.percentage <= DROUGHT_PREALERT_PCT -> 1
+            else -> 0
+        }
     }
 
     /**
@@ -650,16 +659,27 @@ object ReservoirHelper {
 
         fun applySeverityStyling(data: ProvinceReservoirData?) {
             val sev = getSeverityLevel(data)
-            if (sev >= 2) {
-                cardBg.setColor(palette.redBg)
-                cardBg.setStroke(dp(1), palette.redBorder)
-            } else {
-                cardBg.setColor(palette.greenBg)
-                cardBg.setStroke(dp(1), palette.greenBorder)
+            when {
+                sev >= 2 -> {
+                    cardBg.setColor(palette.redBg)
+                    cardBg.setStroke(dp(1), palette.redBorder)
+                }
+                sev == 1 -> {
+                    cardBg.setColor(palette.amberBg)
+                    cardBg.setStroke(dp(1), palette.amberBorder)
+                }
+                else -> {
+                    cardBg.setColor(palette.greenBg)
+                    cardBg.setStroke(dp(1), palette.greenBorder)
+                }
             }
             val pctSuffix = if (data != null) {
                 val pctStr = String.format(AppLang.locale(context), "%.1f%%", data.percentage)
-                if (sev >= 2) " • ${AppLang.tr(context, "Sequía", "Drought")} ($pctStr)" else " • $pctStr"
+                when {
+                    sev >= 2 -> " • ${AppLang.tr(context, "Sequía", "Drought")} ($pctStr)"
+                    sev == 1 -> " • ${AppLang.tr(context, "Prealerta", "Drought watch")} ($pctStr)"
+                    else -> " • $pctStr"
+                }
             } else ""
             titleView.text = "$resPrefix (${provinceMeta.provinceName})$pctSuffix"
             onSeverityChanged?.invoke(sev)

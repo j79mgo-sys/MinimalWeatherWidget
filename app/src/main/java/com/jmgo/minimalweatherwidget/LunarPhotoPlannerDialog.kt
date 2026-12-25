@@ -52,6 +52,7 @@ object LunarPhotoPlannerDialog {
 
     private const val PREF_PLANNER_ZOOM = "lunar_planner_zoom_x"
     private const val PREF_PLANNER_HEIGHT = "lunar_planner_subject_h_m"
+    private const val PREF_SAVED_PLANS = "lunar_planner_saved_plans_json"
 
     @SuppressLint("SetJavaScriptEnabled")
     fun show(
@@ -121,12 +122,36 @@ object LunarPhotoPlannerDialog {
 
             lateinit var webView: WebView
 
-            val btnExportHeader = TextView(context).apply {
-                text = AppLang.tr(context, "📄 PDF", "📄 PDF")
-                textSize = 13.5f
+            val btnPlansHeader = TextView(context).apply {
+                text = AppLang.tr(context, "💾 Planes", "💾 Plans")
+                textSize = 13f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setPadding(dp(9), dp(6), dp(9), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#4338CA"))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(5) }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    try {
+                        webView.evaluateJavascript("openSavedPlansModal()", null)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+
+            val btnExportHeader = TextView(context).apply {
+                text = AppLang.tr(context, "📄 PDF", "📄 PDF")
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(9), dp(6), dp(9), dp(6))
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor("#0F766E"))
                     cornerRadius = dp(8).toFloat()
@@ -134,7 +159,7 @@ object LunarPhotoPlannerDialog {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dp(6) }
+                ).apply { marginEnd = dp(5) }
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -146,8 +171,8 @@ object LunarPhotoPlannerDialog {
             }
 
             val btnClose = TextView(context).apply {
-                text = AppLang.tr(context, "✕ Cerrar", "✕ Close")
-                textSize = 13.5f
+                text = "✕"
+                textSize = 14f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -164,6 +189,7 @@ object LunarPhotoPlannerDialog {
             }
 
             headerBar.addView(tvTitle)
+            headerBar.addView(btnPlansHeader)
             headerBar.addView(btnExportHeader)
             headerBar.addView(btnClose)
             rootLayout.addView(headerBar)
@@ -298,6 +324,18 @@ object LunarPhotoPlannerDialog {
         }
 
         @JavascriptInterface
+        fun getSavedPlans(): String {
+            return prefs.getString(PREF_SAVED_PLANS, "[]") ?: "[]"
+        }
+
+        @JavascriptInterface
+        fun setSavedPlans(plansJson: String) {
+            prefs.edit()
+                .putString(PREF_SAVED_PLANS, plansJson)
+                .apply()
+        }
+
+        @JavascriptInterface
         fun exportPdf(payloadJson: String) {
             webView.post {
                 var mapBitmap: Bitmap? = null
@@ -410,7 +448,21 @@ object LunarPhotoPlannerDialog {
             margin + 39f,
             pSub
         )
-        canvas.drawText(
+        val targetName = data.optString("targetName", "").trim()
+        val targetShort = if (targetName.length > 26) targetName.take(25) + "…" else targetName
+        val targetInfoLine = if (targetShort.isNotEmpty()) {
+            String.format(
+                Locale.US,
+                if (isEn) "%s (%.4f, %.4f) · H: %.0fm · %sx (≈%dmm)"
+                else "%s (%.4f, %.4f) · Alt: %.0fm · %sx (≈%dmm)",
+                targetShort,
+                subjLat,
+                subjLon,
+                subjHeightM,
+                formatZoomStr(zoomX),
+                eqFocalMm
+            )
+        } else {
             String.format(
                 Locale.US,
                 if (isEn) "Target: %.5f, %.5f · Obj H: %.0fm · Zoom: %sx (≈%dmm)"
@@ -420,7 +472,10 @@ object LunarPhotoPlannerDialog {
                 subjHeightM,
                 formatZoomStr(zoomX),
                 eqFocalMm
-            ),
+            )
+        }
+        canvas.drawText(
+            targetInfoLine,
             margin + 12f,
             margin + 53f,
             pSub
@@ -967,20 +1022,210 @@ object LunarPhotoPlannerDialog {
     pointer-events: auto;
     background: rgba(15, 23, 42, 0.84); color: #F8FAFC;
     font-size: 11px; font-weight: 600;
-    padding: 5px 9px; border-radius: 10px;
+    padding: 5px 8px; border-radius: 10px;
     border: 1px solid rgba(148,163,184,0.35);
-    max-width: 68%;
+    max-width: 52%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .map-btn-stack {
     pointer-events: auto;
-    display: flex; gap: 5px;
+    display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;
   }
   .map-mini-btn {
     background: rgba(15, 23, 42, 0.88); color: #F8FAFC;
     border: 1px solid rgba(148,163,184,0.45);
-    border-radius: 9px; padding: 5px 8px;
+    border-radius: 9px; padding: 5px 7px;
     font-size: 11px; font-weight: 700; cursor: pointer;
   }
+  .map-mini-btn.search-active {
+    background: #2563EB; border-color: #60A5FA;
+  }
+  .search-box-wrap {
+    position: absolute; top: 44px; left: 8px; right: 8px; z-index: 650;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(96, 165, 250, 0.55);
+    border-radius: 12px; padding: 7px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    display: none;
+  }
+  .search-box-wrap.open { display: block; }
+  .search-input-row {
+    display: flex; gap: 5px; align-items: center;
+  }
+  .search-input-row input {
+    flex: 1; background: #0B1220; color: #F8FAFC;
+    border: 1px solid #334155; border-radius: 8px;
+    padding: 7px 9px; font-size: 12.5px; font-weight: 600;
+    outline: none;
+  }
+  .search-input-row input:focus { border-color: #60A5FA; }
+  .search-go-btn {
+    background: #2563EB; color: #FFFFFF; border: none;
+    border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .search-close-btn {
+    background: #334155; color: #F8FAFC; border: none;
+    border-radius: 8px; padding: 7px 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .search-results {
+    margin-top: 6px; max-height: 156px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .search-res-item {
+    display: flex; align-items: center; gap: 6px;
+    background: #1E293B; border: 1px solid #334155;
+    border-radius: 8px; padding: 6px 8px;
+  }
+  .search-res-main {
+    flex: 1; min-width: 0; cursor: pointer;
+  }
+  .search-res-name {
+    font-size: 12px; font-weight: 800; color: #F8FAFC;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .search-res-sub {
+    font-size: 10.5px; color: #94A3B8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .search-res-fix {
+    background: #16A34A; color: #FFFFFF; border: none;
+    border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .search-status-msg {
+    font-size: 11.5px; color: #CBD5E1; padding: 6px 4px; text-align: center;
+  }
+  .pending-pin-bar {
+    position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 640;
+    background: rgba(15, 23, 42, 0.94); color: #F8FAFC;
+    border: 1px solid #38BDF8; border-radius: 12px;
+    padding: 7px 9px; display: none;
+    align-items: center; gap: 7px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .pending-pin-bar.open { display: flex; }
+  .pending-pin-info {
+    flex: 1; min-width: 0;
+  }
+  .pending-pin-title {
+    font-size: 11.5px; font-weight: 800; color: #F8FAFC;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pending-pin-coords {
+    font-size: 10.5px; color: #93C5FD; font-weight: 600;
+  }
+  .btn-fix-target {
+    background: #16A34A; color: #FFFFFF; border: none;
+    border-radius: 9px; padding: 7px 12px;
+    font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .btn-cancel-pin {
+    background: #334155; color: #F8FAFC; border: none;
+    border-radius: 8px; padding: 7px 9px;
+    font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .pending-pin-icon {
+    background: #0284C7; color: #FFFFFF; border: 2px solid #FFFFFF;
+    border-radius: 50%; width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35), 0 2px 8px rgba(0,0,0,0.5);
+  }
+  #plannerMap.hide-pt-labels .pt-label {
+    display: none !important;
+  }
+  .plans-quick-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 7px; padding-bottom: 7px; border-bottom: 1px solid $border;
+  }
+  .target-name-lbl {
+    flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; color: $textMuted;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .plans-quick-btns {
+    display: flex; gap: 5px; flex-shrink: 0;
+  }
+  .plan-mini-btn {
+    background: $mutedBg; color: $accent;
+    border: 1px solid $border; border-radius: 8px;
+    padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .plans-modal-backdrop {
+    position: fixed; inset: 0; z-index: 1200;
+    background: rgba(2, 6, 23, 0.72);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .plans-modal-backdrop.open { display: flex; }
+  .plans-modal-card {
+    width: 100%; max-width: 440px; max-height: 86vh;
+    background: $cardBg; color: $textPrimary;
+    border: 1px solid $border; border-radius: 14px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  }
+  .plans-modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 11px 13px; background: #1E3A8A; color: #FFFFFF;
+  }
+  .plans-modal-head span { font-size: 14px; font-weight: 800; }
+  .plans-modal-head button {
+    background: rgba(255,255,255,0.18); color: #FFFFFF; border: none;
+    border-radius: 7px; padding: 4px 9px; font-weight: 800; cursor: pointer;
+  }
+  .plans-modal-body {
+    padding: 11px 13px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+  }
+  .save-plan-box {
+    background: $mutedBg; border: 1px solid $border; border-radius: 10px; padding: 9px;
+  }
+  .save-plan-box label {
+    display: block; font-size: 11.5px; font-weight: 800; margin-bottom: 5px;
+  }
+  .save-plan-row {
+    display: flex; gap: 6px;
+  }
+  .save-plan-row input {
+    flex: 1; background: $inputBg; color: $textPrimary;
+    border: 1px solid $border; border-radius: 8px;
+    padding: 7px 8px; font-size: 12.5px; font-weight: 600;
+  }
+  .save-plan-btn {
+    background: #2563EB; color: #FFFFFF; border: none;
+    border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 800; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .save-plan-summary {
+    font-size: 10.5px; color: $textMuted; margin-top: 5px;
+  }
+  .saved-plans-list {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .saved-plan-item {
+    background: $mutedBg; border: 1px solid $border; border-radius: 10px; padding: 9px;
+  }
+  .saved-plan-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+  }
+  .saved-plan-name { font-size: 12.5px; font-weight: 800; color: $textPrimary; }
+  .saved-plan-meta { font-size: 10.5px; color: $textMuted; margin-top: 3px; line-height: 1.35; }
+  .saved-plan-actions {
+    display: flex; gap: 6px; margin-top: 7px;
+  }
+  .btn-load-plan {
+    flex: 1; background: #16A34A; color: #FFFFFF; border: none;
+    border-radius: 8px; padding: 6px 8px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .btn-del-plan {
+    background: #DC2626; color: #FFFFFF; border: none;
+    border-radius: 8px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .toast-banner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 1500; background: rgba(15, 23, 42, 0.94); color: #F8FAFC;
+    border: 1px solid #38BDF8; border-radius: 999px;
+    padding: 7px 14px; font-size: 12px; font-weight: 700;
+    display: none; box-shadow: 0 6px 16px rgba(0,0,0,0.4); white-space: nowrap;
+  }
+  .toast-banner.show { display: block; }
   .panel {
     flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: 10px 12px 18px 12px;
@@ -1150,15 +1395,42 @@ object LunarPhotoPlannerDialog {
     <div class="map-floating-top" id="mapFloatingTop">
       <div class="map-hint-pill" id="mapHintPill"></div>
       <div class="map-btn-stack">
+        <button class="map-mini-btn" id="btnSearchToggle" onclick="toggleSearchBox()"></button>
         <button class="map-mini-btn" id="btnLayerToggle" onclick="toggleBaseLayer()"></button>
-        <button class="map-mini-btn" id="btnRecenter" onclick="recenterToOriginal()">📍</button>
+        <button class="map-mini-btn" id="btnRecenter" onclick="fitShootingLine()">🎯</button>
         <button class="map-mini-btn" id="btnExpandMap" onclick="toggleMapExpand()">⤢</button>
       </div>
+    </div>
+
+    <div class="search-box-wrap" id="searchBoxWrap">
+      <div class="search-input-row">
+        <input type="text" id="inSearchPlace" autocomplete="off"/>
+        <button class="search-go-btn" id="btnDoSearch" onclick="runPlaceSearch()">🔍</button>
+        <button class="search-close-btn" onclick="closeSearchBox()">✕</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="pending-pin-bar" id="pendingPinBar">
+      <div class="pending-pin-info">
+        <div class="pending-pin-title" id="pendingPinTitle"></div>
+        <div class="pending-pin-coords" id="pendingPinCoords"></div>
+      </div>
+      <button class="btn-fix-target" id="btnFixTarget" onclick="confirmPendingTarget()"></button>
+      <button class="btn-cancel-pin" onclick="clearPendingTarget()">✕</button>
     </div>
   </div>
 
   <div class="panel">
     <div class="card">
+      <div class="plans-quick-bar">
+        <span class="target-name-lbl" id="lblCurrentTarget"></span>
+        <div class="plans-quick-btns">
+          <button class="plan-mini-btn" id="btnQuickSavePlan" onclick="openSavedPlansModal(true)"></button>
+          <button class="plan-mini-btn" id="btnQuickLoadPlan" onclick="openSavedPlansModal(false)"></button>
+        </div>
+      </div>
+
       <div class="auto-header-row">
         <span class="auto-title" id="lblAutoTitle"></span>
         <span class="moon-phase-pill" id="moonPhasePill"></span>
@@ -1216,6 +1488,31 @@ object LunarPhotoPlannerDialog {
   </div>
 </div>
 
+<div class="plans-modal-backdrop" id="savedPlansModal" onclick="if(event.target===this)closeSavedPlansModal()">
+  <div class="plans-modal-card">
+    <div class="plans-modal-head">
+      <span id="lblPlansModalTitle"></span>
+      <button onclick="closeSavedPlansModal()">✕</button>
+    </div>
+    <div class="plans-modal-body">
+      <div class="save-plan-box">
+        <label for="inPlanName" id="lblSavePlanHeading"></label>
+        <div class="save-plan-row">
+          <input type="text" id="inPlanName" maxlength="80"/>
+          <button class="save-plan-btn" id="btnConfirmSavePlan" onclick="saveCurrentPlan()"></button>
+        </div>
+        <div class="save-plan-summary" id="savePlanSummary"></div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:800;margin-bottom:6px;" id="lblSavedListHeading"></div>
+        <div class="saved-plans-list" id="savedPlansList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-banner" id="toastBanner"></div>
+
 <script>
 const IS_EN = ${if (isEn) "true" else "false"};
 const tr = (es, en) => IS_EN ? en : es;
@@ -1225,9 +1522,16 @@ const ORIGIN_LON = $lonStr;
 const DISTANCES = [250, 500, 750, 1000, 1250, 1500, 1750, 2000];
 const EARTH_R = 6371000.0;
 const MOON_ANG_DIAM_DEG = 0.52;
+const PLANS_LS_KEY = 'lunar_planner_saved_plans_v1';
 
 let subjectLat = ORIGIN_LAT;
 let subjectLon = ORIGIN_LON;
+let targetName = '';
+let pendingLat = null;
+let pendingLon = null;
+let pendingLabel = '';
+let pendingMarker = null;
+let lastSearchResults = [];
 let selectedIdx = 3;
 let userPickedPoint = false;
 let isSatellite = true;
@@ -1239,12 +1543,37 @@ let currentMoonAz = $azStr;
 let currentMoonAlt = $altStr;
 let currentMoonIllum = 50;
 let currentMoonPhaseName = '';
+let toastTimer = null;
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toastBanner');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
 
 document.getElementById('mapHintPill').textContent = tr(
-  'Toca el mapa o arrastra 🎯 para situar el objetivo',
-  'Tap map or drag 🎯 to place target subject'
+  'Toca el mapa y pulsa Fijar',
+  'Tap map and press Set target'
 );
+document.getElementById('btnSearchToggle').textContent = tr('🔍 Buscar', '🔍 Search');
+document.getElementById('inSearchPlace').placeholder = tr(
+  'Buscar monumento, calle, lugar...',
+  'Search monument, street, place...'
+);
+document.getElementById('btnFixTarget').textContent = tr('🎯 Fijar', '🎯 Set target');
 document.getElementById('btnLayerToggle').textContent = tr('🗺️ Callejero', '🗺️ Street');
+document.getElementById('btnQuickSavePlan').textContent = tr('💾 Guardar', '💾 Save');
+document.getElementById('lblPlansModalTitle').textContent = tr('💾 Planes guardados', '💾 Saved plans');
+document.getElementById('lblSavePlanHeading').textContent = tr('Guardar configuración actual', 'Save current configuration');
+document.getElementById('btnConfirmSavePlan').textContent = tr('💾 Guardar', '💾 Save');
+document.getElementById('lblSavedListHeading').textContent = tr('Configuraciones guardadas', 'Saved configurations');
 document.getElementById('lblAutoTitle').textContent = tr('🌙 Fecha y barra horaria', '🌙 Date & time slider');
 document.getElementById('btnPresetNow').textContent = tr('⏱️ Ahora', '⏱️ Now');
 document.getElementById('btnPresetRise').textContent = tr('🌔 Salida +10m', '🌔 Rise +10m');
@@ -1415,34 +1744,50 @@ const osmLayer = L.tileLayer(
 esriSat.addTo(map);
 esriLabels.addTo(map);
 
-function toggleBaseLayer() {
-  isSatellite = !isSatellite;
+// Evitar que clics en barras flotantes sobre el mapa disparen map.on('click')
+['mapFloatingTop', 'searchBoxWrap', 'pendingPinBar'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+  }
+});
+
+function setBaseLayerMode(sat) {
+  isSatellite = !!sat;
   if (isSatellite) {
-    map.removeLayer(osmLayer);
-    esriSat.addTo(map);
-    esriLabels.addTo(map);
+    if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+    if (!map.hasLayer(esriSat)) esriSat.addTo(map);
+    if (!map.hasLayer(esriLabels)) esriLabels.addTo(map);
     document.getElementById('btnLayerToggle').textContent = tr('🗺️ Callejero', '🗺️ Street');
   } else {
-    map.removeLayer(esriSat);
-    map.removeLayer(esriLabels);
-    osmLayer.addTo(map);
+    if (map.hasLayer(esriSat)) map.removeLayer(esriSat);
+    if (map.hasLayer(esriLabels)) map.removeLayer(esriLabels);
+    if (!map.hasLayer(osmLayer)) osmLayer.addTo(map);
     document.getElementById('btnLayerToggle').textContent = tr('🛰️ Satélite', '🛰️ Satellite');
   }
+}
+
+function toggleBaseLayer() {
+  setBaseLayerMode(!isSatellite);
 }
 
 function toggleMapExpand() {
   const wrap = document.getElementById('mapWrap');
   wrap.classList.toggle('expanded');
-  setTimeout(() => map.invalidateSize(), 230);
+  setTimeout(() => {
+    map.invalidateSize();
+    updatePointLabelsVisibility();
+  }, 230);
 }
 
-function recenterToOriginal() {
-  subjectLat = ORIGIN_LAT;
-  subjectLon = ORIGIN_LON;
-  subjectMarker.setLatLng([subjectLat, subjectLon]);
-  userPickedPoint = false;
-  syncAutoMoonFromInputs();
-  recalculateLine(true);
+function fitShootingLine() {
+  if (!currentPoints.length) {
+    map.setView([subjectLat, subjectLon], 15);
+    return;
+  }
+  const lineCoords = [[subjectLat, subjectLon], ...currentPoints.map(p => [p.lat, p.lon])];
+  map.fitBounds(L.latLngBounds(lineCoords), { padding: [26, 26], maxZoom: 15 });
 }
 
 const subjectIcon = L.divIcon({
@@ -1452,29 +1797,366 @@ const subjectIcon = L.divIcon({
   iconAnchor: [13, 13]
 });
 
+const pendingIcon = L.divIcon({
+  className: '',
+  html: '<div class="pending-pin-icon">📌</div>',
+  iconSize: [28, 28],
+  iconAnchor: [14, 14]
+});
+
 const subjectMarker = L.marker([subjectLat, subjectLon], {
   icon: subjectIcon,
-  draggable: true,
+  draggable: false,
   zIndexOffset: 1000
 }).addTo(map);
 
-subjectMarker.on('dragend', () => {
-  const ll = subjectMarker.getLatLng();
-  subjectLat = ll.lat;
-  subjectLon = ll.lng;
+function updateTargetLabelUI() {
+  const lbl = document.getElementById('lblCurrentTarget');
+  if (lbl) {
+    lbl.textContent = targetName
+      ? ('🎯 ' + targetName)
+      : ('🎯 ' + subjectLat.toFixed(4) + ', ' + subjectLon.toFixed(4));
+  }
+  const plans = readSavedPlans();
+  const btnLoad = document.getElementById('btnQuickLoadPlan');
+  if (btnLoad) {
+    btnLoad.textContent = tr('📂 Cargar', '📂 Load') + (plans.length > 0 ? ' (' + plans.length + ')' : '');
+  }
+}
+
+function showPendingTarget(lat, lon, label) {
+  pendingLat = lat;
+  pendingLon = lon;
+  pendingLabel = (label || '').trim();
+  if (!pendingMarker) {
+    pendingMarker = L.marker([lat, lon], { icon: pendingIcon, zIndexOffset: 1100 }).addTo(map);
+  } else {
+    pendingMarker.setLatLng([lat, lon]);
+  }
+  document.getElementById('pendingPinTitle').textContent = pendingLabel
+    ? ('📌 ' + pendingLabel)
+    : tr('📌 Posición seleccionada (sin fijar)', '📌 Selected spot (not set yet)');
+  document.getElementById('pendingPinCoords').textContent = lat.toFixed(5) + ', ' + lon.toFixed(5);
+  document.getElementById('pendingPinBar').classList.add('open');
+}
+
+function clearPendingTarget() {
+  pendingLat = null;
+  pendingLon = null;
+  pendingLabel = '';
+  if (pendingMarker) {
+    map.removeLayer(pendingMarker);
+    pendingMarker = null;
+  }
+  document.getElementById('pendingPinBar').classList.remove('open');
+}
+
+function applyFixedTarget(lat, lon, label, fitBounds) {
+  subjectLat = lat;
+  subjectLon = lon;
+  targetName = (label || '').trim();
+  subjectMarker.setLatLng([subjectLat, subjectLon]);
+  clearPendingTarget();
+  lastElevations = null;
   userPickedPoint = false;
+  updateTargetLabelUI();
   syncAutoMoonFromInputs();
-  recalculateLine(true);
+  recalculateLine(fitBounds !== false);
+  showToast(targetName ? ('🎯 ' + tr('Fijado: ', 'Target set: ') + targetName) : tr('🎯 Diana fijada', '🎯 Target set'));
+}
+
+function confirmPendingTarget() {
+  if (pendingLat === null || pendingLon === null) return;
+  applyFixedTarget(pendingLat, pendingLon, pendingLabel, true);
+}
+
+// Al pinchar en el mapa se coloca el marcador provisional y aparece el botón "Fijar"
+map.on('click', (e) => {
+  closeSearchBox();
+  showPendingTarget(e.latlng.lat, e.latlng.lng, '');
 });
 
-map.on('click', (e) => {
-  subjectLat = e.latlng.lat;
-  subjectLon = e.latlng.lng;
+// =========================================================================
+// BUSCADOR DE LUGARES, MONUMENTOS Y CALLES (Nominatim OSM + respaldo Photon)
+// =========================================================================
+function toggleSearchBox() {
+  const box = document.getElementById('searchBoxWrap');
+  const btn = document.getElementById('btnSearchToggle');
+  const opening = !box.classList.contains('open');
+  box.classList.toggle('open', opening);
+  btn.classList.toggle('search-active', opening);
+  if (opening) {
+    setTimeout(() => document.getElementById('inSearchPlace').focus(), 60);
+  }
+}
+
+function closeSearchBox() {
+  const box = document.getElementById('searchBoxWrap');
+  const btn = document.getElementById('btnSearchToggle');
+  if (box) box.classList.remove('open');
+  if (btn) btn.classList.remove('search-active');
+}
+
+async function runPlaceSearch() {
+  const input = document.getElementById('inSearchPlace');
+  const resBox = document.getElementById('searchResults');
+  const q = (input.value || '').trim();
+  if (q.length < 2) {
+    resBox.innerHTML = '<div class="search-status-msg">' + tr('Escribe al menos 2 letras...', 'Type at least 2 characters...') + '</div>';
+    return;
+  }
+  resBox.innerHTML = '<div class="search-status-msg">🔍 ' + tr('Buscando...', 'Searching...') + '</div>';
+  let items = [];
+
+  try {
+    const lang = IS_EN ? 'en' : 'es';
+    const nomUrl = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&accept-language=' + lang + '&q=' + encodeURIComponent(q);
+    const resp = await fetch(nomUrl);
+    if (resp.ok) {
+      const data = await resp.json();
+      if (Array.isArray(data)) {
+        items = data.map(r => {
+          const parts = (r.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
+          const name = (r.name && r.name.trim()) ? r.name.trim() : (parts[0] || q);
+          const sub = parts.slice(1, 4).join(', ');
+          return { name, sub, lat: parseFloat(r.lat), lon: parseFloat(r.lon) };
+        }).filter(it => !isNaN(it.lat) && !isNaN(it.lon));
+      }
+    }
+  } catch (_e) {}
+
+  if (!items.length) {
+    try {
+      const phUrl = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q) + '&limit=6';
+      const resp = await fetch(phUrl);
+      if (resp.ok) {
+        const data = await resp.json();
+        const feats = Array.isArray(data.features) ? data.features : [];
+        items = feats.map(f => {
+          const p = f.properties || {};
+          const coords = (f.geometry && f.geometry.coordinates) || [];
+          const name = p.name || p.street || p.city || q;
+          const subParts = [p.street, p.city || p.town || p.village, p.state, p.country].filter(Boolean);
+          const sub = subParts.filter((v, i, a) => v !== name && a.indexOf(v) === i).slice(0, 3).join(', ');
+          return { name, sub, lat: parseFloat(coords[1]), lon: parseFloat(coords[0]) };
+        }).filter(it => !isNaN(it.lat) && !isNaN(it.lon));
+      }
+    } catch (_e) {}
+  }
+
+  lastSearchResults = items;
+  if (!items.length) {
+    resBox.innerHTML = '<div class="search-status-msg">' + tr('No se encontraron lugares para "', 'No places found for "') + escapeHtml(q) + '"</div>';
+    return;
+  }
+
+  resBox.innerHTML = items.map((it, idx) =>
+    '<div class="search-res-item">' +
+      '<div class="search-res-main" onclick="previewSearchResult(' + idx + ')">' +
+        '<div class="search-res-name">' + escapeHtml(it.name) + '</div>' +
+        '<div class="search-res-sub">' + escapeHtml(it.sub || (it.lat.toFixed(4) + ', ' + it.lon.toFixed(4))) + '</div>' +
+      '</div>' +
+      '<button class="search-res-fix" onclick="fixSearchResult(' + idx + ')">🎯 ' + tr('Fijar', 'Set') + '</button>' +
+    '</div>'
+  ).join('');
+}
+
+function previewSearchResult(idx) {
+  const it = lastSearchResults[idx];
+  if (!it) return;
+  closeSearchBox();
+  map.setView([it.lat, it.lon], 16, { animate: true });
+  showPendingTarget(it.lat, it.lon, it.name);
+}
+
+function fixSearchResult(idx) {
+  const it = lastSearchResults[idx];
+  if (!it) return;
+  closeSearchBox();
+  applyFixedTarget(it.lat, it.lon, it.name, true);
+}
+
+// =========================================================================
+// GUARDAR Y CARGAR CONFIGURACIONES / PLANES
+// =========================================================================
+function readSavedPlans() {
+  try {
+    let raw = null;
+    if (window.AndroidPlanner && window.AndroidPlanner.getSavedPlans) {
+      raw = window.AndroidPlanner.getSavedPlans();
+    } else {
+      raw = localStorage.getItem(PLANS_LS_KEY);
+    }
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_e) {
+    return [];
+  }
+}
+
+function writeSavedPlans(plans) {
+  const raw = JSON.stringify(plans);
+  try {
+    if (window.AndroidPlanner && window.AndroidPlanner.setSavedPlans) {
+      window.AndroidPlanner.setSavedPlans(raw);
+    }
+  } catch (_e) {}
+  try { localStorage.setItem(PLANS_LS_KEY, raw); } catch (_e) {}
+  updateTargetLabelUI();
+}
+
+function openSavedPlansModal(focusNameInput) {
+  const dateStr = document.getElementById('inDate').value || '$initialDateIso';
+  const timeStr = document.getElementById('inTime').value || '21:00';
+  const zoomX = getClampedZoom();
+  const h = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
+  const defaultName = (targetName ? (targetName + ' · ') : tr('Luna ', 'Moon ')) + dateStr + ' ' + timeStr;
+  document.getElementById('inPlanName').value = defaultName;
+  document.getElementById('savePlanSummary').textContent =
+    '🎯 ' + (targetName || (subjectLat.toFixed(4) + ', ' + subjectLon.toFixed(4))) +
+    ' · 📅 ' + dateStr + ' ' + timeStr +
+    ' · 🔭 ' + zoomX + 'x · 🏢 ' + Math.round(h) + ' m';
+  renderSavedPlansList();
+  document.getElementById('savedPlansModal').classList.add('open');
+  if (focusNameInput) {
+    setTimeout(() => {
+      const inp = document.getElementById('inPlanName');
+      inp.focus();
+      inp.select();
+    }, 60);
+  }
+}
+
+function closeSavedPlansModal() {
+  document.getElementById('savedPlansModal').classList.remove('open');
+}
+
+function saveCurrentPlan() {
+  const nameInp = document.getElementById('inPlanName');
+  const dateStr = document.getElementById('inDate').value || '$initialDateIso';
+  const timeStr = document.getElementById('inTime').value || '21:00';
+  const timeMins = parseInt(document.getElementById('inTimeSlider').value, 10) || 0;
+  const zoomX = getClampedZoom();
+  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
+  const selPt = currentPoints[selectedIdx];
+  const name = (nameInp.value || '').trim() || ((targetName ? targetName + ' · ' : tr('Luna ', 'Moon ')) + dateStr + ' ' + timeStr);
+
+  const plan = {
+    id: String(Date.now()),
+    name,
+    targetName,
+    subjectLat,
+    subjectLon,
+    dateStr,
+    timeStr,
+    timeMins,
+    zoomX,
+    subjectHeightM,
+    selectedDist: selPt ? selPt.dist : 1000,
+    isSatellite,
+    moonAz: Number(currentMoonAz.toFixed(1)),
+    moonAlt: Number(currentMoonAlt.toFixed(1)),
+    moonIllum: currentMoonIllum,
+    savedAt: new Date().toISOString()
+  };
+
+  const plans = readSavedPlans();
+  plans.unshift(plan);
+  if (plans.length > 40) plans.length = 40;
+  writeSavedPlans(plans);
+  renderSavedPlansList();
+  showToast('💾 ' + tr('Configuración guardada', 'Plan saved'));
+}
+
+function renderSavedPlansList() {
+  const listEl = document.getElementById('savedPlansList');
+  const plans = readSavedPlans();
+  if (!plans.length) {
+    listEl.innerHTML = '<div style="font-size:11.5px;color:$textMuted;padding:8px 2px;">' +
+      tr('Aún no has guardado ninguna configuración. Fija un objetivo, ajusta la hora y el zoom y pulsa Guardar.',
+         'No saved plans yet. Set a target, pick date/time and zoom, then tap Save.') +
+      '</div>';
+    return;
+  }
+  listEl.innerHTML = plans.map(pl => {
+    const placeLine = pl.targetName
+      ? ('🎯 ' + escapeHtml(pl.targetName) + ' (' + Number(pl.subjectLat).toFixed(4) + ', ' + Number(pl.subjectLon).toFixed(4) + ')')
+      : ('🎯 ' + Number(pl.subjectLat).toFixed(5) + ', ' + Number(pl.subjectLon).toFixed(5));
+    const distTxt = pl.selectedDist >= 1000 ? (pl.selectedDist / 1000) + ' km' : (pl.selectedDist || 1000) + ' m';
+    return '<div class="saved-plan-item">' +
+      '<div class="saved-plan-top">' +
+        '<div class="saved-plan-name">' + escapeHtml(pl.name) + '</div>' +
+      '</div>' +
+      '<div class="saved-plan-meta">' +
+        '📅 ' + escapeHtml(pl.dateStr) + ' · 🕒 ' + escapeHtml(pl.timeStr) +
+        ' · 🌙 ' + (pl.moonIllum != null ? pl.moonIllum + '%' : '') +
+        (pl.moonAz != null ? (' · Az ' + pl.moonAz + '° / ' + pl.moonAlt + '°') : '') + '<br/>' +
+        placeLine + '<br/>' +
+        '🔭 ' + pl.zoomX + 'x · 🏢 ' + Math.round(pl.subjectHeightM || 0) + ' m · 📍 ' + distTxt +
+      '</div>' +
+      '<div class="saved-plan-actions">' +
+        '<button class="btn-load-plan" onclick="loadSavedPlan(\'' + escapeHtml(pl.id) + '\')">📂 ' + tr('Cargar', 'Load') + '</button>' +
+        '<button class="btn-del-plan" onclick="deleteSavedPlan(\'' + escapeHtml(pl.id) + '\')">🗑️</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function loadSavedPlan(planId) {
+  const plans = readSavedPlans();
+  const pl = plans.find(x => String(x.id) === String(planId));
+  if (!pl) return;
+
+  clearPendingTarget();
+  closeSearchBox();
+  subjectLat = Number(pl.subjectLat) || ORIGIN_LAT;
+  subjectLon = Number(pl.subjectLon) || ORIGIN_LON;
+  targetName = pl.targetName || '';
   subjectMarker.setLatLng([subjectLat, subjectLon]);
-  userPickedPoint = false;
+
+  if (pl.dateStr) document.getElementById('inDate').value = pl.dateStr;
+  const mins = typeof pl.timeMins === 'number' ? pl.timeMins : (function() {
+    const parts = (pl.timeStr || '21:00').split(':').map(Number);
+    return (parts[0] || 0) * 60 + (parts[1] || 0);
+  })();
+  const clampedMins = Math.max(0, Math.min(1435, mins));
+  document.getElementById('inTimeSlider').value = clampedMins;
+  document.getElementById('inTime').value = pl.timeStr || fmtTime(clampedMins);
+
+  const z = Math.max(1, Math.min(120, Number(pl.zoomX) || 5));
+  const h = Math.max(0, Math.min(500, Number(pl.subjectHeightM) || 0));
+  document.getElementById('inZoom').value = z;
+  document.getElementById('inHeight').value = h;
+  savePrefsNative();
+  highlightZoomPills();
+
+  if (typeof pl.isSatellite === 'boolean') {
+    setBaseLayerMode(pl.isSatellite);
+  }
+
+  const distIdx = DISTANCES.indexOf(Number(pl.selectedDist));
+  if (distIdx >= 0) {
+    selectedIdx = distIdx;
+    userPickedPoint = true;
+  } else {
+    userPickedPoint = false;
+  }
+
+  lastElevations = null;
+  updateTargetLabelUI();
   syncAutoMoonFromInputs();
   recalculateLine(true);
-});
+  closeSavedPlansModal();
+  showToast('📂 ' + tr('Plan cargado: ', 'Loaded: ') + pl.name);
+}
+
+function deleteSavedPlan(planId) {
+  const plans = readSavedPlans().filter(x => String(x.id) !== String(planId));
+  writeSavedPlans(plans);
+  renderSavedPlansList();
+}
+
+map.on('zoomend moveend', updatePointLabelsVisibility);
 
 let shootingPolyline = null;
 let moonRayPolyline = null;
@@ -1696,6 +2378,23 @@ function drawMapOverlays(moonAz, fitMapBounds) {
     const bounds = L.latLngBounds(lineCoords);
     map.fitBounds(bounds, { padding: [26, 26], maxZoom: 15 });
   }
+  updatePointLabelsVisibility();
+}
+
+function updatePointLabelsVisibility() {
+  const container = map.getContainer();
+  if (!container) return;
+  if (!currentPoints || currentPoints.length < 2) {
+    container.classList.add('hide-pt-labels');
+    return;
+  }
+  const pt0 = map.latLngToContainerPoint([currentPoints[0].lat, currentPoints[0].lon]);
+  const pt1 = map.latLngToContainerPoint([currentPoints[1].lat, currentPoints[1].lon]);
+  const dx = Math.abs(pt1.x - pt0.x);
+  const dy = Math.abs(pt1.y - pt0.y);
+  const distPx = Math.hypot(dx, dy);
+  const hasSpace = distPx >= 28 && (dx >= 50 || dy >= 20);
+  container.classList.toggle('hide-pt-labels', !hasSpace);
 }
 
 function scheduleElevationFetch() {
@@ -1852,9 +2551,13 @@ function openSelectedInGoogleMaps(label) {
 }
 
 function triggerPdfExport() {
+  closeSearchBox();
+  closeSavedPlansModal();
   const floating = document.getElementById('mapFloatingTop');
+  const pendingBar = document.getElementById('pendingPinBar');
   const zoomCtrl = document.querySelector('.leaflet-control-zoom');
   if (floating) floating.style.visibility = 'hidden';
+  if (pendingBar) pendingBar.style.visibility = 'hidden';
   if (zoomCtrl) zoomCtrl.style.visibility = 'hidden';
 
   const zoomX = getClampedZoom();
@@ -1867,6 +2570,7 @@ function triggerPdfExport() {
 
   const payload = {
     mapHeightRatio,
+    targetName,
     dateStr: document.getElementById('inDate').value || '$initialDateIso',
     timeStr: document.getElementById('inTime').value || '21:00',
     moonAz: currentMoonAz,
@@ -1915,12 +2619,20 @@ function triggerPdfExport() {
 
 function restoreAfterPdf() {
   const floating = document.getElementById('mapFloatingTop');
+  const pendingBar = document.getElementById('pendingPinBar');
   const zoomCtrl = document.querySelector('.leaflet-control-zoom');
   if (floating) floating.style.visibility = 'visible';
+  if (pendingBar) pendingBar.style.visibility = 'visible';
   if (zoomCtrl) zoomCtrl.style.visibility = 'visible';
 }
 
 // Listeners de controles (modo Auto con barra horaria)
+document.getElementById('inSearchPlace').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); runPlaceSearch(); }
+});
+document.getElementById('inPlanName').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); saveCurrentPlan(); }
+});
 document.getElementById('inDate').addEventListener('change', () => {
   syncAutoMoonFromInputs();
   recalculateLine(false);
@@ -1951,6 +2663,7 @@ document.getElementById('inHeight').addEventListener('input', () => {
 
 (function initPlanner() {
   highlightZoomPills();
+  updateTargetLabelUI();
   const now = new Date();
   const nowMins = Math.min(1435, Math.round((now.getHours() * 60 + now.getMinutes()) / 5) * 5);
   const ev = findMoonEventsForDate('$initialDateIso', subjectLat, subjectLon);
