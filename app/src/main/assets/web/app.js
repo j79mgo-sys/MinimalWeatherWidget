@@ -245,6 +245,10 @@ function openModal(id) {
 }
 
 function closeModal(id) {
+  if (id === 'modalFicha') {
+    closeFichaModal();
+    return;
+  }
   const el = document.getElementById(id);
   if (el) el.style.display = 'none';
 }
@@ -252,7 +256,11 @@ function closeModal(id) {
 // Cerrar modales al pulsar fuera del contenido
 document.addEventListener('click', (e) => {
   if (e.target && e.target.classList && e.target.classList.contains('modal')) {
-    e.target.style.display = 'none';
+    if (e.target.id === 'modalFicha') {
+      closeFichaModal();
+    } else {
+      e.target.style.display = 'none';
+    }
   }
 });
 
@@ -874,59 +882,84 @@ function findProvinceDataForCity(city, lat = currentLat, lon = currentLon) {
   return mitecoReservoirsData.communities[0]?.provinces?.[0] || null;
 }
 
-const masterCardSeverities = {
-  cardDailySummary: 0,
-  cardWarnings: 0,
-  cardEmbalses: 0,
-  cardAirQuality: 0,
-  cardEarthquakes: 0
+const FICHA_TILE_MAP = {
+  cardDailySummary: 'tileSummary',
+  cardWarnings: 'tileWarnings',
+  cardEmbalses: 'tileEmbalses',
+  cardAirQuality: 'tileAirQuality',
+  cardEarthquakes: 'tileEarthquakes'
 };
 
-function updateMasterPanelSeverity() {
-  const panel = document.getElementById('cardMasterPanel');
-  const badge = document.getElementById('masterPanelBadge');
-  if (!panel) return;
-  const maxSev = Math.max(...Object.values(masterCardSeverities));
-  panel.classList.remove('card-status-ok', 'card-status-warn', 'card-status-alert');
-  if (maxSev >= 2) {
-    panel.classList.add('card-status-alert');
-    if (badge) {
-      badge.textContent = '🔴 Alerta';
-      badge.className = 'master-panel-badge badge-alert';
-      badge.style.display = 'inline-block';
-    }
-  } else if (maxSev === 1) {
-    panel.classList.add('card-status-warn');
-    if (badge) {
-      badge.textContent = '🟡 Aviso';
-      badge.className = 'master-panel-badge badge-warn';
-      badge.style.display = 'inline-block';
-    }
-  } else {
-    panel.classList.add('card-status-ok');
-    if (badge) {
-      badge.style.display = 'none';
-      badge.textContent = '';
-    }
+let activeFichaCardId = null;
+
+function restoreActiveFichaCard() {
+  if (!activeFichaCardId) return;
+  const host = document.getElementById('fichasDataHost');
+  const card = document.getElementById(activeFichaCardId);
+  if (host && card) {
+    host.appendChild(card);
   }
+  activeFichaCardId = null;
+}
+
+function openFichaModal(cardId) {
+  restoreActiveFichaCard();
+  const card = document.getElementById(cardId);
+  const slot = document.getElementById('modalFichaSlot');
+  const titleEl = document.getElementById('modalFichaTitle');
+  if (!card || !slot) return;
+
+  const titleByCard = {
+    cardDailySummary: tr('📋 Resumen del día', '📋 Daily Summary'),
+    cardWarnings: tr('⚠️ Avisos AEMET', '⚠️ AEMET Warnings'),
+    cardEmbalses: tr('💧 Embalses', '💧 Reservoirs'),
+    cardAirQuality: tr('🌫️ Aire, Calima y Polen', '🌫️ Air Quality & Pollen'),
+    cardEarthquakes: tr('🌋 Terremotos', '🌋 Earthquakes')
+  };
+  if (titleEl) {
+    titleEl.textContent = titleByCard[cardId] || card.querySelector('.collapsible-title')?.textContent || tr('Ficha', 'Details');
+  }
+  const body = card.querySelector('.collapsible-body');
+  if (body) body.style.display = 'block';
+
+  slot.innerHTML = '';
+  slot.appendChild(card);
+  activeFichaCardId = cardId;
+  openModal('modalFicha');
+
+  if (cardId === 'cardAirQuality' && !airQualityLoadedOnce) {
+    loadAirQualityForCurrentLocation(false);
+  }
+}
+
+function closeFichaModal() {
+  restoreActiveFichaCard();
+  const modal = document.getElementById('modalFicha');
+  if (modal) modal.style.display = 'none';
 }
 
 function setCardStatusColor(cardId, level) {
   const el = document.getElementById(cardId);
-  if (!el) return;
-  el.classList.remove(
-    'card-status-ok', 'card-status-warn', 'card-status-alert', 'card-status-info',
-    'card-warnings-ok', 'card-warnings-alert',
-    'card-quakes-warn', 'card-quakes-alert'
-  );
-  if (level === 'alert') el.classList.add('card-status-alert');
-  else if (level === 'warn') el.classList.add('card-status-warn');
-  else if (level === 'info') el.classList.add('card-status-info');
-  else el.classList.add('card-status-ok');
+  if (el) {
+    el.classList.remove(
+      'card-status-ok', 'card-status-warn', 'card-status-alert', 'card-status-info',
+      'card-warnings-ok', 'card-warnings-alert',
+      'card-quakes-warn', 'card-quakes-alert'
+    );
+    if (level === 'alert') el.classList.add('card-status-alert');
+    else if (level === 'warn') el.classList.add('card-status-warn');
+    else if (level === 'info') el.classList.add('card-status-info');
+    else el.classList.add('card-status-ok');
+  }
 
-  if (Object.prototype.hasOwnProperty.call(masterCardSeverities, cardId)) {
-    masterCardSeverities[cardId] = level === 'alert' ? 2 : (level === 'warn' ? 1 : 0);
-    updateMasterPanelSeverity();
+  const tileId = FICHA_TILE_MAP[cardId];
+  const tileEl = tileId ? document.getElementById(tileId) : null;
+  if (tileEl) {
+    tileEl.classList.remove('tile-status-ok', 'tile-status-warn', 'tile-status-alert', 'tile-status-info');
+    if (level === 'alert') tileEl.classList.add('tile-status-alert');
+    else if (level === 'warn') tileEl.classList.add('tile-status-warn');
+    else if (level === 'info') tileEl.classList.add('tile-status-info');
+    else tileEl.classList.add('tile-status-ok');
   }
 }
 
@@ -1404,9 +1437,13 @@ function renderAllFromData(data, marineData, forceRefresh = false) {
   currentLocationTimeZone = (data && data.timezone) ? data.timezone : null;
   const inSpain = isCoordsInSpain(currentLat, currentLon);
   const btnEmb = document.getElementById('btnEmbalsesHeader');
+  const tileWarn = document.getElementById('tileWarnings');
+  const tileEmb = document.getElementById('tileEmbalses');
   const cardWarn = document.getElementById('cardWarnings');
   const cardEmb = document.getElementById('cardEmbalses');
   if (btnEmb) btnEmb.style.display = inSpain ? '' : 'none';
+  if (tileWarn) tileWarn.style.display = inSpain ? '' : 'none';
+  if (tileEmb) tileEmb.style.display = inSpain ? '' : 'none';
   if (cardWarn) cardWarn.style.display = inSpain ? '' : 'none';
   if (cardEmb) cardEmb.style.display = inSpain ? '' : 'none';
 
@@ -2931,43 +2968,33 @@ function rebuildDayNavBar(navDays) {
     return;
   }
   bar.style.display = 'grid';
-  bar.style.gridTemplateColumns = `0.72fr repeat(${visible.length}, 1fr)`;
-  bar.innerHTML = `
-    <button class="day-nav-chip active" id="dayChip_F" onclick="scrollToCardsTop()" title="Ir a las fichas">F</button>
-  ` + visible.map((d, i) => `
-    <button class="day-nav-chip" id="dayChip_${i}" onclick="scrollToDayIndex(${i})">
+  bar.style.gridTemplateColumns = `repeat(${visible.length}, 1fr)`;
+  bar.innerHTML = visible.map((d, i) => `
+    <button class="day-nav-chip${i === 0 ? ' active' : ''}" id="dayChip_${i}" onclick="scrollToDayIndex(${i})">
       ${formatShortDayChipLabel(d.dayLabel)}
     </button>
   `).join('');
 }
 
 function highlightDayChip(activeIdx) {
-  const fChip = document.getElementById('dayChip_F');
-  if (fChip) fChip.classList.toggle('active', activeIdx === -1);
+  const clamped = Math.max(0, activeIdx);
   for (let i = 0; i < dayHeaderIds.length; i++) {
     const chip = document.getElementById(`dayChip_${i}`);
-    if (chip) chip.classList.toggle('active', i === activeIdx);
+    if (chip) chip.classList.toggle('active', i === clamped);
   }
-}
-
-function scrollToCardsTop() {
-  const el = document.getElementById('cardMasterPanel') || document.getElementById('cardWarnings');
-  if (el) {
-    const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 150) + 6;
-    const topY = el.getBoundingClientRect().top + window.scrollY - stickyH;
-    window.scrollTo({ top: Math.max(0, topY), behavior: 'smooth' });
-  } else {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-  highlightDayChip(-1);
 }
 
 function scrollToDayIndex(idx) {
+  if (idx === 0) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    highlightDayChip(0);
+    return;
+  }
   const targetId = dayHeaderIds[idx];
   if (!targetId) return;
   const el = document.getElementById(targetId);
   if (!el) return;
-  const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 150) + 6;
+  const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 115) + 6;
   const topY = el.getBoundingClientRect().top + window.scrollY - stickyH;
   window.scrollTo({ top: Math.max(0, topY), behavior: 'smooth' });
   highlightDayChip(idx);
@@ -2975,8 +3002,8 @@ function scrollToDayIndex(idx) {
 
 function onWindowScrollHighlightDay() {
   if (dayHeaderIds.length === 0) return;
-  const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 150) + 18;
-  let active = -1;
+  const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 115) + 18;
+  let active = 0;
   for (let i = 0; i < dayHeaderIds.length; i++) {
     const el = document.getElementById(dayHeaderIds[i]);
     if (el && el.getBoundingClientRect().top <= stickyH) active = i;
@@ -4257,17 +4284,17 @@ function initOrRefreshLiveRadar() {
     : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   if (!radarMap) {
-    radarMap = L.map('radarMapBox', { zoomControl: true }).setView([lat, lon], 8);
-    radarBaseLayer = L.tileLayer(tileUrl, { maxZoom: 16, attribution: '&copy; OSM & RainViewer' }).addTo(radarMap);
+    radarMap = L.map('radarMapBox', { zoomControl: true }).setView([lat, lon], 6);
+    radarBaseLayer = L.tileLayer(tileUrl, { maxZoom: 12, attribution: '&copy; OSM & RainViewer' }).addTo(radarMap);
     radarMarker = L.circleMarker([lat, lon], {
       radius: 7, color: '#FFFFFF', weight: 2, fillColor: '#2563EB', fillOpacity: 1
     }).addTo(radarMap);
   } else {
     radarMap.invalidateSize();
-    radarMap.setView([lat, lon], 8);
+    radarMap.setView([lat, lon], 6);
     if (radarMarker) radarMarker.setLatLng([lat, lon]);
     if (radarBaseLayer) radarMap.removeLayer(radarBaseLayer);
-    radarBaseLayer = L.tileLayer(tileUrl, { maxZoom: 16, attribution: '&copy; OSM & RainViewer' }).addTo(radarMap);
+    radarBaseLayer = L.tileLayer(tileUrl, { maxZoom: 12, attribution: '&copy; OSM & RainViewer' }).addTo(radarMap);
   }
 
   Object.values(radarLayers).forEach(l => { try { radarMap.removeLayer(l); } catch (_e) {} });
@@ -4311,7 +4338,7 @@ function showRadarFrame(idx) {
   Object.values(radarLayers).forEach(l => l.setOpacity(0));
   if (!radarLayers[f.path]) {
     radarLayers[f.path] = L.tileLayer(`${radarHost}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {
-      tileSize: 256, opacity: 0.72, zIndex: 10
+      tileSize: 256, opacity: 0.72, zIndex: 10, maxNativeZoom: 7, maxZoom: 12
     }).addTo(radarMap);
   } else {
     radarLayers[f.path].setOpacity(0.72);
@@ -5044,12 +5071,17 @@ function renderMoonCard(data) {
 
   const nextOptimal = findNextOptimalWindowWeb(todayStr, nowMinsToday, currentLat, currentLon, windowCfg);
 
+  const inWin = todayRiseEval.isInside || todaySetEval.isInside;
   if (previewEl) {
-    const inWin = todayRiseEval.isInside || todaySetEval.isInside;
     previewEl.classList.toggle('in-window', inWin);
     previewEl.textContent = inWin
       ? tr('📷 En ventana', '📷 In window')
       : (nextOptimal && nextOptimal.daysAhead === 1 ? tr('📷 Mañana', '📷 Tomorrow') : `${illumNow}% · ${nowAzLabel}`);
+  }
+  const moonTileEl = document.getElementById('tileMoon');
+  if (moonTileEl) {
+    moonTileEl.classList.toggle('tile-status-ok', inWin);
+    moonTileEl.classList.toggle('tile-moon', !inWin);
   }
 
   const fmtDateShort = (dStr) => {

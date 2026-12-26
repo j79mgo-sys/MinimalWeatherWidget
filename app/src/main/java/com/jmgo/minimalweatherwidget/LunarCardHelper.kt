@@ -125,6 +125,99 @@ object LunarCardHelper {
         val minutesUntilEvent: Int // >=0 si es hoy y aún no ha pasado
     )
 
+    data class MoonTileStatus(
+        val headerBadge: String,
+        val isInWindowToday: Boolean
+    )
+
+    fun getMoonTileStatus(
+        context: Context,
+        lat: Double,
+        lon: Double,
+        hourlyItems: List<MainActivity.TimelineItem>
+    ): MoonTileStatus {
+        val nowZdt = ZonedDateTime.now(LOCAL_ZONE)
+        val today = nowZdt.toLocalDate()
+        val (_, nowAz) = MainActivityHelper.getMoonAltAz(nowZdt, lat, lon)
+        val (illumNow, _) = MainActivityHelper.getMoonIlluminationAndPhase(nowZdt)
+        val todayMoon = MainActivityHelper.calculateAccurateMoonData(today, lat, lon)
+        val todaySun = MainActivityHelper.calculateSunTimesStatic(today, lat, lon)
+        val window = MainActivityHelper.getLunarPhotoWindow(context)
+
+        val nowAzInt = ((nowAz.roundToInt() % 360) + 360) % 360
+        val nowAzLabel = AppLang.azimuthToCardinal(nowAzInt, context)
+
+        val todayIso = today.toString()
+        val riseCloud = if (todayMoon.riseTotalMins >= 0) findCloudCover(hourlyItems, todayIso, todayMoon.riseHour) else -1
+        val setCloud = if (todayMoon.setTotalMins >= 0) findCloudCover(hourlyItems, todayIso, todayMoon.setHour) else -1
+        val riseAz = if (todayMoon.riseTotalMins >= 0) {
+            val z = today.atStartOfDay(LOCAL_ZONE).plusMinutes(todayMoon.riseTotalMins.toLong())
+            ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
+        } else 90
+        val setAz = if (todayMoon.setTotalMins >= 0) {
+            val z = today.atStartOfDay(LOCAL_ZONE).plusMinutes(todayMoon.setTotalMins.toLong())
+            ((MainActivityHelper.getMoonAltAz(z, lat, lon).second.roundToInt() % 360) + 360) % 360
+        } else 270
+
+        val riseEvalToday = evaluateWindowEvent(
+            isRise = true,
+            moonMins = todayMoon.riseTotalMins,
+            moonTimeStr = todayMoon.riseTimeStr,
+            sunMins = todaySun.sunsetTotalMins,
+            sunTimeStr = formatMins(todaySun.sunsetTotalMins),
+            beforeMins = window.sunsetBeforeMins,
+            afterMins = window.sunsetAfterMins,
+            cloudCover = riseCloud,
+            moonAzDeg = riseAz
+        )
+        val setEvalToday = evaluateWindowEvent(
+            isRise = false,
+            moonMins = todayMoon.setTotalMins,
+            moonTimeStr = todayMoon.setTimeStr,
+            sunMins = todaySun.sunriseTotalMins,
+            sunTimeStr = formatMins(todaySun.sunriseTotalMins),
+            beforeMins = window.sunriseBeforeMins,
+            afterMins = window.sunriseAfterMins,
+            cloudCover = setCloud,
+            moonAzDeg = setAz
+        )
+
+        val nextOptimal = findNextOptimalWindow(today, nowZdt, lat, lon, window)
+        val isInWindowToday = riseEvalToday.isInside || setEvalToday.isInside
+        val headerBadge = when {
+            isInWindowToday -> AppLang.tr(context, "📷 En ventana", "📷 In window")
+            nextOptimal != null && nextOptimal.daysAhead == 1 -> AppLang.tr(context, "📷 Mañana", "📷 Tomorrow")
+            else -> "$illumNow% · $nowAzLabel"
+        }
+        return MoonTileStatus(headerBadge = headerBadge, isInWindowToday = isInWindowToday)
+    }
+
+    fun openFullscreen(
+        context: Context,
+        palette: AppThemeHelper.AppPalette,
+        lat: Double,
+        lon: Double,
+        hourlyItems: List<MainActivity.TimelineItem>
+    ) {
+        val nowZdt = ZonedDateTime.now(LOCAL_ZONE)
+        val today = nowZdt.toLocalDate()
+        val window = MainActivityHelper.getLunarPhotoWindow(context)
+        val nextOptimal = findNextOptimalWindow(today, nowZdt, lat, lon, window)
+        val status = getMoonTileStatus(context, lat, lon, hourlyItems)
+        showMoonFullscreenDialog(
+            context = context,
+            palette = palette,
+            headerBadge = status.headerBadge,
+            isInWindow = status.isInWindowToday,
+            lat = lat,
+            lon = lon,
+            hourlyItems = hourlyItems,
+            window = window,
+            nextOptimal = nextOptimal,
+            initialDate = today
+        )
+    }
+
     fun createCollapsibleCard(
         context: Context,
         palette: AppThemeHelper.AppPalette,

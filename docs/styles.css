@@ -3391,6 +3391,186 @@ body.dark-theme #mpElevStatus { color: #94A3B8; }
   }
 }
 
+/* ===========================
+   CUADRÍCULA DE ICONOS GRANDES CON SCROLL (Rediseño principal)
+   =========================== */
+.main-icons-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.main-icon-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 68px;
+  padding: 8px 4px 7px 4px;
+  border-radius: 14px;
+  border: 1px solid #BEE3F8;
+  background: #EBF8FF;
+  color: #1A202C;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.main-icon-tile:hover {
+  background: #DBEAFE;
+}
+
+.main-icon-tile:active {
+  transform: scale(0.96);
+}
+
+.main-icon-tile .tile-emoji {
+  font-size: 1.55rem;
+  line-height: 1.1;
+}
+
+.main-icon-tile .tile-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-icon-tile .tile-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: none;
+}
+
+/* Estados semáforo en los iconos de fichas */
+.main-icon-tile.tile-ficha .tile-dot {
+  display: block;
+}
+
+.main-icon-tile.tile-status-ok {
+  background: #F0FFF4;
+  border-color: #9AE6B4;
+  color: #22543D;
+}
+.main-icon-tile.tile-status-ok:hover { background: #DCFCE7; }
+.main-icon-tile.tile-status-ok .tile-dot { background: #38A169; display: block; }
+
+.main-icon-tile.tile-status-info {
+  background: #EBF8FF;
+  border-color: #90CDF4;
+  color: #1E40AF;
+}
+.main-icon-tile.tile-status-info:hover { background: #DBEAFE; }
+.main-icon-tile.tile-status-info .tile-dot { background: #3182CE; display: block; }
+
+.main-icon-tile.tile-status-warn {
+  background: #FFFBEB;
+  border-color: #F6AD55;
+  color: #975A16;
+}
+.main-icon-tile.tile-status-warn:hover { background: #FEF3C7; }
+.main-icon-tile.tile-status-warn .tile-dot { background: #D69E2E; display: block; }
+
+.main-icon-tile.tile-status-alert {
+  background: #FFF5F5;
+  border-color: #FEB2B2;
+  color: #9B2C2C;
+}
+.main-icon-tile.tile-status-alert:hover { background: #FEE2E2; }
+.main-icon-tile.tile-status-alert .tile-dot { background: #E53E3E; display: block; }
+
+.main-icon-tile.tile-moon {
+  background: #FFFFFF;
+  border-color: #CBD5E0;
+  color: #1A202C;
+}
+.main-icon-tile.tile-moon:hover { background: #F7FAFC; }
+
+/* Tema oscuro para cuadrícula de iconos */
+body.dark-theme .main-icon-tile {
+  background: #172554;
+  border-color: #1E40AF;
+  color: #F1F5F9;
+}
+body.dark-theme .main-icon-tile:hover {
+  background: #1E3A8A;
+}
+
+body.dark-theme .main-icon-tile.tile-status-ok {
+  background: #0F291E;
+  border-color: #166534;
+  color: #86EFAC;
+}
+body.dark-theme .main-icon-tile.tile-status-ok:hover { background: #143628; }
+body.dark-theme .main-icon-tile.tile-status-ok .tile-dot { background: #4ADE80; }
+
+body.dark-theme .main-icon-tile.tile-status-info {
+  background: #172554;
+  border-color: #2563EB;
+  color: #93C5FD;
+}
+body.dark-theme .main-icon-tile.tile-status-info .tile-dot { background: #60A5FA; }
+
+body.dark-theme .main-icon-tile.tile-status-warn {
+  background: #33230A;
+  border-color: #92400E;
+  color: #FCD34D;
+}
+body.dark-theme .main-icon-tile.tile-status-warn:hover { background: #422D0C; }
+body.dark-theme .main-icon-tile.tile-status-warn .tile-dot { background: #FBBF24; }
+
+body.dark-theme .main-icon-tile.tile-status-alert {
+  background: #351417;
+  border-color: #991B1B;
+  color: #FCA5A5;
+}
+body.dark-theme .main-icon-tile.tile-status-alert:hover { background: #451A1E; }
+body.dark-theme .main-icon-tile.tile-status-alert .tile-dot { background: #F87171; }
+
+body.dark-theme .main-icon-tile.tile-moon {
+  background: #1E293B;
+  border-color: #334155;
+  color: #F1F5F9;
+}
+body.dark-theme .main-icon-tile.tile-moon:hover { background: #263449; }
+
+/* Modal visor de ficha */
+.ficha-modal-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ficha-modal-slot .collapsible-card {
+  margin: 0;
+}
+
+.ficha-modal-slot .collapsible-header {
+  cursor: default;
+  pointer-events: none;
+}
+
+.ficha-modal-slot .collapsible-arrow {
+  display: none !important;
+}
+
+.ficha-modal-slot .collapsible-body {
+  display: block !important;
+}
+
+
 
 
 

@@ -14,7 +14,7 @@
 
   <div class="app-container">
 
-    <!-- CABECERA FIJA (Clon exacto de stickyContainer en Android) -->
+    <!-- CABECERA FIJA (Ubicación + Actualización + Barra rápida de días sin botón F) -->
     <div class="sticky-header" id="stickyHeader">
       <!-- Fila 1: Ubicación + Estrella Favorito -->
       <div class="header-row-1">
@@ -31,21 +31,70 @@
         </div>
       </div>
 
-      <!-- Fila 3: Barra de botones (mismo orden que la app Android, ⚙️ a la derecha) -->
-      <div class="header-actions-grid">
-        <button class="btn-icon" title="Ubicación y Favoritos" onclick="openCityModal()">📍</button>
-        <button class="btn-icon" title="Radar en vivo y Mapas AEMET" onclick="openMapsModal()">🗺️</button>
-        <button class="btn-icon" id="btnEmbalsesHeader" title="Embalses de España" onclick="openReservoirsExplorer()">🏞️</button>
-        <button class="btn-icon" title="Matriz Deportes al Aire Libre" onclick="openSportsModal()">🏃</button>
-        <button class="btn-icon" id="btnHelpHeader" title="Manual y Guía de Uso" onclick="openModal('modalHelp')">📖</button>
-        <button class="btn-icon" title="Ajustes" onclick="openSettingsModal()">⚙️</button>
-      </div>
-
-      <!-- Fila 3B: Acceso rápido entre GPS y ciudades favoritas -->
-      <div class="fav-chips-bar" id="favChipsBar" style="display:none;"></div>
-
-      <!-- Fila 4: Barra rápida de navegación de 7 días -->
+      <!-- Fila 3: Barra rápida de navegación de 7 días (Hoy + resto de días) -->
       <div class="day-nav-bar" id="dayNavBar" style="display:none;"></div>
+    </div>
+
+    <!-- ZONA SUPERIOR CON SCROLL: Favoritos + Cuadrícula de iconos grandes (acciones + fichas) -->
+    <div class="fav-chips-bar" id="favChipsBar" style="display:none;"></div>
+
+    <div class="main-icons-grid" id="mainIconsGrid">
+      <button type="button" class="main-icon-tile" title="Ubicación y Favoritos" onclick="openCityModal()">
+        <span class="tile-emoji">📍</span>
+        <span class="tile-label" data-es="Ubicación" data-en="Location">Ubicación</span>
+      </button>
+      <button type="button" class="main-icon-tile" title="Radar en vivo y Mapas AEMET" onclick="openMapsModal()">
+        <span class="tile-emoji">🗺️</span>
+        <span class="tile-label" data-es="Radar" data-en="Radar">Radar</span>
+      </button>
+      <button type="button" class="main-icon-tile" id="btnEmbalsesHeader" title="Embalses de España" onclick="openReservoirsExplorer()">
+        <span class="tile-emoji">🏞️</span>
+        <span class="tile-label" data-es="España" data-en="Spain">España</span>
+      </button>
+      <button type="button" class="main-icon-tile" title="Matriz Deportes al Aire Libre" onclick="openSportsModal()">
+        <span class="tile-emoji">🏃</span>
+        <span class="tile-label" data-es="Deportes" data-en="Sports">Deportes</span>
+      </button>
+
+      <button type="button" class="main-icon-tile tile-ficha tile-status-ok" id="tileSummary" title="Resumen del día" onclick="openFichaModal('cardDailySummary')">
+        <span class="tile-dot"></span>
+        <span class="tile-emoji">📋</span>
+        <span class="tile-label" data-es="Resumen" data-en="Summary">Resumen</span>
+      </button>
+      <button type="button" class="main-icon-tile tile-ficha tile-status-ok" id="tileWarnings" title="Avisos Oficiales AEMET" onclick="openFichaModal('cardWarnings')">
+        <span class="tile-dot"></span>
+        <span class="tile-emoji">⚠️</span>
+        <span class="tile-label" data-es="AEMET" data-en="AEMET">AEMET</span>
+      </button>
+      <button type="button" class="main-icon-tile tile-ficha tile-status-ok" id="tileEmbalses" title="Embalses de la provincia" onclick="openFichaModal('cardEmbalses')">
+        <span class="tile-dot"></span>
+        <span class="tile-emoji">💧</span>
+        <span class="tile-label" data-es="Embalses" data-en="Reservoirs">Embalses</span>
+      </button>
+      <button type="button" class="main-icon-tile tile-ficha tile-status-ok" id="tileAirQuality" title="Aire, Calima y Polen" onclick="openFichaModal('cardAirQuality')">
+        <span class="tile-dot"></span>
+        <span class="tile-emoji">🌫️</span>
+        <span class="tile-label" data-es="Aire" data-en="Air">Aire</span>
+      </button>
+
+      <button type="button" class="main-icon-tile tile-ficha tile-status-ok" id="tileEarthquakes" title="Terremotos" onclick="openFichaModal('cardEarthquakes')">
+        <span class="tile-dot"></span>
+        <span class="tile-emoji">🌋</span>
+        <span class="tile-label" data-es="Sismos" data-en="Quakes">Sismos</span>
+      </button>
+      <button type="button" class="main-icon-tile tile-moon" id="tileMoon" title="Luna y Fotografía Lunar" onclick="openMoonFullscreen()">
+        <span class="tile-dot"></span>
+        <span class="tile-emoji">🌙</span>
+        <span class="tile-label" data-es="Luna" data-en="Moon">Luna</span>
+      </button>
+      <button type="button" class="main-icon-tile" id="btnHelpHeader" title="Manual y Guía de Uso" onclick="openModal('modalHelp')">
+        <span class="tile-emoji">📖</span>
+        <span class="tile-label" data-es="Manual" data-en="Manual">Manual</span>
+      </button>
+      <button type="button" class="main-icon-tile" title="Ajustes" onclick="openSettingsModal()">
+        <span class="tile-emoji">⚙️</span>
+        <span class="tile-label" data-es="Ajustes" data-en="Settings">Ajustes</span>
+      </button>
     </div>
 
     <!-- SELECTOR DE WIDGET: 7 DÍAS / 4 DÍAS + PRÓXIMAS 24H / 4 DÍAS INTERACTIVO -->
@@ -73,99 +122,90 @@
       </div>
     </div>
 
-    <!-- 1B. FICHA GENERAL PLEGABLE: PANEL DE FICHAS (verde/amarillo/rojo según avisos) -->
-    <div class="collapsible-card card-master-panel card-status-ok" id="cardMasterPanel">
-      <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_master_panel', 'masterPanelBody', 'masterPanelArrow')">
-        <span class="collapsible-title">🗂️ Panel de Fichas</span>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="master-panel-badge" id="masterPanelBadge" style="display:none;"></span>
-          <span class="collapsible-arrow" id="masterPanelArrow">▶</span>
+    <!-- CONTENEDOR OCULTO DE DATOS DE FICHAS (se muestran al pulsar su icono en #modalFicha o #modalMoonFullscreen) -->
+    <div id="fichasDataHost" style="display:none;">
+
+      <!-- 1. RESUMEN DEL DÍA -->
+      <div class="collapsible-card card-status-ok" id="cardDailySummary">
+        <div class="collapsible-header">
+          <span class="collapsible-title">📋 Resumen del día</span>
+          <span class="collapsible-arrow" id="dailySummaryArrow">▼</span>
+        </div>
+        <div class="collapsible-body" id="dailySummaryBody">
+          <div class="daily-summary-text" id="smartSummaryPill">Evaluando estado del día...</div>
         </div>
       </div>
-      <div class="collapsible-body master-panel-body" id="masterPanelBody" style="display:none;">
 
-        <!-- 1. TARJETA PLEGABLE: RESUMEN DEL DÍA -->
-        <div class="collapsible-card card-status-ok" id="cardDailySummary">
-          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_daily_summary', 'dailySummaryBody', 'dailySummaryArrow')">
-            <span class="collapsible-title">📋 Resumen del día</span>
-            <span class="collapsible-arrow" id="dailySummaryArrow">▶</span>
-          </div>
-          <div class="collapsible-body" id="dailySummaryBody" style="display:none;">
-            <div class="daily-summary-text" id="smartSummaryPill">Evaluando estado del día...</div>
-          </div>
+      <!-- 2. AVISOS OFICIALES AEMET -->
+      <div class="collapsible-card" id="cardWarnings">
+        <div class="collapsible-header">
+          <span class="collapsible-title" id="warningsCardTitle">⚠️ Avisos AEMET</span>
+          <span class="collapsible-arrow" id="warningsArrow">▼</span>
         </div>
-
-        <!-- 2. TARJETA PLEGABLE: AVISOS OFICIALES AEMET -->
-        <div class="collapsible-card" id="cardWarnings">
-          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_warnings', 'warningsBody', 'warningsArrow')">
-            <span class="collapsible-title" id="warningsCardTitle">⚠️ Avisos AEMET</span>
-            <span class="collapsible-arrow" id="warningsArrow">▶</span>
-          </div>
-          <div class="collapsible-body" id="warningsBody" style="display:none;">
-            <div style="font-size:0.84rem; color:#4A5568;">Consultando avisos oficiales en www.aemet.es...</div>
-          </div>
+        <div class="collapsible-body" id="warningsBody">
+          <div style="font-size:0.84rem; color:#4A5568;">Consultando avisos oficiales en www.aemet.es...</div>
         </div>
-
-        <!-- 3. TARJETA PLEGABLE: EMBALSES (PROVINCIA ACTUAL) -->
-        <div class="collapsible-card card-reservoirs" id="cardEmbalses">
-          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_reservoirs', 'embalsesBody', 'embalsesArrow')">
-            <span class="collapsible-title" id="embalsesCardTitle">💧 Embalses (Cádiz)</span>
-            <span class="collapsible-arrow" id="embalsesArrow">▶</span>
-          </div>
-          <div class="collapsible-body" id="embalsesBody" style="display:none;"></div>
-        </div>
-
-        <!-- 4. TARJETA PLEGABLE: AIRE, CALIMA Y POLEN (Open-Meteo Air Quality) -->
-        <div class="collapsible-card card-air-quality" id="cardAirQuality">
-          <div class="collapsible-header" onclick="toggleAirQualityCard()">
-            <span class="collapsible-title" id="airQualityCardTitle">🌫️ Aire, Calima y Polen</span>
-            <span class="collapsible-arrow" id="airQualityArrow">▶</span>
-          </div>
-          <div class="collapsible-body" id="airQualityBody" style="display:none;">
-            <div style="font-size:0.82rem; color:#718096;">Consultando calidad del aire, polvo sahariano y polen...</div>
-          </div>
-        </div>
-
-        <!-- 5. TARJETA PLEGABLE: TERREMOTOS (EMSC + USGS + IGN) -->
-        <div class="collapsible-card" id="cardEarthquakes">
-          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_earthquakes', 'earthquakesBody', 'earthquakesArrow')">
-            <span class="collapsible-title" id="earthquakesCardTitle">🌋 Terremotos</span>
-            <span class="collapsible-arrow" id="earthquakesArrow">▶</span>
-          </div>
-          <div class="collapsible-body" id="earthquakesBody" style="display:none;">
-            <div class="quake-scope-row">
-              <button class="quake-scope-btn active" id="quakeScopeNearby" onclick="selectQuakeScope('nearby')">📍 Cercanos</button>
-              <button class="quake-scope-btn" id="quakeScopeSpain" onclick="selectQuakeScope('spain')">🇪🇸 España</button>
-              <button class="quake-scope-btn" id="quakeScopeWorld" onclick="selectQuakeScope('world')">🌍 Mundo</button>
-              <button class="quake-reload-btn" onclick="loadEarthquakesForCurrentLocation(true)" title="Actualizar terremotos">🔄</button>
-            </div>
-            <div id="earthquakesList">
-              <div style="font-size:0.82rem; color:#718096;">Consultando actividad sísmica...</div>
-            </div>
-            <a class="quake-footer-link" href="https://www.ign.es/web/ign/portal/ultimos-terremotos" target="_blank" rel="noopener">
-              🗺️ Ver mapa sísmico oficial (IGN)
-            </a>
-          </div>
-        </div>
-
-        <!-- 6. TARJETA PLEGABLE: LUNA (Elevación + Brújula en vivo + Ventana Foto Luna) -->
-        <div class="collapsible-card card-moon" id="cardMoon">
-          <div class="collapsible-header" onclick="toggleCollapsibleCard('card_open_moon', 'moonBody', 'moonArrow')">
-            <div class="moon-title-left">
-              <span class="collapsible-title" id="moonCardTitle">🌙 Luna</span>
-              <button type="button" class="moon-fs-btn" id="btnMoonFullscreen" title="Pantalla completa" aria-label="Pantalla completa" onclick="event.stopPropagation(); openMoonFullscreen();">⛶</button>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="moon-header-preview" id="moonHeaderPreview"></span>
-              <span class="collapsible-arrow" id="moonArrow">▶</span>
-            </div>
-          </div>
-          <div class="collapsible-body" id="moonBody" style="display:none;">
-            <div id="moonCardContent"></div>
-          </div>
-        </div>
-
       </div>
+
+      <!-- 3. EMBALSES (PROVINCIA ACTUAL) -->
+      <div class="collapsible-card card-reservoirs" id="cardEmbalses">
+        <div class="collapsible-header">
+          <span class="collapsible-title" id="embalsesCardTitle">💧 Embalses (Cádiz)</span>
+          <span class="collapsible-arrow" id="embalsesArrow">▼</span>
+        </div>
+        <div class="collapsible-body" id="embalsesBody"></div>
+      </div>
+
+      <!-- 4. AIRE, CALIMA Y POLEN (Open-Meteo Air Quality) -->
+      <div class="collapsible-card card-air-quality" id="cardAirQuality">
+        <div class="collapsible-header">
+          <span class="collapsible-title" id="airQualityCardTitle">🌫️ Aire, Calima y Polen</span>
+          <span class="collapsible-arrow" id="airQualityArrow">▼</span>
+        </div>
+        <div class="collapsible-body" id="airQualityBody">
+          <div style="font-size:0.82rem; color:#718096;">Consultando calidad del aire, polvo sahariano y polen...</div>
+        </div>
+      </div>
+
+      <!-- 5. TERREMOTOS (EMSC + USGS + IGN) -->
+      <div class="collapsible-card" id="cardEarthquakes">
+        <div class="collapsible-header">
+          <span class="collapsible-title" id="earthquakesCardTitle">🌋 Terremotos</span>
+          <span class="collapsible-arrow" id="earthquakesArrow">▼</span>
+        </div>
+        <div class="collapsible-body" id="earthquakesBody">
+          <div class="quake-scope-row">
+            <button class="quake-scope-btn active" id="quakeScopeNearby" onclick="selectQuakeScope('nearby')">📍 Cercanos</button>
+            <button class="quake-scope-btn" id="quakeScopeSpain" onclick="selectQuakeScope('spain')">🇪🇸 España</button>
+            <button class="quake-scope-btn" id="quakeScopeWorld" onclick="selectQuakeScope('world')">🌍 Mundo</button>
+            <button class="quake-reload-btn" onclick="loadEarthquakesForCurrentLocation(true)" title="Actualizar terremotos">🔄</button>
+          </div>
+          <div id="earthquakesList">
+            <div style="font-size:0.82rem; color:#718096;">Consultando actividad sísmica...</div>
+          </div>
+          <a class="quake-footer-link" href="https://www.ign.es/web/ign/portal/ultimos-terremotos" target="_blank" rel="noopener">
+            🗺️ Ver mapa sísmico oficial (IGN)
+          </a>
+        </div>
+      </div>
+
+      <!-- 6. LUNA (Elevación + Brújula en vivo + Ventana Foto Luna) -->
+      <div class="collapsible-card card-moon" id="cardMoon">
+        <div class="collapsible-header">
+          <div class="moon-title-left">
+            <span class="collapsible-title" id="moonCardTitle">🌙 Luna</span>
+            <button type="button" class="moon-fs-btn" id="btnMoonFullscreen" title="Pantalla completa" aria-label="Pantalla completa" onclick="event.stopPropagation(); openMoonFullscreen();">⛶</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="moon-header-preview" id="moonHeaderPreview"></span>
+            <span class="collapsible-arrow" id="moonArrow">▼</span>
+          </div>
+        </div>
+        <div class="collapsible-body" id="moonBody">
+          <div id="moonCardContent"></div>
+        </div>
+      </div>
+
     </div>
 
     <!-- 4. PREVISIÓN POR HORAS COMPLETA (7 Días + Sol + Luna + Mareas) -->
@@ -604,6 +644,17 @@
         <button class="btn-secondary" onclick="window.open('https://www.ign.es/web/ign/portal/ultimos-terremotos', '_blank')">🌋 Portal IGN</button>
       </div>
       <button class="btn-secondary" onclick="closeModal('modalQuakeDetail')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- MODAL: VISOR DE FICHA (Resumen, AEMET, Embalses, Aire, Terremotos) -->
+  <div class="modal" id="modalFicha">
+    <div class="modal-content modal-tall">
+      <div class="modal-header">
+        <span class="modal-title" id="modalFichaTitle">Ficha</span>
+        <button class="close-btn" onclick="closeFichaModal()">×</button>
+      </div>
+      <div id="modalFichaSlot" class="ficha-modal-slot"></div>
     </div>
   </div>
 

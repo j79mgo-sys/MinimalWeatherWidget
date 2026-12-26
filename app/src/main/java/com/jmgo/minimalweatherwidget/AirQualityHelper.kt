@@ -480,11 +480,19 @@ object AirQualityHelper {
         if (isOpen) {
             loadIfNeeded()
         } else {
-            // Comprobar en segundo plano para aplicar el color semáforo (verde/amarillo/rojo) incluso plegada
+            // Cargar y renderizar en segundo plano para actualizar el semáforo y tener la ficha lista al abrirla
+            loadedOnce = true
+            bodyLayout.removeAllViews()
+            bodyLayout.addView(TextView(context).apply {
+                text = "⏳ Consultando calidad del aire, calima y polen..."
+                textSize = 12.5f
+                setTextColor(palette.textMuted)
+            })
             scope.launch(Dispatchers.IO) {
                 val res = fetchAirQuality(context, lat, lon, forceRefresh = false)
                 withContext(Dispatchers.Main) {
                     applySeverityStyling(res)
+                    renderData(res)
                 }
             }
         }

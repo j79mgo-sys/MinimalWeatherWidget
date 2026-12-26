@@ -265,9 +265,9 @@ object RadarMapsDialog {
   </div>
 </div>
 <script>
-  const map = L.map('map', { zoomControl: true }).setView([$latStr, $lonStr], 8);
+  const map = L.map('map', { zoomControl: true }).setView([$latStr, $lonStr], 6);
   L.tileLayer('$tileUrl', {
-    maxZoom: 14,
+    maxZoom: 12,
     attribution: '&copy; OpenStreetMap · RainViewer'
   }).addTo(map);
 
@@ -294,7 +294,7 @@ object RadarMapsDialog {
     Object.keys(layers).forEach(k => layers[k].setOpacity(0));
     if (!layers[f.path]) {
       layers[f.path] = L.tileLayer(host + f.path + '/256/{z}/{x}/{y}/2/1_1.png', {
-        opacity: 0.72, zIndex: 10, maxNativeZoom: 10
+        tileSize: 256, opacity: 0.72, zIndex: 10, maxNativeZoom: 7, maxZoom: 12
       }).addTo(map);
     } else {
       layers[f.path].setOpacity(0.72);

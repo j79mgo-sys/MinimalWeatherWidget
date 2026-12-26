@@ -2,6 +2,7 @@ package com.jmgo.minimalweatherwidget
 
 import android.Manifest
 import android.app.AlertDialog
+import android.app.Dialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -11,6 +12,7 @@ import android.os.Build
 import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -19,6 +21,8 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -78,11 +82,13 @@ class MainActivity : ComponentActivity() {
     private var activeDayChipIndex: Int = -1
     private var pendingScrollToTop: Boolean = true
     private var pendingOpenEarthquakes: Boolean = false
+    private var pendingOpenWarnings: Boolean = false
     private var earthquakesCardView: View? = null
     private var earthquakesExpandAction: (() -> Unit)? = null
     private var earthquakesReloadTrigger: ((Boolean) -> Unit)? = null
-    private var masterPanelExpandAction: (() -> Unit)? = null
-    private var btnEmbalses: View? = null
+    private var openEarthquakesFichaAction: (() -> Unit)? = null
+    private var openWarningsFichaAction: (() -> Unit)? = null
+    private var activeFichaDialog: Dialog? = null
     private var lastStickyHeaderHeight: Int = 0
     private lateinit var scrollView: ScrollView
     private val dayHeadersInfo = mutableListOf<DayHeaderInfo>()
@@ -347,26 +353,17 @@ class MainActivity : ComponentActivity() {
             checkCurrentAlertsIntent(intent)
         }
 
-        // Al abrir la app siempre empezamos arriba del todo (Avisos AEMET), salvo notificación de terremoto
+        // Al abrir la app siempre empezamos arriba del todo, salvo notificación directa de sismo o aviso AEMET
         if (savedInstanceState == null) {
             intent?.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
             if (intent?.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false) == true) {
                 pendingOpenEarthquakes = true
-                pendingScrollToTop = false
+                pendingScrollToTop = true
                 intent?.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
-                getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean("card_open_master_panel", true)
-                    .putBoolean("card_open_earthquakes", true)
-                    .apply()
             } else if (intent?.getBooleanExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS, false) == true) {
+                pendingOpenWarnings = true
                 pendingScrollToTop = true
                 intent?.removeExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS)
-                getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean("card_open_master_panel", true)
-                    .putBoolean("card_open_warnings", true)
-                    .apply()
             } else {
                 pendingScrollToTop = true
             }
@@ -422,35 +419,6 @@ class MainActivity : ComponentActivity() {
         swipeRefreshLayout.addView(scrollView)
         rootLayout.addView(swipeRefreshLayout)
 
-        fun createHeaderIconButton(
-            emojiIcon: String,
-            isLast: Boolean = false,
-            onClick: () -> Unit
-        ): TextView {
-            return TextView(this).apply {
-                text = emojiIcon
-                textSize = 20f
-                setTextColor(appPalette.textPrimary)
-                gravity = Gravity.CENTER
-                minHeight = dp(38)
-                setPadding(0, dp(2), 0, dp(2))
-                background = GradientDrawable().apply {
-                    setColor(appPalette.accentBlueBg)
-                    cornerRadius = dp(10).toFloat()
-                    setStroke(dp(1), appPalette.accentBlueBorder)
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { onClick() }
-                val lp = LinearLayout.LayoutParams(
-                    0,
-                    dp(38),
-                    1.0f
-                ).apply { setMargins(0, 0, if (isLast) 0 else dp(4), 0) }
-                layoutParams = lp
-            }
-        }
-
         stickyContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(appPalette.stickyBg)
@@ -458,7 +426,7 @@ class MainActivity : ComponentActivity() {
             elevation = dp(4).toFloat()
         }
 
-        // Fila 1 (Superior): Nombre de ubicación + Estrella favorita
+        // Fila 1 (Fija): Nombre de ubicación + Estrella favorita
         val row1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -492,11 +460,11 @@ class MainActivity : ComponentActivity() {
         row1.addView(stickyTitle)
         row1.addView(btnStarSticky)
 
-        // Fila 2 (Intermedia): Hora de actualización + botón compartir + botón de refresco manual
+        // Fila 2 (Fija): Hora de actualización + botón compartir + botón de refresco manual
         val row2 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(6))
+            setPadding(0, 0, 0, dp(4))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -574,60 +542,14 @@ class MainActivity : ComponentActivity() {
         row2.addView(btnShareSticky)
         row2.addView(btnRefreshSticky)
 
-        // Fila 3 (Inferior): Todos los botones juntos empezando por Ubicación
-        val row3 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(2), 0, dp(2))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        val btnChangeCity = createHeaderIconButton("📍") { showCitySelectorDialog() }
-        val btnMaps = createHeaderIconButton("🗺️") {
-            val p = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-            val lat = p.getFloat("lat", 36.4578f).toDouble()
-            val lon = p.getFloat("lon", -5.9272f).toDouble()
-            RadarMapsDialog.show(this@MainActivity, lat, lon, currentCityName.ifBlank { "Ubicación" })
-        }
-        val embalsesBtn = createHeaderIconButton("🏞️") { showReservoirsCommunitiesDialog() }.apply {
-            val p = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-            val savedLat = p.getFloat("lat", 36.4578f).toDouble()
-            val savedLon = p.getFloat("lon", -5.9272f).toDouble()
-            visibility = if (AemetWarningsHelper.isLocationInSpain(savedLat, savedLon)) View.VISIBLE else View.GONE
-        }
-        btnEmbalses = embalsesBtn
-        val btnSports = createHeaderIconButton("🏃") { showOutdoorSportsSettingsDialog() }
-        val btnWeb = createHeaderIconButton("🌐") { openWebVersion() }
-        val btnHelp = createHeaderIconButton("📖") { showHelpManualDialog() }
-        val btnSettings = createHeaderIconButton("⚙️", isLast = true) {
-            WeatherNotificationHelper.showNotificationSettingsDialog(
-                activity = this@MainActivity,
-                onRequestPermission = { checkAndRequestNotificationPermission() },
-                onLunarWindowChanged = { checkCacheAndLoadData(forceRefresh = true) },
-                onQuakeSettingsChanged = { earthquakesReloadTrigger?.invoke(true) },
-                onAppThemeChanged = { recreate() }
-            )
-        }
-
-        row3.addView(btnChangeCity)
-        row3.addView(btnMaps)
-        row3.addView(embalsesBtn)
-        row3.addView(btnSports)
-        row3.addView(btnWeb)
-        row3.addView(btnHelp)
-        row3.addView(btnSettings)
-
-        // Barra horizontal de acceso rápido a ciudades favoritas (visible cuando hay >= 1 favorito)
+        // Barra horizontal de acceso rápido a ciudades favoritas (se inserta en la zona con scroll)
         favChipsBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         favChipsScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, 0, 0, dp(6))
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -636,10 +558,11 @@ class MainActivity : ComponentActivity() {
             addView(favChipsBar)
         }
 
+        // Fila 3 (Fija): Barra rápida de días (Hoy + resto de días, sin botón F)
         dayNavBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, dp(2))
+            setPadding(0, dp(4), 0, dp(2))
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -658,8 +581,6 @@ class MainActivity : ComponentActivity() {
 
         stickyContainer.addView(row1)
         stickyContainer.addView(row2)
-        stickyContainer.addView(row3)
-        stickyContainer.addView(favChipsScroll)
         stickyContainer.addView(dayNavBar)
         stickyContainer.addView(stickyHeaderDay)
         rebuildFavChipsBar()
@@ -698,35 +619,19 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(WeatherWidgetProvider.EXTRA_TARGET_DAY_INDEX)
         if (intent.getBooleanExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES, false)) {
             intent.removeExtra(EarthquakeHelper.EXTRA_OPEN_EARTHQUAKES)
-            getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean("card_open_master_panel", true)
-                .putBoolean("card_open_earthquakes", true)
-                .apply()
-            val card = earthquakesCardView
-            if (card != null) {
-                masterPanelExpandAction?.invoke()
-                earthquakesExpandAction?.invoke()
-                scrollView.post {
-                    val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
-                    scrollView.smoothScrollTo(0, (getTopRelativeToContent(card) - headerH - dp(8)).coerceAtLeast(0))
-                }
+            val openAction = openEarthquakesFichaAction
+            if (openAction != null) {
+                openAction.invoke()
             } else {
                 pendingOpenEarthquakes = true
-                pendingScrollToTop = false
             }
         } else if (intent.getBooleanExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS, false)) {
             intent.removeExtra(AemetWarningsHelper.EXTRA_OPEN_AEMET_WARNINGS)
-            getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean("card_open_master_panel", true)
-                .putBoolean("card_open_warnings", true)
-                .apply()
-            masterPanelExpandAction?.invoke()
-            pendingScrollToTop = true
-            scrollView.post {
-                scrollView.scrollTo(0, 0)
-                updateStickyHeader(0)
+            val openAction = openWarningsFichaAction
+            if (openAction != null) {
+                openAction.invoke()
+            } else {
+                pendingOpenWarnings = true
             }
             if (permissionFlowDone) {
                 checkCacheAndLoadData(forceRefresh = true)
@@ -791,6 +696,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         activeDisclosureDialog?.dismiss()
         activeDisclosureDialog = null
+        activeFichaDialog?.dismiss()
+        activeFichaDialog = null
         super.onDestroy()
     }
 
@@ -2239,26 +2146,18 @@ class MainActivity : ComponentActivity() {
         val measured = if (::stickyContainer.isInitialized && stickyContainer.height > 0) {
             stickyContainer.height
         } else {
-            dp(168)
+            dp(126)
         }
         return measured + dp(4)
     }
 
-    private fun scrollToCardsTop() {
-        pendingScrollToTop = false
-        scrollView.post {
-            scrollView.smoothScrollTo(0, 0)
-            updateDayNavHighlight(0)
-        }
-    }
-
     private fun scrollToDayIndex(index: Int) {
         if (index !in dayHeadersInfo.indices) return
-        val targetY = maxOf(0, dayHeadersInfo[index].topY - getStickyScrollOffset())
+        val targetY = if (index == 0) 0 else maxOf(0, dayHeadersInfo[index].topY - getStickyScrollOffset())
         pendingScrollToTop = false
         scrollView.post {
             scrollView.smoothScrollTo(0, targetY)
-            updateDayNavHighlight(index + 1)
+            updateDayNavHighlight(index)
         }
     }
 
@@ -2875,16 +2774,16 @@ class MainActivity : ComponentActivity() {
         forceRefreshWarnings: Boolean = false
     ) {
         contentLayout.removeAllViews()
+        openEarthquakesFichaAction = null
+        openWarningsFichaAction = null
 
         stickyTitle.text = city
         updateStarUI()
 
-        // Tarjeta de Avisos AEMET (Fenómenos Adversos)
         val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
         val lat = prefs.getFloat("lat", 36.4578f).toDouble()
         val lon = prefs.getFloat("lon", -5.9272f).toDouble()
         val isInSpain = AemetWarningsHelper.isLocationInSpain(lat, lon)
-        btnEmbalses?.visibility = if (isInSpain) View.VISIBLE else View.GONE
         val currentHourItem = list.firstOrNull { !it.isAstroEvent }
         val currentScreenTemp = currentHourItem?.temp
             ?.replace("°", "")
@@ -2911,143 +2810,301 @@ class MainActivity : ComponentActivity() {
         WeatherWidgetProvider.syncHeaderFromApp(this, city, currentScreenTemp, currentScreenUv, currentScreenRain)
 
         // ============================================================
-        // FICHA GENERAL PLEGABLE: 🗂️ Panel de Fichas
-        // Agrupa todas las fichas y refleja el máximo nivel de aviso (verde / amarillo / rojo)
+        // ZONA SUPERIOR CON SCROLL: Favoritos + Cuadrícula de iconos grandes (acciones + fichas)
+        // Desaparece suavemente hacia arriba al hacer scroll
         // ============================================================
-        val masterPrefKey = "card_open_master_panel"
-        var isMasterOpen = prefs.getBoolean(masterPrefKey, false)
-        val cardSeverities = mutableMapOf(
-            "summary" to 0,
-            "warnings" to 0,
-            "reservoirs" to 0,
-            "air_quality" to 0,
-            "earthquakes" to 0
-        )
+        (favChipsScroll.parent as? ViewGroup)?.removeView(favChipsScroll)
+        contentLayout.addView(favChipsScroll)
 
-        val masterCardBg = GradientDrawable().apply {
-            setColor(appPalette.greenBg)
-            cornerRadius = dp(14).toFloat()
-            setStroke(dp(1), appPalette.greenBorder)
+        WidgetPinHelper.createInlinePinBannerIfNeeded(this, appPalette)?.let { pinBanner ->
+            contentLayout.addView(pinBanner)
         }
 
-        val masterContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = masterCardBg
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            layoutParams = LinearLayout.LayoutParams(
+        // Helper para abrir cualquier ficha en un diálogo limpio ya desplegado
+        fun showFichaDialog(dialogTitle: String, cardView: View) {
+            if (isFinishing || isDestroyed) return
+            activeFichaDialog?.dismiss()
+
+            (cardView.parent as? ViewGroup)?.removeView(cardView)
+            // Forzar la tarjeta desplegada y ocultar flecha de plegado dentro del diálogo
+            if (cardView is LinearLayout && cardView.childCount >= 2) {
+                val hdr = cardView.getChildAt(0)
+                val body = cardView.getChildAt(1)
+                hdr.isClickable = false
+                hdr.isFocusable = false
+                if (hdr is ViewGroup && hdr.childCount > 0) {
+                    val lastChild = hdr.getChildAt(hdr.childCount - 1)
+                    if (lastChild is TextView) {
+                        val t = lastChild.text?.toString().orEmpty()
+                        if (t == "▶" || t == "▼") {
+                            lastChild.visibility = View.GONE
+                        }
+                    }
+                }
+                body.visibility = View.VISIBLE
+            }
+            cardView.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                setMargins(0, dp(4), 0, dp(6))
-            }
-        }
-
-        val masterHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(26)
-            setPadding(dp(2), 0, dp(2), 0)
-            isClickable = true
-            isFocusable = true
-        }
-
-        val tvMasterTitle = TextView(this).apply {
-            text = AppLang.tr(this@MainActivity, "🗂️ Panel de Fichas", "🗂️ Info Cards Panel")
-            textSize = 16f
-            setTextColor(appPalette.textPrimary)
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
-        }
-
-        val tvMasterBadge = TextView(this).apply {
-            text = ""
-            textSize = 11.5f
-            typeface = Typeface.DEFAULT_BOLD
-            visibility = View.GONE
-            setPadding(dp(7), dp(2), dp(7), dp(2))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(8) }
-        }
-
-        val tvMasterArrow = TextView(this).apply {
-            text = if (isMasterOpen) "▼" else "▶"
-            textSize = 14f
-            setTextColor(appPalette.accentBlue)
-            typeface = Typeface.DEFAULT_BOLD
-        }
-
-        masterHeader.addView(tvMasterTitle)
-        masterHeader.addView(tvMasterBadge)
-        masterHeader.addView(tvMasterArrow)
-        masterContainer.addView(masterHeader)
-
-        val masterBody = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = if (isMasterOpen) View.VISIBLE else View.GONE
-            setPadding(0, dp(8), 0, 0)
-        }
-        masterContainer.addView(masterBody)
-
-        fun updateMasterCardSeverity() {
-            val maxSev = cardSeverities.values.maxOrNull() ?: 0
-            when (maxSev) {
-                2 -> {
-                    masterCardBg.setColor(appPalette.redBg)
-                    masterCardBg.setStroke(dp(1), appPalette.redBorder)
-                    tvMasterBadge.text = AppLang.tr(this@MainActivity, "🔴 Alerta", "🔴 Alert")
-                    tvMasterBadge.setTextColor(appPalette.redText)
-                    tvMasterBadge.background = GradientDrawable().apply {
-                        setColor(if (appPalette.isDark) Color.parseColor("#7F1D1D") else Color.parseColor("#FED7D7"))
-                        cornerRadius = dp(8).toFloat()
-                    }
-                    tvMasterBadge.visibility = View.VISIBLE
-                }
-                1 -> {
-                    masterCardBg.setColor(appPalette.amberBg)
-                    masterCardBg.setStroke(dp(1), appPalette.amberBorder)
-                    tvMasterBadge.text = AppLang.tr(this@MainActivity, "🟡 Aviso", "🟡 Warning")
-                    tvMasterBadge.setTextColor(appPalette.amberText)
-                    tvMasterBadge.background = GradientDrawable().apply {
-                        setColor(if (appPalette.isDark) Color.parseColor("#78350F") else Color.parseColor("#FEEBC8"))
-                        cornerRadius = dp(8).toFloat()
-                    }
-                    tvMasterBadge.visibility = View.VISIBLE
-                }
-                else -> {
-                    masterCardBg.setColor(appPalette.greenBg)
-                    masterCardBg.setStroke(dp(1), appPalette.greenBorder)
-                    tvMasterBadge.visibility = View.GONE
-                }
-            }
-        }
-
-        fun setMasterOpen(open: Boolean) {
-            isMasterOpen = open
-            prefs.edit().putBoolean(masterPrefKey, open).apply()
-            masterBody.visibility = if (open) View.VISIBLE else View.GONE
-            tvMasterArrow.text = if (open) "▼" else "▶"
-        }
-
-        masterHeader.setOnClickListener { setMasterOpen(!isMasterOpen) }
-        masterPanelExpandAction = { setMasterOpen(true) }
-
-        // 1. Ficha plegable: 📋 Resumen del día (estado inicial del día)
-        createDailySummaryCardData(list, prefs)?.let { summaryData ->
-            cardSeverities["summary"] = summaryData.severity
-            val summaryCard = makeCardCollapsible(
-                "card_open_daily_summary",
-                AppLang.tr(this@MainActivity, "📋 Resumen del día", "📋 Daily Summary"),
-                summaryData.contentView,
-                summaryData.bgColor,
-                summaryData.borderColor
             )
-            masterBody.addView(summaryCard)
+
+            val dialog = Dialog(this)
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                background = GradientDrawable().apply {
+                    setColor(appPalette.cardBg)
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), appPalette.cardBorder)
+                }
+            }
+
+            val topBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(2), 0, dp(2), dp(10))
+            }
+            topBar.addView(TextView(this).apply {
+                text = dialogTitle
+                textSize = 17f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(appPalette.textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            topBar.addView(TextView(this).apply {
+                text = "✕"
+                textSize = 16f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(appPalette.textSecondary)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = GradientDrawable().apply {
+                    setColor(appPalette.surfaceMuted)
+                    cornerRadius = dp(10).toFloat()
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { dialog.dismiss() }
+            })
+            container.addView(topBar)
+
+            val scrollHost = ScrollView(this).apply {
+                isVerticalScrollBarEnabled = true
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val cardSlot = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(cardView)
+            }
+            scrollHost.addView(cardSlot)
+            container.addView(scrollHost)
+
+            dialog.setContentView(container)
+            dialog.window?.apply {
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                val maxW = (resources.displayMetrics.widthPixels * 0.94f).roundToInt()
+                setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+            dialog.setOnDismissListener {
+                (cardView.parent as? ViewGroup)?.removeView(cardView)
+                if (activeFichaDialog === dialog) activeFichaDialog = null
+            }
+            activeFichaDialog = dialog
+            dialog.show()
         }
 
-        // 2 y 3. Fichas exclusivas de España: ⚠️ Avisos AEMET y 💧 Embalses
+        // Constructor de iconos grandes para la cuadrícula superior (3 filas de 4)
+        class IconTileHandle(
+            val root: FrameLayout,
+            val bg: GradientDrawable,
+            val labelView: TextView,
+            val statusDot: View
+        ) {
+            fun applySeverity(sev: Int, isInfo: Boolean = false) {
+                when {
+                    sev >= 2 -> {
+                        bg.setColor(appPalette.redBg)
+                        bg.setStroke(dp(1), appPalette.redBorder)
+                        labelView.setTextColor(appPalette.redText)
+                        statusDot.visibility = View.VISIBLE
+                        (statusDot.background as? GradientDrawable)?.setColor(
+                            if (appPalette.isDark) Color.parseColor("#F87171") else Color.parseColor("#E53E3E")
+                        )
+                    }
+                    sev == 1 -> {
+                        bg.setColor(appPalette.amberBg)
+                        bg.setStroke(dp(1), appPalette.amberBorder)
+                        labelView.setTextColor(appPalette.amberText)
+                        statusDot.visibility = View.VISIBLE
+                        (statusDot.background as? GradientDrawable)?.setColor(
+                            if (appPalette.isDark) Color.parseColor("#FBBF24") else Color.parseColor("#D69E2E")
+                        )
+                    }
+                    isInfo -> {
+                        bg.setColor(appPalette.accentBlueBg)
+                        bg.setStroke(dp(1), appPalette.accentBlueBorder)
+                        labelView.setTextColor(appPalette.accentBlue)
+                        statusDot.visibility = View.VISIBLE
+                        (statusDot.background as? GradientDrawable)?.setColor(
+                            if (appPalette.isDark) Color.parseColor("#60A5FA") else Color.parseColor("#3182CE")
+                        )
+                    }
+                    else -> {
+                        bg.setColor(appPalette.greenBg)
+                        bg.setStroke(dp(1), appPalette.greenBorder)
+                        labelView.setTextColor(appPalette.greenText)
+                        statusDot.visibility = View.VISIBLE
+                        (statusDot.background as? GradientDrawable)?.setColor(
+                            if (appPalette.isDark) Color.parseColor("#4ADE80") else Color.parseColor("#38A169")
+                        )
+                    }
+                }
+            }
+        }
+
+        fun createMainIconTile(
+            emoji: String,
+            label: String,
+            isFichaTile: Boolean = false,
+            onClick: () -> Unit
+        ): IconTileHandle {
+            val tileBg = GradientDrawable().apply {
+                setColor(if (isFichaTile) appPalette.greenBg else appPalette.accentBlueBg)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), if (isFichaTile) appPalette.greenBorder else appPalette.accentBlueBorder)
+            }
+
+            val root = FrameLayout(this).apply {
+                background = tileBg
+                minimumHeight = dp(66)
+                isClickable = true
+                isFocusable = true
+                elevation = dp(1).toFloat()
+                setOnClickListener { onClick() }
+            }
+
+            val inner = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(8), dp(4), dp(7))
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER
+                )
+            }
+
+            val tvEmoji = TextView(this).apply {
+                text = emoji
+                textSize = 24f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+            }
+
+            val tvLabel = TextView(this).apply {
+                text = label
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(if (isFichaTile) appPalette.greenText else appPalette.textPrimary)
+                gravity = Gravity.CENTER
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(3), 0, 0)
+            }
+
+            inner.addView(tvEmoji)
+            inner.addView(tvLabel)
+            root.addView(inner)
+
+            val dot = View(this).apply {
+                visibility = if (isFichaTile) View.VISIBLE else View.GONE
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(if (appPalette.isDark) Color.parseColor("#4ADE80") else Color.parseColor("#38A169"))
+                }
+                layoutParams = FrameLayout.LayoutParams(dp(8), dp(8), Gravity.TOP or Gravity.END).apply {
+                    setMargins(0, dp(7), dp(7), 0)
+                }
+            }
+            root.addView(dot)
+
+            return IconTileHandle(root, tileBg, tvLabel, dot)
+        }
+
+        val tilesList = mutableListOf<View>()
+
+        // 1. Ubicación (primero, tal como se pidió)
+        tilesList.add(
+            createMainIconTile("📍", AppLang.tr(this, "Ubicación", "Location")) {
+                showCitySelectorDialog()
+            }.root
+        )
+
+        // 2. Radar y Mapas
+        tilesList.add(
+            createMainIconTile("🗺️", AppLang.tr(this, "Radar", "Radar")) {
+                val p = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+                val pLat = p.getFloat("lat", 36.4578f).toDouble()
+                val pLon = p.getFloat("lon", -5.9272f).toDouble()
+                RadarMapsDialog.show(this@MainActivity, pLat, pLon, currentCityName.ifBlank { "Ubicación" })
+            }.root
+        )
+
+        // 3. Deportes al aire libre
+        tilesList.add(
+            createMainIconTile("🏃", AppLang.tr(this, "Deportes", "Sports")) {
+                showOutdoorSportsSettingsDialog()
+            }.root
+        )
+
+        // 4. Versión Web
+        tilesList.add(
+            createMainIconTile("🌐", AppLang.tr(this, "Web", "Web")) {
+                openWebVersion()
+            }.root
+        )
+
+        // 5. Ficha convertida en icono: 📋 Resumen del día
+        createDailySummaryCardData(list, prefs)?.let { summaryData ->
+            val summaryCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(summaryData.bgColor)
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), summaryData.borderColor)
+                }
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                addView(summaryData.contentView)
+            }
+            val summaryTitle = AppLang.tr(this, "📋 Resumen del día", "📋 Daily Summary")
+            val summaryTile = createMainIconTile(
+                "📋",
+                AppLang.tr(this, "Resumen", "Summary"),
+                isFichaTile = true
+            ) {
+                showFichaDialog(summaryTitle, summaryCard)
+            }
+            val isRainInfo = summaryData.severity == 0 && summaryData.bgColor == appPalette.accentBlueBg
+            summaryTile.applySeverity(summaryData.severity, isInfo = isRainInfo)
+            tilesList.add(summaryTile.root)
+        }
+
+        // 6 y 7. Fichas exclusivas de España convertidas en iconos: ⚠️ AEMET y 💧 Embalses
         if (isInSpain) {
+            val warningsTitle = AppLang.tr(this, "⚠️ Avisos AEMET", "⚠️ AEMET Warnings")
+            var warningsCardRef: View? = null
+            val warningsTile = createMainIconTile(
+                "⚠️",
+                AppLang.tr(this, "AEMET", "AEMET"),
+                isFichaTile = true
+            ) {
+                warningsCardRef?.let { showFichaDialog(warningsTitle, it) }
+            }
             val warningsCard = AemetWarningsHelper.createCollapsibleCard(
                 context = this,
                 palette = appPalette,
@@ -3058,13 +3115,23 @@ class MainActivity : ComponentActivity() {
                 scope = CoroutineScope(Dispatchers.Main),
                 forceRefresh = forceRefreshWarnings,
                 onSeverityChanged = { sev ->
-                    cardSeverities["warnings"] = sev
-                    updateMasterCardSeverity()
+                    warningsTile.applySeverity(sev)
                 }
             )
-            masterBody.addView(warningsCard)
+            warningsCardRef = warningsCard
+            openWarningsFichaAction = { showFichaDialog(warningsTitle, warningsCard) }
+            tilesList.add(warningsTile.root)
 
             if (list.isNotEmpty()) {
+                val reservoirsTitle = AppLang.tr(this, "💧 Embalses", "💧 Reservoirs")
+                var reservoirsCardRef: View? = null
+                val reservoirsTile = createMainIconTile(
+                    "💧",
+                    AppLang.tr(this, "Embalses", "Reservoirs"),
+                    isFichaTile = true
+                ) {
+                    reservoirsCardRef?.let { showFichaDialog(reservoirsTitle, it) }
+                }
                 val reservoirsCard = ReservoirHelper.createCollapsibleCard(
                     context = this,
                     palette = appPalette,
@@ -3073,15 +3140,24 @@ class MainActivity : ComponentActivity() {
                     lon = lon,
                     scope = CoroutineScope(Dispatchers.Main),
                     onSeverityChanged = { sev ->
-                        cardSeverities["reservoirs"] = sev
-                        updateMasterCardSeverity()
+                        reservoirsTile.applySeverity(sev)
                     }
                 )
-                masterBody.addView(reservoirsCard)
+                reservoirsCardRef = reservoirsCard
+                tilesList.add(reservoirsTile.root)
             }
         }
 
-        // 4. Ficha plegable: 🌫️ Aire, Calima y Polen (Open-Meteo Air Quality)
+        // 8. Ficha convertida en icono: 🌫️ Aire, Calima y Polen
+        val airTitle = AppLang.tr(this, "🌫️ Aire, Calima y Polen", "🌫️ Air Quality & Pollen")
+        var airCardRef: View? = null
+        val airTile = createMainIconTile(
+            "🌫️",
+            AppLang.tr(this, "Aire", "Air"),
+            isFichaTile = true
+        ) {
+            airCardRef?.let { showFichaDialog(airTitle, it) }
+        }
         val airQualityCard = AirQualityHelper.createCollapsibleCard(
             context = this,
             palette = appPalette,
@@ -3089,35 +3165,106 @@ class MainActivity : ComponentActivity() {
             lon = lon,
             scope = CoroutineScope(Dispatchers.Main),
             onSeverityChanged = { sev ->
-                cardSeverities["air_quality"] = sev
-                updateMasterCardSeverity()
+                airTile.applySeverity(sev)
             }
         )
-        masterBody.addView(airQualityCard)
+        airCardRef = airQualityCard
+        tilesList.add(airTile.root)
 
-        // 5. Ficha plegable: 🌋 Terremotos (EMSC primario + USGS respaldo)
+        // 9. Ficha convertida en icono: 🌋 Terremotos
+        val quakesTitle = AppLang.tr(this, "🌋 Terremotos", "🌋 Earthquakes")
+        var quakesCardRef: View? = null
+        val quakesTile = createMainIconTile(
+            "🌋",
+            AppLang.tr(this, "Sismos", "Quakes"),
+            isFichaTile = true
+        ) {
+            quakesCardRef?.let { showFichaDialog(quakesTitle, it) }
+        }
         val quakesCard = createEarthquakesCollapsibleCard(lat, lon) { sev ->
-            cardSeverities["earthquakes"] = sev
-            updateMasterCardSeverity()
+            quakesTile.applySeverity(sev)
         }
+        quakesCardRef = quakesCard
         earthquakesCardView = quakesCard
-        masterBody.addView(quakesCard)
+        openEarthquakesFichaAction = { showFichaDialog(quakesTitle, quakesCard) }
+        tilesList.add(quakesTile.root)
 
-        // 6. Ficha plegable: 🌙 Luna (neutro blanco, no altera el color semáforo general)
-        val moonCard = LunarCardHelper.createCollapsibleCard(
-            context = this,
-            palette = appPalette,
-            lat = lat,
-            lon = lon,
-            hourlyItems = list
-        )
-        masterBody.addView(moonCard)
-
-        updateMasterCardSeverity()
-        WidgetPinHelper.createInlinePinBannerIfNeeded(this, appPalette)?.let { pinBanner ->
-            contentLayout.addView(pinBanner)
+        // 10. Ficha convertida en icono: 🌙 Luna (abre directamente en pantalla completa)
+        val moonStatus = LunarCardHelper.getMoonTileStatus(this, lat, lon, list)
+        val moonTile = createMainIconTile(
+            "🌙",
+            AppLang.tr(this, "Luna", "Moon"),
+            isFichaTile = moonStatus.isInWindowToday
+        ) {
+            LunarCardHelper.openFullscreen(this, appPalette, lat, lon, list)
         }
-        contentLayout.addView(masterContainer)
+        if (moonStatus.isInWindowToday) {
+            moonTile.applySeverity(0)
+        } else {
+            moonTile.bg.setColor(appPalette.cardBg)
+            moonTile.bg.setStroke(dp(1), appPalette.cardBorder)
+            moonTile.labelView.setTextColor(appPalette.textPrimary)
+            moonTile.statusDot.visibility = View.GONE
+        }
+        tilesList.add(moonTile.root)
+
+        // 11. Manual y guía de uso
+        tilesList.add(
+            createMainIconTile("📖", AppLang.tr(this, "Manual", "Manual")) {
+                showHelpManualDialog()
+            }.root
+        )
+
+        // 12. Ajustes
+        tilesList.add(
+            createMainIconTile("⚙️", AppLang.tr(this, "Ajustes", "Settings")) {
+                WeatherNotificationHelper.showNotificationSettingsDialog(
+                    activity = this@MainActivity,
+                    onRequestPermission = { checkAndRequestNotificationPermission() },
+                    onLunarWindowChanged = { checkCacheAndLoadData(forceRefresh = true) },
+                    onQuakeSettingsChanged = { earthquakesReloadTrigger?.invoke(true) },
+                    onAppThemeChanged = { recreate() }
+                )
+            }.root
+        )
+
+        // Disponer los iconos en filas limpias de 4 columnas (2-3 filas) dentro de la zona con scroll
+        val iconGridContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(0, dp(2), 0, dp(6))
+            }
+        }
+
+        val colsPerRow = 4
+        val rows = tilesList.chunked(colsPerRow)
+        rows.forEachIndexed { rIdx, rowTiles ->
+            val rowLayout = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    setMargins(0, 0, 0, if (rIdx == rows.lastIndex) 0 else dp(7))
+                }
+            }
+            for (cIdx in 0 until colsPerRow) {
+                val cellView = rowTiles.getOrNull(cIdx) ?: View(this)
+                cellView.layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1.0f
+                ).apply {
+                    setMargins(0, 0, if (cIdx == colsPerRow - 1) 0 else dp(7), 0)
+                }
+                rowLayout.addView(cellView)
+            }
+            iconGridContainer.addView(rowLayout)
+        }
+        contentLayout.addView(iconGridContainer)
 
         dayHeadersInfo.clear()
 
@@ -3481,20 +3628,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
             rebuildDayNavBar()
-            if (pendingOpenEarthquakes && earthquakesCardView != null) {
-                pendingOpenEarthquakes = false
-                pendingScrollToTop = false
-                masterPanelExpandAction?.invoke()
-                earthquakesExpandAction?.invoke()
-                val headerH = stickyContainer.height.takeIf { it > 0 } ?: dp(160)
-                val targetY = (earthquakesCardView?.let { getTopRelativeToContent(it) }?.minus(headerH)?.minus(dp(8)) ?: 0).coerceAtLeast(0)
-                scrollView.smoothScrollTo(0, targetY)
-            } else if (pendingScrollToTop) {
+            if (pendingScrollToTop) {
                 pendingScrollToTop = false
                 scrollView.scrollTo(0, 0)
                 updateStickyHeader(0)
             } else {
                 updateStickyHeader(scrollView.scrollY)
+            }
+            if (pendingOpenEarthquakes) {
+                pendingOpenEarthquakes = false
+                openEarthquakesFichaAction?.invoke()
+            } else if (pendingOpenWarnings) {
+                pendingOpenWarnings = false
+                openWarningsFichaAction?.invoke()
             }
         }
     }
@@ -3932,42 +4078,20 @@ class MainActivity : ComponentActivity() {
 
         dayNavBar.visibility = View.VISIBLE
 
-        // Botón 0: "F" para ir directamente arriba a las Fichas
-        val fichasChip = TextView(this).apply {
-            text = "F"
-            textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            isSingleLine = true
-            setPadding(dp(2), dp(5), dp(2), dp(5))
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                0.72f
-            ).apply {
-                setMargins(0, 0, dp(2), 0)
-            }
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { scrollToCardsTop() }
-        }
-        dayNavChips.add(fichasChip)
-        dayNavBar.addView(fichasChip)
-
         visibleDays.forEachIndexed { idx, info ->
             val chip = TextView(this).apply {
                 text = formatShortDayChipLabel(info.dayLabel)
-                textSize = 11f
+                textSize = 11.5f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 isSingleLine = true
-                setPadding(dp(1), dp(5), dp(1), dp(5))
+                setPadding(dp(2), dp(6), dp(2), dp(6))
                 layoutParams = LinearLayout.LayoutParams(
                     0,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     1.0f
                 ).apply {
-                    setMargins(0, 0, if (idx == visibleDays.lastIndex) 0 else dp(2), 0)
+                    setMargins(0, 0, if (idx == visibleDays.lastIndex) 0 else dp(3), 0)
                 }
                 isClickable = true
                 isFocusable = true
@@ -4002,9 +4126,8 @@ class MainActivity : ComponentActivity() {
         }
         val threshold = getStickyScrollOffset() + dp(12)
         val dayIdx = dayHeadersInfo.indexOfLast { scrollY >= it.topY - threshold }
-        val activeChip = if (dayIdx < 0) 0 else (dayIdx + 1)
+        val activeChip = if (dayIdx < 0) 0 else dayIdx
         updateDayNavHighlight(activeChip)
-        // La barra rápida (F + 7 días) ya muestra claramente la sección activa sin duplicar líneas
         stickyHeaderDay.visibility = TextView.GONE
     }
 
