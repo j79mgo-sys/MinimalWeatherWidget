@@ -785,19 +785,19 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
 
         @JvmStatic
         fun calculateDayOutdoorBadge(prefs: android.content.SharedPreferences?, maxTempStr: String, minTempStr: String, windSpeed: Int, rainStr: String, uvMax: Int): String {
-            val optMinT = prefs?.getInt("outdoor_temp_opt_min", 10) ?: 10
-            val optMaxT = prefs?.getInt("outdoor_temp_opt_max", 24) ?: 24
-            val redMinT = prefs?.getInt("outdoor_temp_red_min", 4) ?: 4
-            val redMaxT = prefs?.getInt("outdoor_temp_red_max", 31) ?: 31
+            val optMinT = 10
+            val optMaxT = 24
+            val redMinT = 4
+            val redMaxT = 31
 
-            val rainOptMax = (prefs?.getFloat("outdoor_rain_opt_max", 0.0f) ?: 0.0f).toDouble()
-            val rainRedMax = (prefs?.getFloat("outdoor_rain_red_max", 1.5f) ?: 1.5f).toDouble()
+            val rainOptMax = 0.0
+            val rainRedMax = 1.5
 
-            val windOptMax = prefs?.getInt("outdoor_wind_opt_max", 25) ?: 25
-            val windRedMax = prefs?.getInt("outdoor_wind_red_max", 40) ?: 40
+            val windOptMax = 25
+            val windRedMax = 40
 
-            val uvOptMax = prefs?.getInt("outdoor_uv_opt_max", 5) ?: 5
-            val uvRedMax = prefs?.getInt("outdoor_uv_red_max", 8) ?: 8
+            val uvOptMax = 5
+            val uvRedMax = 8
 
             val maxT = maxTempStr.toIntOrNull() ?: 20
             val minT = minTempStr.toIntOrNull() ?: 15
@@ -1655,12 +1655,12 @@ open class WeatherWidgetProvider : AppWidgetProvider() {
                     val hourlyWinds = hourlyObj.optJSONArray("wind_speed_10m")
                     val hourlyUvs = hourlyObj.optJSONArray("uv_index")
 
-                    val optMinT = prefs?.getInt("outdoor_temp_opt_min", 10) ?: 10
-                    val optMaxT = prefs?.getInt("outdoor_temp_opt_max", 24) ?: 24
+                    val optMinT = 10
+                    val optMaxT = 24
 
-                    val rainOptMax = (prefs?.getFloat("outdoor_rain_opt_max", 0.0f) ?: 0.0f).toDouble()
-                    val windOptMax = prefs?.getInt("outdoor_wind_opt_max", 25) ?: 25
-                    val uvOptMax = prefs?.getInt("outdoor_uv_opt_max", 5) ?: 5
+                    val rainOptMax = 0.0
+                    val windOptMax = 25
+                    val uvOptMax = 5
 
                     val startH = if (idx == 0) maxOf(sunriseH, nowHour) else sunriseH
 

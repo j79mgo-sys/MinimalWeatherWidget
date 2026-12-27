@@ -92,7 +92,6 @@ function applyWebStaticLanguage() {
   setText('btnWidgetMode7d', '📅 7 días', '📅 7 days');
   setText('btnWidgetMode24h', '⏱️ 4 días + 24h', '⏱️ 4 days + 24h');
   setText('btnWidgetModeInteractive', '👆 4 días (horas)', '👆 4 days (hourly)');
-  setSel('#cardMasterPanel > .collapsible-header .collapsible-title', '🗂️ Panel de Fichas', '🗂️ Info Cards Panel');
   setSel('#cardDailySummary .collapsible-title', '📋 Resumen del día', '📋 Daily Summary');
   setText('moonCardTitle', '🌙 Luna', '🌙 Moon');
   setSel('.moon-fs-title', '🌙 Luna', '🌙 Moon');
@@ -154,25 +153,27 @@ function renderWebHelpManual(en) {
       <li><b>Custom styling</b>: Configure app and widget theme (Light, Dark or Auto), background opacity, max wind gusts and 4th row in ⚙️ Settings.</li>
     </ul>
 
-    <h4>3. 🗂️ INFO CARDS, RADAR, SEA &amp; AIR</h4>
+    <h4>3. 🧩 INFO ICONS, RADAR, SEA &amp; AIR</h4>
     <ul>
+      <li><b>Scrollable icon grid with live status dots</b>: Below the sticky day bar you'll find quick-access icons (they scroll away smoothly). <b>📋 Summary</b>, <b>⚠️ AEMET</b>, <b>💧 Reservoirs</b>, <b>🌫️ Air</b> and <b>🌋 Quakes</b> show a live status dot (🟢 ok, 🔵 rain, 🟡 warning/pre-alert, 🔴 alert) and open instantly on tap.</li>
       <li><b>Live Radar &amp; Maps (🗺️)</b>: Animated rain radar centered on your location (RainViewer + OpenStreetMap) plus official AEMET and IGN map links.</li>
-      <li><b>Hourly detail &amp; 7-day bar</b>: Jump quickly between days and tap any hour to expand feels-like temperature, gusts, humidity, dew point, cloud layers (low/mid/high) and barometric pressure trend.</li>
+      <li><b>Hourly detail &amp; 7-day bar</b>: Jump quickly between <b>Today</b> and the remaining days and tap any hour to expand feels-like temperature, gusts, humidity, dew point, cloud layers (low/mid/high) and barometric pressure trend.</li>
       <li><b>🌊 Coast &amp; Sea</b>: In coastal locations shows high/low tides, sea water temperature and wave height/period.</li>
-      <li><b>🌫️ Air Quality, Dust &amp; Pollen</b>: Collapsible card with European AQI, Saharan dust (current and 24 h peak), PM10/PM2.5 and pollen levels.</li>
-      <li><b>⚠️ AEMET Warnings &amp; 🏞️ Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET weather alerts, nearby MITECO reservoirs and the 🏞️ national reservoir explorer), and automatically hidden outside Spain.</li>
+      <li><b>🌫️ Air Quality, Dust &amp; Pollen</b>: European AQI, Saharan dust (current and 24 h peak), PM10/PM2.5 and pollen levels.</li>
+      <li><b>⚠️ AEMET Warnings &amp; 💧 Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET alerts, provincial MITECO reservoirs with ≤ 40% pre-alert and ≤ 25% drought alerts based on provincial average, and the 🏞️ national explorer), and hidden outside Spain.</li>
     </ul>
 
-    <h4>4. 🌙 MOON CARD, COMPASS &amp; 📷 LUNAR PHOTO</h4>
+    <h4>4. 🌙 MOON, COMPASS &amp; 🗺️ MOON PHOTO PLANNER</h4>
     <ul>
-      <li><b>🌙 Moon Card &amp; Fullscreen</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
+      <li><b>🌙 Fullscreen Moon View</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
+      <li><b>🗺️ Moon Photo Map Planner (250 m – 2 km)</b>: Plots shooting spots on the map for your lens zoom (up to <b>120x</b>) in automatic time-slider or manual mode, with place/landmark search, <b>🎯 Pin</b> confirmation, saved plans and <b>PDF</b> export.</li>
       <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
       <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
     </ul>
 
     <h4>5. 🏃 OUTDOOR SPORTS &amp; 🌋 EARTHQUAKES</h4>
     <ul>
-      <li><b>Outdoor Sports traffic light (🏃)</b>: Scores every daylight hour against your personal thresholds for temperature, wind, rain and UV.</li>
+      <li><b>Automatic Outdoor Sports traffic light (🏃)</b>: Automatically scores every daylight hour (🟢 optimal, 🟡 moderate, 🔴 unfavorable) using standard criteria for temperature (10–24 °C), rain (0 mm), wind (≤ 25 km/h) and UV (≤ 5). You can also display optimal sport hours on the widget's 4th row from ⚙️ Settings.</li>
       <li><b>🌋 Earthquakes</b>: Recent seismic activity (<b>Nearby</b>, <b>Spain</b> and <b>World</b> via EMSC/USGS + IGN) with detail sheet, map link, custom alerts and a discreet 🌋 badge on widgets.</li>
     </ul>
 
@@ -182,12 +183,12 @@ function renderWebHelpManual(en) {
       <li><b>🔔 Alerts &amp; PWA</b>: Configure imminent rain (1–24 h), 11 tomorrow alert conditions, daily summary time and quiet hours. You can also install this web app as a PWA on your device.</li>
     </ul>
   ` : `
-    <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días (Open-Meteo), radar de lluvia en vivo, calidad del aire y polen, mar y mareas, astronomía lunar avanzada con brújula, sismología global, comparador de favoritos, exportación/compartición y <b>tres modos de widget personalizables</b>. Funciona en todo el mundo con zona horaria automática, idioma bilingüe (Español / English) y, en localidades de España, avisos oficiales de AEMET y estado de embalses.</p>
+    <p><b>Minimal Weather Widget</b> combina previsión meteorológica de 7 días (Open-Meteo), radar de lluvia en vivo, calidad del aire y polen, mar y mareas, astronomía lunar avanzada con brújula y planificador en mapa, sismología global, comparador de favoritos, exportación/compartición y <b>tres modos de widget personalizables</b>. Funciona en todo el mundo con zona horaria automática, idioma bilingüe (Español / English) y, en localidades de España, avisos oficiales de AEMET y estado de embalses.</p>
     <hr/>
     <h4>1. 📍 UBICACIÓN MUNDIAL, FAVORITOS Y COMPARTIR</h4>
     <ul>
       <li><b>GPS (📍) y búsqueda mundial</b>: Detecta tu ubicación automáticamente o busca cualquier ciudad del mundo con ajuste automático de su zona horaria.</li>
-      <li><b>Favoritos (★) y cambio rápido</b>: Guarda tus localidades con ★ para alternar al instante entre GPS y tus ciudades favoritas desde la cabecera.</li>
+      <li><b>Favoritos (★) y cambio rápido</b>: Guarda tus localidades con ★ para alternar al instante entre GPS y tus ciudades favoritas desde la barra de favoritos.</li>
       <li><b>Comparar localidades (📊)</b>: Disponible en la barra de favoritos para comparar de un vistazo la previsión de <b>Hoy</b> o del <b>Fin de semana</b> entre todas tus ciudades guardadas.</li>
       <li><b>Compartir (📤) y Actualizar (🔄)</b>: Comparte el resumen de hoy, del fin de semana o la ficha lunar en un toque. Pulsa 🔄 para forzar una descarga inmediata (en uso normal se respeta una caché eficiente de 1 hora).</li>
     </ul>
@@ -200,25 +201,27 @@ function renderWebHelpManual(en) {
       <li><b>Estilo personalizable</b>: Configura el tema de la app y del widget (Claro, Oscuro o Automático), opacidad de fondo, viento máximo y 4.ª fila en ⚙️ Ajustes.</li>
     </ul>
 
-    <h4>3. 🗂️ PANEL DE FICHAS, RADAR, MAR Y AIRE</h4>
+    <h4>3. 🧩 ICONOS DE FICHAS, RADAR, MAR Y AIRE</h4>
     <ul>
+      <li><b>Cuadrícula de iconos con semáforo en vivo</b>: Debajo de la barra fija de días encontrarás los accesos directos (desaparecen al hacer scroll). Las fichas <b>📋 Resumen</b>, <b>⚠️ AEMET</b>, <b>💧 Embalses</b>, <b>🌫️ Aire</b> y <b>🌋 Sismos</b> muestran un punto de color en tiempo real (🟢 normal, 🔵 lluvia, 🟡 aviso/prealerta, 🔴 alerta) y se abren al instante al tocarlas.</li>
       <li><b>Radar en vivo y Mapas (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con accesos a mapas de AEMET e IGN.</li>
-      <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
+      <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre <b>Hoy</b> y el resto de días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
       <li><b>🌊 Costa y mar</b>: En localidades costeras muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
-      <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
-      <li><b>⚠️ Avisos AEMET y 🏞️ Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses cercanos (MITECO) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
+      <li><b>🌫️ Aire, Calima y Polen</b>: Ficha con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
+      <li><b>⚠️ Avisos AEMET y 💧 Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses provinciales (con prealerta ≤ 40% y sequía ≤ 25% según la media provincial) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
     </ul>
 
-    <h4>4. 🌙 FICHA LUNA, BRÚJULA Y 📷 FOTO LUNAR</h4>
+    <h4>4. 🌙 LUNA, BRÚJULA Y 🗺️ PLANIFICADOR FOTO LUNA</h4>
     <ul>
-      <li><b>🌙 Tarjeta Luna y pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+      <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+      <li><b>🗺️ Planificador Foto Luna en mapa (250 m – 2 km)</b>: Calcula en el mapa la línea de puntos desde donde disparar con tu zoom (hasta <b>120x</b>) en modo automático por hora o manual, con buscador de monumentos/lugares, botón <b>🎯 Fijar</b>, guardado de planes y exportación a <b>PDF</b>.</li>
       <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
       <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
     </ul>
 
     <h4>5. 🏃 DEPORTE AL AIRE LIBRE Y 🌋 TERREMOTOS</h4>
     <ul>
-      <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
+      <li><b>Semáforo deportivo automático (🏃)</b>: Evalúa automáticamente cada hora diurna (🟢 óptimo, 🟡 moderado, 🔴 desfavorable) con criterios estándar de temperatura (10–24 °C), lluvia (0 mm), viento (≤ 25 km/h) y UV (≤ 5). También puedes mostrar las horas óptimas en la 4.ª fila del widget desde ⚙️ Ajustes.</li>
       <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con ficha detallada, enlace al mapa, avisos configurables e indicador discreto 🌋 en los widgets.</li>
     </ul>
 
@@ -1137,21 +1140,10 @@ function renderReservoirsList(commIdx, provIdx, backToCommunities = false) {
 // TARJETAS PLEGABLES (Estado guardado igual que en MainActivity.kt)
 // =========================================================================
 function initCollapsibleCards() {
-  const specs = [
-    { key: 'card_open_master_panel', body: 'masterPanelBody', arrow: 'masterPanelArrow', def: false },
-    { key: 'card_open_daily_summary', body: 'dailySummaryBody', arrow: 'dailySummaryArrow', def: false },
-    { key: 'card_open_warnings', body: 'warningsBody', arrow: 'warningsArrow', def: false },
-    { key: 'card_open_reservoirs', body: 'embalsesBody', arrow: 'embalsesArrow', def: false },
-    { key: 'card_open_air_quality', body: 'airQualityBody', arrow: 'airQualityArrow', def: false },
-    { key: 'card_open_earthquakes', body: 'earthquakesBody', arrow: 'earthquakesArrow', def: false },
-    { key: 'card_open_moon', body: 'moonBody', arrow: 'moonArrow', def: false }
-  ];
-  for (const s of specs) {
-    const isOpen = getBoolCfg(s.key, s.def);
-    const bodyEl = document.getElementById(s.body);
-    const arrowEl = document.getElementById(s.arrow);
-    if (bodyEl) bodyEl.style.display = isOpen ? 'block' : 'none';
-    if (arrowEl) arrowEl.textContent = isOpen ? '▼' : '▶';
+  const bodies = ['dailySummaryBody', 'warningsBody', 'embalsesBody', 'airQualityBody', 'earthquakesBody', 'moonBody'];
+  for (const bodyId of bodies) {
+    const bodyEl = document.getElementById(bodyId);
+    if (bodyEl) bodyEl.style.display = 'block';
   }
 }
 
@@ -1411,7 +1403,7 @@ async function refreshData(forceRefresh = false) {
       throw new Error('Respuesta incompleta de Open-Meteo');
     }
 
-    const nowStr = new Date().toLocaleTimeString(isEnglish() ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' });
+    const nowStr = new Date().toLocaleTimeString(isWebEnglish() ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' });
     localStorage.setItem('om_cache_key', cacheKey);
     localStorage.setItem('om_cache_time', String(Date.now()));
     localStorage.setItem('om_cache_time_str', nowStr);
@@ -1450,8 +1442,8 @@ function renderAllFromData(data, marineData, forceRefresh = false) {
   document.getElementById('currentCityLabel').textContent = currentCity;
   updateStarIconState();
   rebuildFavChipsBar();
-  renderWidgetScrollable(data);
-  renderSmartDailySummary(data);
+  try { renderWidgetScrollable(data); } catch (e) { console.error('Error widget:', e); }
+  try { renderSmartDailySummary(data); } catch (e) { console.error('Error resumen:', e); }
   if (inSpain) {
     loadOfficialAemetWarningsCard(forceRefresh);
     renderProvinceReservoirsCard(currentCity);
@@ -1461,7 +1453,7 @@ function renderAllFromData(data, marineData, forceRefresh = false) {
   }
   loadAirQualityForCurrentLocation(false);
   loadEarthquakesForCurrentLocation(false);
-  renderMoonCard(data);
+  try { renderMoonCard(data); } catch (e) { console.error('Error ficha luna:', e); }
   render168HoursTimeline(data, marineData || { tides: {}, dailySummary: {} });
   if (!initialScrollResetDone) {
     initialScrollResetDone = true;
@@ -1513,11 +1505,11 @@ function renderWidgetScrollable(data) {
   const nowHour = nowParts.hour;
   const nowMins = nowParts.hour * 60 + nowParts.minute;
 
-  const optMinT = getNumCfg('outdoor_temp_opt_min', 10);
-  const optMaxT = getNumCfg('outdoor_temp_opt_max', 24);
-  const rainOptMax = getNumCfg('outdoor_rain_opt_max', 0);
-  const windOptMax = getNumCfg('outdoor_wind_opt_max', 25);
-  const uvOptMax = getNumCfg('outdoor_uv_opt_max', 5);
+  const optMinT = 10;
+  const optMaxT = 24;
+  const rainOptMax = 0;
+  const windOptMax = 25;
+  const uvOptMax = 5;
 
   lastWidgetDays = [];
   const dayInnerHtmls = [];
@@ -3409,54 +3401,24 @@ function checkImminentRainWeb(data) {
 }
 
 // =========================================================================
-// 7. MATRIZ DEPORTES AL AIRE LIBRE (🏃) — Clon 1:1 de Android
+// 7. SEMÁFORO DEPORTE AL AIRE LIBRE (🏃) — Parámetros estándar fijos
 // =========================================================================
-function openSportsModal() {
-  document.getElementById('cfgOptMinT').value = getNumCfg('outdoor_temp_opt_min', 10);
-  document.getElementById('cfgOptMaxT').value = getNumCfg('outdoor_temp_opt_max', 24);
-  document.getElementById('cfgRedMinT').value = getNumCfg('outdoor_temp_red_min', 4);
-  document.getElementById('cfgRedMaxT').value = getNumCfg('outdoor_temp_red_max', 31);
-  document.getElementById('cfgWindOptMax').value = getNumCfg('outdoor_wind_opt_max', 25);
-  document.getElementById('cfgWindRedMax').value = getNumCfg('outdoor_wind_red_max', 40);
-  document.getElementById('cfgUvOptMax').value = getNumCfg('outdoor_uv_opt_max', 5);
-  document.getElementById('cfgUvRedMax').value = getNumCfg('outdoor_uv_red_max', 7);
-  document.getElementById('cfgRainOptMax').value = getNumCfg('outdoor_rain_opt_max', 0);
-  document.getElementById('cfgRainRedMax').value = getNumCfg('outdoor_rain_red_max', 1.5);
-  openModal('modalSports');
-}
-
-function saveSportsConfig() {
-  localStorage.setItem('outdoor_temp_opt_min', document.getElementById('cfgOptMinT').value);
-  localStorage.setItem('outdoor_temp_opt_max', document.getElementById('cfgOptMaxT').value);
-  localStorage.setItem('outdoor_temp_red_min', document.getElementById('cfgRedMinT').value);
-  localStorage.setItem('outdoor_temp_red_max', document.getElementById('cfgRedMaxT').value);
-  localStorage.setItem('outdoor_wind_opt_max', document.getElementById('cfgWindOptMax').value);
-  localStorage.setItem('outdoor_wind_red_max', document.getElementById('cfgWindRedMax').value);
-  localStorage.setItem('outdoor_uv_opt_max', document.getElementById('cfgUvOptMax').value);
-  localStorage.setItem('outdoor_uv_red_max', document.getElementById('cfgUvRedMax').value);
-  localStorage.setItem('outdoor_rain_opt_max', document.getElementById('cfgRainOptMax').value);
-  localStorage.setItem('outdoor_rain_red_max', document.getElementById('cfgRainRedMax').value);
-  closeModal('modalSports');
-  if (lastWeatherData) renderAllFromData(lastWeatherData, lastMarineData);
-  showToast('Matriz de configuración guardada');
-}
-
 function evaluateSportsTrafficLight(temp, wind, rain, uv) {
-  const optMinT = getNumCfg('outdoor_temp_opt_min', 10);
-  const optMaxT = getNumCfg('outdoor_temp_opt_max', 24);
-  const redMinT = getNumCfg('outdoor_temp_red_min', 4);
-  const redMaxT = getNumCfg('outdoor_temp_red_max', 31);
-  const windOptMax = getNumCfg('outdoor_wind_opt_max', 25);
-  const windRedMax = getNumCfg('outdoor_wind_red_max', 40);
-  const rainOptMax = getNumCfg('outdoor_rain_opt_max', 0);
-  const rainRedMax = getNumCfg('outdoor_rain_red_max', 1.5);
-  const uvOptMax = getNumCfg('outdoor_uv_opt_max', 5);
-  const uvRedMax = getNumCfg('outdoor_uv_red_max', 7);
+  const optMinT = 10;
+  const optMaxT = 24;
+  const redMinT = 4;
+  const redMaxT = 31;
+  const windOptMax = 25;
+  const windRedMax = 40;
+  const rainOptMax = 0;
+  const rainRedMax = 1.5;
+  const uvOptMax = 5;
+  const uvRedMax = 8;
 
   const tLvl = (temp >= optMinT && temp <= optMaxT) ? 2 : ((temp >= redMinT && temp <= redMaxT) ? 1 : 0);
   const rLvl = (rain <= rainOptMax) ? 2 : ((rain <= rainRedMax) ? 1 : 0);
   const wLvl = (wind <= windOptMax) ? 2 : ((wind <= windRedMax) ? 1 : 0);
-  const uvLvl = (uv <= uvOptMax) ? 2 : ((uv <= uvRedMax) ? 1 : 0);
+  const uvLvl = (uv <= uvOptMax) ? 2 : ((uv < uvRedMax) ? 1 : 0);
 
   const minLvl = Math.min(tLvl, rLvl, wLvl, uvLvl);
   if (minLvl === 2) return '🟢';
@@ -4074,23 +4036,7 @@ async function loadEarthquakesForCurrentLocation(forceRefresh = false) {
 }
 
 function openEarthquakesCard() {
-  const masterBody = document.getElementById('masterPanelBody');
-  const masterArrow = document.getElementById('masterPanelArrow');
-  if (masterBody) masterBody.style.display = 'block';
-  if (masterArrow) masterArrow.textContent = '▼';
-  localStorage.setItem('card_open_master_panel', 'true');
-
-  const bodyEl = document.getElementById('earthquakesBody');
-  const arrowEl = document.getElementById('earthquakesArrow');
-  if (bodyEl) bodyEl.style.display = 'block';
-  if (arrowEl) arrowEl.textContent = '▼';
-  localStorage.setItem('card_open_earthquakes', 'true');
-  const card = document.getElementById('cardEarthquakes');
-  if (card) {
-    const stickyH = (document.getElementById('stickyHeader')?.offsetHeight || 150) + 6;
-    const topY = card.getBoundingClientRect().top + window.scrollY - stickyH;
-    window.scrollTo({ top: Math.max(0, topY), behavior: 'smooth' });
-  }
+  openFichaModal('cardEarthquakes');
 }
 
 function showQuakeDetailModal(index) {
@@ -4405,7 +4351,7 @@ function fmtHoursCompactWeb(mins) {
 }
 
 function fmtEpochMadridHm(epochSec) {
-  return new Date(epochSec * 1000).toLocaleTimeString(isEnglish() ? 'en-GB' : 'es-ES', {
+  return new Date(epochSec * 1000).toLocaleTimeString(isWebEnglish() ? 'en-GB' : 'es-ES', {
     timeZone: getActiveTimeZone(),
     hour: '2-digit',
     minute: '2-digit',

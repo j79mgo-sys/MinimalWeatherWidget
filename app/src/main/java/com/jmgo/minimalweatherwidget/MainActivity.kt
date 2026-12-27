@@ -1270,25 +1270,27 @@ class MainActivity : ComponentActivity() {
               <li><b>Instalación y estilo</b>: Añade cualquier widget desde ⚙️ Ajustes (<b>➕ Añadir widget a la pantalla de inicio</b>) y configura tema (Claro, Oscuro o Automático), opacidad del fondo (0%–100%), viento máximo y 4.ª fila.</li>
             </ul>
 
-            <h4 style="color:$hColor;">3. 🗂️ PANEL DE FICHAS, RADAR, MAR Y AIRE</h4>
+            <h4 style="color:$hColor;">3. 🧩 ICONOS DE FICHAS, RADAR, MAR Y AIRE</h4>
             <ul>
+              <li><b>Cuadrícula de iconos con semáforo en vivo</b>: Debajo de la barra fija de días encontrarás los accesos directos (desaparecen al hacer scroll). Las fichas <b>📋 Resumen</b>, <b>⚠️ AEMET</b>, <b>💧 Embalses</b>, <b>🌫️ Aire</b> y <b>🌋 Sismos</b> muestran un punto de color en tiempo real (🟢 normal, 🔵 lluvia, 🟡 aviso/prealerta, 🔴 alerta) y se abren al instante al tocarlas.</li>
               <li><b>Radar en vivo y Mapas (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con mapas oficiales de AEMET e IGN.</li>
-              <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
+              <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre <b>Hoy</b> y el resto de días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
               <li><b>🌊 Costa y mar</b>: En localidades costeras muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
-              <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
-              <li><b>⚠️ Avisos AEMET y 🏞️ Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses cercanos (MITECO) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
+              <li><b>🌫️ Aire, Calima y Polen</b>: Ficha con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
+              <li><b>⚠️ Avisos AEMET y 💧 Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET y el estado de embalses provincial (con aviso de prealerta ≤ 40% y sequía ≤ 25% según la media provincial, más acceso a otras provincias). Fuera de España se ocultan automáticamente.</li>
             </ul>
 
-            <h4 style="color:$hColor;">4. 🌙 FICHA LUNA, BRÚJULA Y 📷 FOTO LUNAR</h4>
+            <h4 style="color:$hColor;">4. 🌙 LUNA, BRÚJULA Y 🗺️ PLANIFICADOR FOTO LUNA</h4>
             <ul>
-              <li><b>🌙 Tarjeta Luna y pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+              <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+              <li><b>🗺️ Planificador Foto Luna en mapa (250 m – 2 km)</b>: Calcula en el mapa la línea de puntos desde donde disparar con tu zoom (hasta <b>120x</b>) en modo automático por hora o manual, con buscador de monumentos/lugares, botón <b>🎯 Fijar</b>, guardado de planes y exportación a <b>PDF</b>.</li>
               <li><b>🧭 Brújula de horizonte</b>: Apunta el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
               <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
             </ul>
 
             <h4 style="color:$hColor;">5. 🏃 DEPORTE AL AIRE LIBRE Y 🌋 TERREMOTOS</h4>
             <ul>
-              <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
+              <li><b>Semáforo deportivo automático (🏃)</b>: Evalúa automáticamente cada hora diurna (🟢 óptimo, 🟡 moderado, 🔴 desfavorable) con criterios estándar de temperatura (10–24 °C), lluvia (0 mm), viento (≤ 25 km/h) y UV (≤ 5). También puedes mostrar las horas óptimas en la 4.ª fila del widget desde ⚙️ Ajustes.</li>
               <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con ficha detallada, mapa, avisos configurables e indicador discreto 🌋 en los widgets.</li>
             </ul>
 
@@ -1297,20 +1299,20 @@ class MainActivity : ComponentActivity() {
               <li><b>🎨 Apariencia e Idioma</b>: Configura el tema de la app (Claro / Oscuro / Automático) y el idioma (<b>Automático / Español / English</b>).</li>
               <li><b>📌 Notificaciones en tiempo real</b>: Notificación permanente (Tª actual y UV ≥ 3), aviso de <b>lluvia inminente</b> (1–24 h de antelación) y avisos oficiales AEMET al instante (en España).</li>
               <li><b>🔔 Avisos para mañana y silencio nocturno</b>: 11 condiciones configurables, hora exacta del resumen diario y horario silencioso nocturno.</li>
-              <li><b>🌐 Versión Web</b>: Abre o comparte la versión Web / PWA directamente desde la cabecera.</li>
+              <li><b>🌐 Versión Web</b>: Abre o comparte la versión Web / PWA directamente desde la cuadrícula de iconos.</li>
             </ul>
         """.trimIndent()
 
         val htmlEn = """
             <h3>📖 USER MANUAL &amp; GUIDE</h3>
-            <p><b>Minimal Weather Widget</b> combines 7-day weather forecasts (Open-Meteo), live rain radar, air quality &amp; pollen, sea &amp; tides, advanced lunar astronomy with compass, global earthquakes, favorites comparison, smart notifications and <b>three customizable widgets</b>. Works worldwide with automatic time zones, bilingual support (English / Spanish), and official AEMET warnings &amp; reservoirs when viewing locations in Spain.</p>
+            <p><b>Minimal Weather Widget</b> combines 7-day weather forecasts (Open-Meteo), live rain radar, air quality &amp; pollen, sea &amp; tides, advanced lunar astronomy with compass and map photo planner, global earthquakes, favorites comparison, smart notifications and <b>three customizable widgets</b>. Works worldwide with automatic time zones, bilingual support (English / Spanish), and official AEMET warnings &amp; reservoirs when viewing locations in Spain.</p>
 
             <hr/>
 
             <h4 style="color:$hColor;">1. 📍 WORLDWIDE LOCATION, FAVORITES &amp; SHARING</h4>
             <ul>
               <li><b>GPS (📍) &amp; global search</b>: Automatically uses your location or lets you search any city worldwide with automatic local time zone detection.</li>
-              <li><b>Favorites (★) &amp; quick switch</b>: Star your favorite places to switch between GPS and saved cities in one tap from the header chips.</li>
+              <li><b>Favorites (★) &amp; quick switch</b>: Star your favorite places to switch between GPS and saved cities in one tap from the favorites bar.</li>
               <li><b>Compare locations (📊)</b>: Available in the favorites bar to compare <b>Today</b> or <b>Weekend</b> weather across all your saved cities at a glance.</li>
               <li><b>Share (📤) &amp; Refresh (🔄)</b>: Share today's summary, weekend outlook or the Moon card in one tap. Pull down or tap 🔄 to force an immediate update (normal use respects an efficient 1-hour cache).</li>
             </ul>
@@ -1323,25 +1325,27 @@ class MainActivity : ComponentActivity() {
               <li><b>Easy setup &amp; styling</b>: Add any widget directly from ⚙️ Settings (<b>➕ Add widget to home screen</b>) and customize theme (Light, Dark or Auto), background opacity (0%–100%), max wind gusts and 4th row.</li>
             </ul>
 
-            <h4 style="color:$hColor;">3. 🗂️ INFO CARDS, RADAR, SEA &amp; AIR</h4>
+            <h4 style="color:$hColor;">3. 🧩 INFO ICONS, RADAR, SEA &amp; AIR</h4>
             <ul>
+              <li><b>Scrollable icon grid with live status dots</b>: Below the sticky day bar you'll find quick-access icons (they scroll away smoothly). <b>📋 Summary</b>, <b>⚠️ AEMET</b>, <b>💧 Reservoirs</b>, <b>🌫️ Air</b> and <b>🌋 Quakes</b> show a live status dot (🟢 ok, 🔵 rain, 🟡 warning/pre-alert, 🔴 alert) and open instantly on tap.</li>
               <li><b>Live Radar &amp; Maps (🗺️)</b>: Animated rain radar centered on your location (RainViewer + OpenStreetMap) plus official weather and seismic map links.</li>
-              <li><b>Hourly detail &amp; 7-day bar</b>: Jump quickly between days and tap any hour to expand feels-like temperature, gusts, humidity, dew point, cloud layers (low/mid/high) and barometric pressure trend.</li>
+              <li><b>Hourly detail &amp; 7-day bar</b>: Jump quickly between <b>Today</b> and the remaining days and tap any hour to expand feels-like temperature, gusts, humidity, dew point, cloud layers (low/mid/high) and barometric pressure trend.</li>
               <li><b>🌊 Coast &amp; Sea</b>: In coastal locations shows high/low tides, sea water temperature and wave height/period.</li>
-              <li><b>🌫️ Air Quality, Dust &amp; Pollen</b>: Collapsible card with European AQI, Saharan dust (current and 24 h peak), PM10/PM2.5 and pollen levels.</li>
-              <li><b>⚠️ AEMET Warnings &amp; 🏞️ Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET weather alerts, nearby MITECO reservoirs and the 🏞️ national reservoir explorer), and automatically hidden outside Spain.</li>
+              <li><b>🌫️ Air Quality, Dust &amp; Pollen</b>: European AQI, Saharan dust (current and 24 h peak), PM10/PM2.5 and pollen levels.</li>
+              <li><b>⚠️ AEMET Warnings &amp; 💧 Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET alerts and provincial MITECO reservoirs with ≤ 40% pre-alert and ≤ 25% drought alerts based on provincial average, plus other provinces explorer), and hidden outside Spain.</li>
             </ul>
 
-            <h4 style="color:$hColor;">4. 🌙 MOON CARD, COMPASS &amp; 📷 LUNAR PHOTO</h4>
+            <h4 style="color:$hColor;">4. 🌙 MOON, COMPASS &amp; 🗺️ MOON PHOTO PLANNER</h4>
             <ul>
-              <li><b>🌙 Moon Card &amp; Fullscreen</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
+              <li><b>🌙 Fullscreen Moon View</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
+              <li><b>🗺️ Moon Photo Map Planner (250 m – 2 km)</b>: Plots shooting spots on the map for your lens zoom (up to <b>120x</b>) in automatic time-slider or manual mode, with place/landmark search, <b>🎯 Pin</b> confirmation, saved plans and <b>PDF</b> export.</li>
               <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
               <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
             </ul>
 
             <h4 style="color:$hColor;">5. 🏃 OUTDOOR SPORTS &amp; 🌋 EARTHQUAKES</h4>
             <ul>
-              <li><b>Outdoor Sports traffic light (🏃)</b>: Scores every daylight hour against your personal thresholds for temperature, wind, rain and UV.</li>
+              <li><b>Automatic Outdoor Sports traffic light (🏃)</b>: Automatically scores every daylight hour (🟢 optimal, 🟡 moderate, 🔴 unfavorable) using standard criteria for temperature (10–24 °C), rain (0 mm), wind (≤ 25 km/h) and UV (≤ 5). You can also display optimal sport hours on the widget's 4th row from ⚙️ Settings.</li>
               <li><b>🌋 Earthquakes</b>: Recent seismic activity (<b>Nearby</b>, <b>Spain</b> and <b>World</b> via EMSC/USGS + IGN) with detail sheet, map link, custom alerts and a discreet 🌋 badge on widgets.</li>
             </ul>
 
@@ -1350,7 +1354,7 @@ class MainActivity : ComponentActivity() {
               <li><b>🎨 Appearance &amp; Language</b>: Choose App theme (Light / Dark / Auto) and language (<b>Auto / Español / English</b>).</li>
               <li><b>📌 Real-time notifications</b>: Ongoing notification (current temp &amp; UV ≥ 3), <b>imminent rain alert</b> (1–24 h lead time) and instant official AEMET alerts (in Spain).</li>
               <li><b>🔔 Tomorrow's alerts &amp; quiet hours</b>: 11 configurable weather conditions, exact daily summary time and overnight quiet hours.</li>
-              <li><b>🌐 Web Version</b>: Open or share the companion Web / PWA version directly from the header.</li>
+              <li><b>🌐 Web Version</b>: Open or share the companion Web / PWA version directly from the icon grid.</li>
             </ul>
         """.trimIndent()
 
@@ -2177,21 +2181,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun calculateOutdoorItemScore(item: TimelineItem): Double {
-        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
+        val optMinT = 10
+        val optMaxT = 24
+        val redMinT = 4
+        val redMaxT = 31
 
-        val optMinT = prefs.getInt("outdoor_temp_opt_min", 10)
-        val optMaxT = prefs.getInt("outdoor_temp_opt_max", 24)
-        val redMinT = prefs.getInt("outdoor_temp_red_min", 4)
-        val redMaxT = prefs.getInt("outdoor_temp_red_max", 31)
+        val rainOptMax = 0.0
+        val rainRedMax = 1.5
 
-        val rainOptMax = prefs.getFloat("outdoor_rain_opt_max", 0.0f).toDouble()
-        val rainRedMax = prefs.getFloat("outdoor_rain_red_max", 1.5f).toDouble()
+        val windOptMax = 25
+        val windRedMax = 40
 
-        val windOptMax = prefs.getInt("outdoor_wind_opt_max", 25)
-        val windRedMax = prefs.getInt("outdoor_wind_red_max", 40)
-
-        val uvOptMax = prefs.getInt("outdoor_uv_opt_max", 5)
-        val uvRedMax = prefs.getInt("outdoor_uv_red_max", 8)
+        val uvOptMax = 5
+        val uvRedMax = 8
 
         val t = parseTempInt(item.temp)
         val w = parseWindInt(item.wind)
@@ -2322,214 +2324,6 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.widget.Toast.makeText(this, "Error al abrir la versión web", android.widget.Toast.LENGTH_SHORT).show()
         }
-    }
-
-    private fun showOutdoorSportsSettingsDialog() {
-        val prefs = getSharedPreferences("minimal_widget_prefs", Context.MODE_PRIVATE)
-
-        val currentOptMinT = prefs.getInt("outdoor_temp_opt_min", 10)
-        val currentOptMaxT = prefs.getInt("outdoor_temp_opt_max", 24)
-        val currentRedMinT = prefs.getInt("outdoor_temp_red_min", 4)
-        val currentRedMaxT = prefs.getInt("outdoor_temp_red_max", 31)
-
-        val currentRainOptMax = prefs.getFloat("outdoor_rain_opt_max", 0.0f)
-        val currentRainRedMax = prefs.getFloat("outdoor_rain_red_max", 1.5f)
-
-        val currentWindOptMax = prefs.getInt("outdoor_wind_opt_max", 25)
-        val currentWindRedMax = prefs.getInt("outdoor_wind_red_max", 40)
-
-        val currentUvOptMax = prefs.getInt("outdoor_uv_opt_max", 5)
-        val currentUvRedMax = prefs.getInt("outdoor_uv_red_max", 7)
-
-        val scrollView = android.widget.ScrollView(this)
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(10))
-        }
-        scrollView.addView(layout)
-
-        fun createSectionTitle(title: String) {
-            val tv = TextView(this@MainActivity).apply {
-                text = title
-                textSize = 15f
-                setTextColor(Color.parseColor("#2B6CB0"))
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, dp(12), 0, dp(4))
-            }
-            layout.addView(tv)
-        }
-
-        fun createSingleColorRow(iconEmoji: String, labelText: String, initialVal: String): EditText {
-            val row = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(3), 0, dp(3))
-            }
-
-            val tvIcon = TextView(this@MainActivity).apply {
-                text = iconEmoji
-                textSize = 15f
-                setPadding(0, 0, dp(6), 0)
-            }
-
-            val tvLabel = TextView(this@MainActivity).apply {
-                text = labelText
-                textSize = 13.5f
-                setTextColor(Color.parseColor("#2D3748"))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
-            }
-
-            val et = EditText(this@MainActivity).apply {
-                setText(initialVal)
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
-                textSize = 13.5f
-                gravity = Gravity.CENTER
-                minWidth = dp(55)
-            }
-
-            row.addView(tvIcon)
-            row.addView(tvLabel)
-            row.addView(et)
-            layout.addView(row)
-            return et
-        }
-
-        fun createInfoRow(iconEmoji: String, infoText: String) {
-            val row = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(3), 0, dp(3))
-            }
-
-            val tvIcon = TextView(this@MainActivity).apply {
-                text = iconEmoji
-                textSize = 15f
-                setPadding(0, 0, dp(6), 0)
-            }
-
-            val tvLabel = TextView(this@MainActivity).apply {
-                text = infoText
-                textSize = 13f
-                setTextColor(Color.parseColor("#C62828"))
-            }
-
-            row.addView(tvIcon)
-            row.addView(tvLabel)
-            layout.addView(row)
-        }
-
-        fun createRangeColorRow(iconEmoji: String, labelText: String, initialMin: String, initialMax: String): Pair<EditText, EditText> {
-            val row = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(3), 0, dp(3))
-            }
-
-            val tvIcon = TextView(this@MainActivity).apply {
-                text = iconEmoji
-                textSize = 15f
-                setPadding(0, 0, dp(6), 0)
-            }
-
-            val tvLabel = TextView(this@MainActivity).apply {
-                text = labelText
-                textSize = 13f
-                setTextColor(Color.parseColor("#2D3748"))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
-            }
-
-            val etMin = EditText(this@MainActivity).apply {
-                setText(initialMin)
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
-                textSize = 13f
-                gravity = Gravity.CENTER
-                minWidth = dp(45)
-            }
-
-            val tvTo = TextView(this@MainActivity).apply {
-                text = "a"
-                textSize = 13f
-                setTextColor(Color.parseColor("#718096"))
-                setPadding(dp(4), 0, dp(4), 0)
-            }
-
-            val etMax = EditText(this@MainActivity).apply {
-                setText(initialMax)
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
-                textSize = 13f
-                gravity = Gravity.CENTER
-                minWidth = dp(45)
-            }
-
-            row.addView(tvIcon)
-            row.addView(tvLabel)
-            row.addView(etMin)
-            row.addView(tvTo)
-            row.addView(etMax)
-            layout.addView(row)
-            return Pair(etMin, etMax)
-        }
-
-        // Section 1: Temperature
-        createSectionTitle("🌡️ Sensación Térmica / Temperatura (°C)")
-        val (etOptMinT, etOptMaxT) = createRangeColorRow("🟢", "Excelente (Rango °C):", currentOptMinT.toString(), currentOptMaxT.toString())
-        val (etRedMinT, etRedMaxT) = createRangeColorRow("🟠", "Moderado (Rango °C):", currentRedMinT.toString(), currentRedMaxT.toString())
-        createInfoRow("🔴", "Poco Favorable (< Moderado Mín o > Moderado Máx)")
-
-        // Section 2: Wind
-        createSectionTitle("💨 Viento (km/h)")
-        val etWindOptMax = createSingleColorRow("🟢", "Excelente (Hasta km/h):", currentWindOptMax.toString())
-        val etWindRedMax = createSingleColorRow("🟠", "Moderado (Hasta km/h):", currentWindRedMax.toString())
-        createInfoRow("🔴", "Poco Favorable (> Moderado)")
-
-        // Section 3: UV
-        createSectionTitle("☀️ Índice Radiación UV")
-        val etUvOptMax = createSingleColorRow("🟢", "Excelente (Hasta):", currentUvOptMax.toString())
-        val etUvRedMax = createSingleColorRow("🟠", "Moderado (Hasta):", currentUvRedMax.toString())
-        createInfoRow("🔴", "Poco Favorable (> Moderado)")
-
-        // Section 4: Rain
-        createSectionTitle("🌧️ Lluvia / Precipitación (mm/h)")
-        val etRainOptMax = createSingleColorRow("🟢", "Excelente (Hasta mm/h):", currentRainOptMax.toString())
-        val etRainRedMax = createSingleColorRow("🟠", "Moderado (Hasta mm/h):", currentRainRedMax.toString())
-        createInfoRow("🔴", "Poco Favorable (> Moderado)")
-
-        AlertDialog.Builder(this)
-            .setTitle("🏃 Matriz Deportes al Aire Libre")
-            .setView(scrollView)
-            .setPositiveButton("Guardar") { _, _ ->
-                val newOptMinT = etOptMinT.text.toString().toIntOrNull() ?: 10
-                val newOptMaxT = etOptMaxT.text.toString().toIntOrNull() ?: 24
-                val newRedMinT = etRedMinT.text.toString().toIntOrNull() ?: 4
-                val newRedMaxT = etRedMaxT.text.toString().toIntOrNull() ?: 31
-
-                val newRainOptMax = etRainOptMax.text.toString().toFloatOrNull() ?: 0.0f
-                val newRainRedMax = etRainRedMax.text.toString().toFloatOrNull() ?: 1.5f
-
-                val newWindOptMax = etWindOptMax.text.toString().toIntOrNull() ?: 25
-                val newWindRedMax = etWindRedMax.text.toString().toIntOrNull() ?: 40
-
-                val newUvOptMax = etUvOptMax.text.toString().toIntOrNull() ?: 5
-                val newUvRedMax = etUvRedMax.text.toString().toIntOrNull() ?: 7
-
-                prefs.edit()
-                    .putInt("outdoor_temp_opt_min", newOptMinT)
-                    .putInt("outdoor_temp_opt_max", newOptMaxT)
-                    .putInt("outdoor_temp_red_min", newRedMinT)
-                    .putInt("outdoor_temp_red_max", newRedMaxT)
-                    .putFloat("outdoor_rain_opt_max", newRainOptMax)
-                    .putFloat("outdoor_rain_red_max", newRainRedMax)
-                    .putInt("outdoor_wind_opt_max", newWindOptMax)
-                    .putInt("outdoor_wind_red_max", newWindRedMax)
-                    .putInt("outdoor_uv_opt_max", newUvOptMax)
-                    .putInt("outdoor_uv_red_max", newUvRedMax)
-                    .apply()
-
-                android.widget.Toast.makeText(this, "Matriz de configuración guardada", android.widget.Toast.LENGTH_SHORT).show()
-                checkCacheAndLoadData(forceRefresh = true)
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
     }
 
     private fun showReservoirsCommunitiesDialog() {
@@ -3055,14 +2849,7 @@ class MainActivity : ComponentActivity() {
             }.root
         )
 
-        // 3. Deportes al aire libre
-        tilesList.add(
-            createMainIconTile("🏃", AppLang.tr(this, "Deportes", "Sports")) {
-                showOutdoorSportsSettingsDialog()
-            }.root
-        )
-
-        // 4. Versión Web
+        // 3. Versión Web
         tilesList.add(
             createMainIconTile("🌐", AppLang.tr(this, "Web", "Web")) {
                 openWebVersion()

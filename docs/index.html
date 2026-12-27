@@ -51,10 +51,6 @@
         <span class="tile-emoji">🏞️</span>
         <span class="tile-label" data-es="España" data-en="Spain">España</span>
       </button>
-      <button type="button" class="main-icon-tile" title="Matriz Deportes al Aire Libre" onclick="openSportsModal()">
-        <span class="tile-emoji">🏃</span>
-        <span class="tile-label" data-es="Deportes" data-en="Sports">Deportes</span>
-      </button>
 
       <button type="button" class="main-icon-tile tile-ficha tile-status-ok" id="tileSummary" title="Resumen del día" onclick="openFichaModal('cardDailySummary')">
         <span class="tile-dot"></span>
@@ -448,77 +444,6 @@
     </div>
   </div>
 
-  <!-- MODAL: MATRIZ DEPORTES AL AIRE LIBRE (🏃) — Clon exacto de Android -->
-  <div class="modal" id="modalSports">
-    <div class="modal-content modal-tall">
-      <div class="modal-header">
-        <span class="modal-title">🏃 Matriz Deportes al Aire Libre</span>
-        <button class="close-btn" onclick="closeModal('modalSports')">×</button>
-      </div>
-
-      <div class="settings-section-title">🌡️ Temperatura (°C)</div>
-      <div class="settings-card">
-        <div class="inline-pair-row">
-          <span>🟢 Excelente:</span>
-          <input type="number" id="cfgOptMinT" class="num-input-sm">
-          <span>a</span>
-          <input type="number" id="cfgOptMaxT" class="num-input-sm">
-        </div>
-        <div class="inline-pair-row">
-          <span>🟠 Moderado:</span>
-          <input type="number" id="cfgRedMinT" class="num-input-sm">
-          <span>a</span>
-          <input type="number" id="cfgRedMaxT" class="num-input-sm">
-        </div>
-        <div class="red-hint">🔴 Poco Favorable (&lt; Moderado Mín o &gt; Moderado Máx)</div>
-      </div>
-
-      <div class="settings-section-title">💨 Viento (km/h)</div>
-      <div class="settings-card">
-        <div class="inline-pair-row" style="justify-content:space-between;">
-          <span>🟢 Excelente (Hasta km/h):</span>
-          <input type="number" id="cfgWindOptMax" class="num-input-sm">
-        </div>
-        <div class="inline-pair-row" style="justify-content:space-between;">
-          <span>🟠 Moderado (Hasta km/h):</span>
-          <input type="number" id="cfgWindRedMax" class="num-input-sm">
-        </div>
-        <div class="red-hint">🔴 Poco Favorable (&gt; Moderado)</div>
-      </div>
-
-      <div class="settings-section-title">☀️ Índice Radiación UV</div>
-      <div class="settings-card">
-        <div class="inline-pair-row" style="justify-content:space-between;">
-          <span>🟢 Excelente (Hasta):</span>
-          <input type="number" id="cfgUvOptMax" class="num-input-sm">
-        </div>
-        <div class="inline-pair-row" style="justify-content:space-between;">
-          <span>🟠 Moderado (Hasta):</span>
-          <input type="number" id="cfgUvRedMax" class="num-input-sm">
-        </div>
-        <div class="red-hint">🔴 Poco Favorable (&gt; Moderado)</div>
-      </div>
-
-      <div class="settings-section-title">🌧️ Lluvia / Precipitación (mm/h)</div>
-      <div class="settings-card">
-        <div class="inline-pair-row" style="justify-content:space-between;">
-          <span>🟢 Excelente (Hasta mm/h):</span>
-          <input type="number" step="0.1" id="cfgRainOptMax" class="num-input-sm">
-        </div>
-        <div class="inline-pair-row" style="justify-content:space-between;">
-          <span>🟠 Moderado (Hasta mm/h):</span>
-          <input type="number" step="0.1" id="cfgRainRedMax" class="num-input-sm">
-        </div>
-        <div class="red-hint">🔴 Poco Favorable (&gt; Moderado)</div>
-      </div>
-
-      <div class="modal-footer-btns">
-        <button class="btn-secondary" onclick="closeModal('modalSports')">Cancelar</button>
-        <button class="btn-submit" onclick="saveSportsConfig()">Guardar</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: EMBALSES DE ESPAÑA (🏞️) -->
   <div class="modal" id="modalEmbalses">
     <div class="modal-content modal-tall">
@@ -587,25 +512,27 @@
           <li><b>Estilo personalizable</b>: Configura el tema de la app y del widget (Claro, Oscuro o Automático), opacidad de fondo, viento máximo y 4.ª fila en ⚙️ Ajustes.</li>
         </ul>
 
-        <h4>3. 🗂️ PANEL DE FICHAS, RADAR, MAR Y AIRE</h4>
+        <h4>3. 🧩 ICONOS DE FICHAS, RADAR, MAR Y AIRE</h4>
         <ul>
+          <li><b>Cuadrícula de iconos con semáforo en vivo</b>: Debajo de la barra fija de días encontrarás los accesos directos (desaparecen al hacer scroll). Las fichas <b>📋 Resumen</b>, <b>⚠️ AEMET</b>, <b>💧 Embalses</b>, <b>🌫️ Aire</b> y <b>🌋 Sismos</b> muestran un punto de color en tiempo real (🟢 normal, 🔵 lluvia, 🟡 aviso/prealerta, 🔴 alerta) y se abren al instante al tocarlas.</li>
           <li><b>Radar en vivo y Mapas (🗺️)</b>: Radar de lluvia animado centrado en tu ubicación (RainViewer + OpenStreetMap) junto con accesos a mapas de AEMET e IGN.</li>
-          <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
+          <li><b>Detalle por horas y barra de 7 días</b>: Salta rápidamente entre <b>Hoy</b> y el resto de días y toca cualquier hora para ver sensación térmica, rachas, humedad, punto de rocío, nubosidad por capas (bajas/medias/altas) y presión barométrica con tendencia.</li>
           <li><b>🌊 Costa y mar</b>: En localidades costeras muestra pleamares/bajamares, temperatura del agua del mar y altura/periodo del oleaje.</li>
-          <li><b>🌫️ Aire, Calima y Polen</b>: Tarjeta plegable con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
-          <li><b>⚠️ Avisos AEMET y 🏞️ Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses cercanos (MITECO) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
+          <li><b>🌫️ Aire, Calima y Polen</b>: Ficha con ICA Europeo, polvo sahariano (calima actual y pico 24 h), PM10/PM2.5 y niveles de polen.</li>
+          <li><b>⚠️ Avisos AEMET y 💧 Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses provinciales (con prealerta ≤ 40% y sequía ≤ 25% según la media provincial) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
         </ul>
 
-        <h4>4. 🌙 FICHA LUNA, BRÚJULA Y 📷 FOTO LUNAR</h4>
+        <h4>4. 🌙 LUNA, BRÚJULA Y 🗺️ PLANIFICADOR FOTO LUNA</h4>
         <ul>
-          <li><b>🌙 Tarjeta Luna y pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+          <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
+          <li><b>🗺️ Planificador Foto Luna en mapa (250 m – 2 km)</b>: Calcula en el mapa la línea de puntos desde donde disparar con tu zoom (hasta <b>120x</b>) en modo automático por hora o manual, con buscador de monumentos/lugares, botón <b>🎯 Fijar</b>, guardado de planes y exportación a <b>PDF</b>.</li>
           <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
           <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
         </ul>
 
         <h4>5. 🏃 DEPORTE AL AIRE LIBRE Y 🌋 TERREMOTOS</h4>
         <ul>
-          <li><b>Semáforo deportivo (🏃)</b>: Evalúa cada hora diurna según tus umbrales personales de temperatura, viento, lluvia y UV.</li>
+          <li><b>Semáforo deportivo automático (🏃)</b>: Evalúa automáticamente cada hora diurna (🟢 óptimo, 🟡 moderado, 🔴 desfavorable) con criterios estándar de temperatura (10–24 °C), lluvia (0 mm), viento (≤ 25 km/h) y UV (≤ 5). También puedes mostrar las horas óptimas en la 4.ª fila del widget desde ⚙️ Ajustes.</li>
           <li><b>🌋 Terremotos</b>: Sismos recientes (<b>Cercanos</b>, <b>España</b> y <b>Mundo</b> vía EMSC/USGS + IGN) con ficha detallada, enlace al mapa, avisos configurables e indicador discreto 🌋 en los widgets.</li>
         </ul>
 
