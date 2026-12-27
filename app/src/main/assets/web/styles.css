@@ -2613,13 +2613,10 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 .mp-print-only { display: none; }
 .mp-map-wrap {
   position: relative;
-  height: 46%;
-  min-height: 220px;
-  border-bottom: 1px solid #CBD5E1;
-  transition: height 0.2s ease;
-  flex-shrink: 0;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
 }
-.mp-map-wrap.expanded { height: 70%; }
 #moonPlannerMap { width: 100%; height: 100%; }
 #moonPlannerMap.hide-pt-labels .mp-pt-label { display: none !important; }
 .mp-map-floating {
@@ -2766,26 +2763,34 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   padding: 6px 4px;
   text-align: center;
 }
+.mp-mini-btn.mp-cfg-btn {
+  background: #2563EB;
+  border-color: #93C5FD;
+}
+#moonPlannerMap .leaflet-top.leaflet-left {
+  top: 48px !important;
+}
 .mp-pending-bar {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
-  right: 8px;
-  z-index: 640;
-  background: rgba(15, 23, 42, 0.94);
+  bottom: 22px;
+  left: 10px;
+  right: 10px;
+  z-index: 680;
+  background: rgba(15, 23, 42, 0.96);
   color: #F8FAFC;
-  border: 1px solid #38BDF8;
-  border-radius: 12px;
-  padding: 7px 9px;
+  border: 1.5px solid #38BDF8;
+  border-radius: 14px;
+  padding: 9px 10px;
   display: none;
-  align-items: center;
-  gap: 7px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 .mp-pending-bar.open { display: flex; }
+.mp-pending-top { display: flex; align-items: center; gap: 8px; }
 .mp-pending-info { flex: 1; min-width: 0; }
 .mp-pending-title {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 800;
   color: #F8FAFC;
   white-space: nowrap;
@@ -2793,24 +2798,206 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   text-overflow: ellipsis;
 }
 .mp-pending-coords { font-size: 0.68rem; color: #93C5FD; font-weight: 600; }
+.mp-pending-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
 .mp-fix-btn {
-  background: #16A34A;
+  background: #DC2626;
   color: #FFFFFF;
-  border: none;
-  border-radius: 9px;
-  padding: 7px 12px;
-  font-size: 0.78rem;
+  border: 1px solid #FCA5A5;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 0.8rem;
   font-weight: 800;
   cursor: pointer;
-  flex-shrink: 0;
+  text-align: center;
+}
+.mp-fix-photo-btn {
+  background: #0284C7;
+  color: #FFFFFF;
+  border: 1px solid #7DD3FC;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
 }
 .mp-cancel-pin-btn {
   background: #334155;
   color: #F8FAFC;
   border: none;
   border-radius: 8px;
-  padding: 7px 9px;
+  padding: 6px 10px;
   font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-bottom-hud {
+  position: absolute;
+  bottom: 22px;
+  left: 10px;
+  right: 10px;
+  z-index: 620;
+  background: rgba(15, 23, 42, 0.90);
+  color: #F8FAFC;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  border-radius: 14px;
+  padding: 8px 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mp-bottom-hud.hidden { display: none; }
+.mp-hud-next-rise-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(22, 163, 74, 0.24);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  border-radius: 9px;
+  padding: 4px 7px;
+}
+.mp-hud-next-rise-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #BBF7D0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-hud-next-go-btn {
+  background: #16A34A;
+  color: #FFFFFF;
+  border: 1px solid #86EFAC;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-hud-top-row { display: flex; align-items: center; gap: 6px; }
+.mp-hud-status {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-hud-btn {
+  background: #2563EB;
+  color: #FFFFFF;
+  border: 1px solid #93C5FD;
+  border-radius: 9px;
+  padding: 5px 9px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-hud-btn.find-btn { background: #0F766E; border-color: #5EEAD4; }
+.mp-hud-btn.clear-btn { background: #475569; border-color: #94A3B8; padding: 5px 7px; }
+.mp-hud-slider-row { display: flex; align-items: center; gap: 7px; }
+.mp-hud-time-val { font-size: 0.76rem; font-weight: 800; color: #FDE68A; min-width: 40px; }
+.mp-hud-slider-row input[type="range"] { flex: 1; accent-color: #38BDF8; margin: 0; }
+.mp-config-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  background: rgba(2, 6, 23, 0.58);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.mp-config-sheet-backdrop.open { display: flex; }
+.mp-config-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  background: #F1F5F9;
+  color: #1E293B;
+  border-top: 1.5px solid #CBD5E1;
+  border-radius: 18px 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+}
+.mp-config-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #CBD5E1;
+  flex-shrink: 0;
+}
+.mp-config-sheet-head span { font-size: 0.88rem; font-weight: 800; }
+.mp-config-sheet-close {
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-photo-pin {
+  background: #0284C7;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.mp-sight-label {
+  background: rgba(15, 23, 42, 0.92);
+  color: #7DD3FC;
+  border: 1px solid #38BDF8;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mp-sight-label.aligned { color: #86EFAC; border-color: #22C55E; }
+.mp-dual-card { border: 1.5px solid #0284C7 !important; }
+.mp-align-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.mp-align-item-info { flex: 1; min-width: 0; }
+.mp-align-item-title { font-size: 0.78rem; font-weight: 800; }
+.mp-align-item-sub { font-size: 0.69rem; color: #64748B; margin-top: 2px; }
+.mp-align-go-btn {
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.74rem;
   font-weight: 800;
   cursor: pointer;
   flex-shrink: 0;
@@ -3074,7 +3261,7 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 .mp-chip-btn.active { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
 .mp-inputs-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   margin-top: 8px;
 }
@@ -3267,7 +3454,8 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 
 body.dark-theme .moon-planner-overlay { background: #0F172A; color: #F1F5F9; }
 body.dark-theme .mp-header { background: #1E3A8A; }
-body.dark-theme .mp-map-wrap { border-bottom-color: #334155; }
+body.dark-theme .mp-config-sheet { background: #0F172A; color: #F1F5F9; border-top-color: #334155; }
+body.dark-theme .mp-config-sheet-head { background: #1E293B; border-bottom-color: #334155; color: #F1F5F9; }
 body.dark-theme .mp-card,
 body.dark-theme .mp-plans-card { background: #1E293B; border-color: #334155; color: #F1F5F9; }
 body.dark-theme .mp-plans-quick-bar { border-bottom-color: #334155; }
@@ -3278,7 +3466,8 @@ body.dark-theme .mp-verdict-note,
 body.dark-theme .mp-chip-btn,
 body.dark-theme .mp-plan-mini-btn,
 body.dark-theme .mp-save-plan-box,
-body.dark-theme .mp-saved-plan-item {
+body.dark-theme .mp-saved-plan-item,
+body.dark-theme .mp-align-item {
   background: #0F172A;
   border-color: #334155;
   color: #E2E8F0;
@@ -3314,6 +3503,7 @@ body.dark-theme .mp-coords-line,
 body.dark-theme .mp-target-name-lbl,
 body.dark-theme .mp-save-plan-summary,
 body.dark-theme .mp-saved-plan-meta,
+body.dark-theme .mp-align-item-sub,
 body.dark-theme #mpElevStatus { color: #94A3B8; }
 
 /* Hoja imprimible / Exportar a PDF del Planificador Foto Luna */
@@ -3336,6 +3526,8 @@ body.dark-theme #mpElevStatus { color: #94A3B8; }
   body.printing-moon-planner .mp-map-floating,
   body.printing-moon-planner .mp-search-box,
   body.printing-moon-planner .mp-pending-bar,
+  body.printing-moon-planner .mp-bottom-hud,
+  body.printing-moon-planner .mp-config-sheet-backdrop,
   body.printing-moon-planner .mp-plans-backdrop,
   body.printing-moon-planner .mp-toast-banner,
   body.printing-moon-planner .leaflet-control-zoom,

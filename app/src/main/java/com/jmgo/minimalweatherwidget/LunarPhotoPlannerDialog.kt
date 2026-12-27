@@ -107,27 +107,27 @@ object LunarPhotoPlannerDialog {
             val tvTitle = TextView(context).apply {
                 text = AppLang.tr(
                     context,
-                    "🗺️ Planificador Foto Luna",
-                    "🗺️ Moon Photo Planner"
+                    "🗺️ Planificador",
+                    "🗺️ Planner"
                 )
-                textSize = 15.5f
+                textSize = 14f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = dp(8)
+                    marginEnd = dp(6)
                 }
             }
 
             lateinit var webView: WebView
 
             val btnPlansHeader = TextView(context).apply {
-                text = AppLang.tr(context, "💾 Planes", "💾 Plans")
+                text = AppLang.tr(context, "💾", "💾")
                 textSize = 13f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(9), dp(6), dp(9), dp(6))
+                setPadding(dp(8), dp(6), dp(8), dp(6))
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor("#4338CA"))
                     cornerRadius = dp(8).toFloat()
@@ -135,7 +135,7 @@ object LunarPhotoPlannerDialog {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dp(5) }
+                ).apply { marginEnd = dp(4) }
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -148,10 +148,10 @@ object LunarPhotoPlannerDialog {
 
             val btnExportHeader = TextView(context).apply {
                 text = AppLang.tr(context, "📄 PDF", "📄 PDF")
-                textSize = 13f
+                textSize = 12.5f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(9), dp(6), dp(9), dp(6))
+                setPadding(dp(8), dp(6), dp(8), dp(6))
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor("#0F766E"))
                     cornerRadius = dp(8).toFloat()
@@ -159,7 +159,7 @@ object LunarPhotoPlannerDialog {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dp(5) }
+                ).apply { marginEnd = dp(4) }
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -172,7 +172,7 @@ object LunarPhotoPlannerDialog {
 
             val btnArHeader = TextView(context).apply {
                 text = AppLang.tr(context, "📷 RA", "📷 AR")
-                textSize = 13f
+                textSize = 12.5f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -183,7 +183,7 @@ object LunarPhotoPlannerDialog {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dp(5) }
+                ).apply { marginEnd = dp(4) }
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -196,10 +196,10 @@ object LunarPhotoPlannerDialog {
 
             val btnClose = TextView(context).apply {
                 text = "✕"
-                textSize = 14f
+                textSize = 13.5f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setPadding(dp(9), dp(6), dp(9), dp(6))
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor("#1E40AF"))
                     cornerRadius = dp(8).toFloat()
@@ -450,7 +450,6 @@ object LunarPhotoPlannerDialog {
         val phaseName = data.optString("moonPhaseName", "")
         val subjLat = data.optDouble("subjectLat", 0.0)
         val subjLon = data.optDouble("subjectLon", 0.0)
-        val subjHeightM = data.optDouble("subjectHeightM", 15.0)
         val subjElevM = data.optDouble("subjectElevM", 0.0)
         val hasRealElev = data.optBoolean("hasRealElev", false)
         val zoomX = data.optDouble("zoomX", 5.0)
@@ -497,23 +496,23 @@ object LunarPhotoPlannerDialog {
         val targetInfoLine = if (targetShort.isNotEmpty()) {
             String.format(
                 Locale.US,
-                if (isEn) "%s (%.4f, %.4f) · H: %.0fm · %sx (≈%dmm)"
-                else "%s (%.4f, %.4f) · Alt: %.0fm · %sx (≈%dmm)",
+                if (isEn) "%s (%.4f, %.4f) · Elev: %.0fm · %sx (≈%dmm)"
+                else "%s (%.4f, %.4f) · Cota: %.0fm · %sx (≈%dmm)",
                 targetShort,
                 subjLat,
                 subjLon,
-                subjHeightM,
+                data.optDouble("subjectElevM", 0.0),
                 formatZoomStr(zoomX),
                 eqFocalMm
             )
         } else {
             String.format(
                 Locale.US,
-                if (isEn) "Target: %.5f, %.5f · Obj H: %.0fm · Zoom: %sx (≈%dmm)"
-                else "Objetivo: %.5f, %.5f · Alt. obj: %.0fm · Zoom: %sx (≈%dmm)",
+                if (isEn) "Target: %.5f, %.5f · Elev: %.0fm · Zoom: %sx (≈%dmm)"
+                else "Objetivo: %.5f, %.5f · Cota: %.0fm · Zoom: %sx (≈%dmm)",
                 subjLat,
                 subjLon,
-                subjHeightM,
+                data.optDouble("subjectElevM", 0.0),
                 formatZoomStr(zoomX),
                 eqFocalMm
             )
@@ -692,11 +691,11 @@ object LunarPhotoPlannerDialog {
                 pCardBold
             )
             val elevDetail = if (hasRealElev) {
-                if (isEn) "Terrain: ${selPtElev.roundToInt()} m → ${subjElevM.roundToInt()} m (+${subjHeightM.roundToInt()} m)"
-                else "Relieve: ${selPtElev.roundToInt()} m → ${subjElevM.roundToInt()} m (+${subjHeightM.roundToInt()} m)"
+                if (isEn) "Terrain: ${selPtElev.roundToInt()} m → ${subjElevM.roundToInt()} m"
+                else "Relieve: ${selPtElev.roundToInt()} m → ${subjElevM.roundToInt()} m"
             } else {
-                if (isEn) "Terrain: flat ground (+${subjHeightM.roundToInt()} m target)"
-                else "Relieve: terreno plano (+${subjHeightM.roundToInt()} m objetivo)"
+                if (isEn) "Terrain: flat ground"
+                else "Relieve: terreno plano"
             }
             canvas.drawText(elevDetail, margin + 11f, rowY2, pCardBody)
             canvas.drawText(
@@ -1006,7 +1005,7 @@ object LunarPhotoPlannerDialog {
         initialAzDeg: Double,
         initialAltDeg: Double,
         initialZoomX: Double,
-        initialSubjectHeightM: Double,
+        @Suppress("UNUSED_PARAMETER") initialSubjectHeightM: Double,
         isDark: Boolean,
         isEn: Boolean
     ): String {
@@ -1015,7 +1014,6 @@ object LunarPhotoPlannerDialog {
         val azStr = String.format(Locale.US, "%.1f", ((initialAzDeg % 360.0) + 360.0) % 360.0)
         val altStr = String.format(Locale.US, "%.1f", initialAltDeg)
         val zoomStr = String.format(Locale.US, "%.1f", initialZoomX).removeSuffix(".0")
-        val heightStr = String.format(Locale.US, "%.0f", initialSubjectHeightM)
 
         val bg = if (isDark) "#0F172A" else "#F1F5F9"
         val cardBg = if (isDark) "#1E293B" else "#FFFFFF"
@@ -1044,19 +1042,17 @@ object LunarPhotoPlannerDialog {
     overflow: hidden;
   }
   .layout {
-    display: flex; flex-direction: column;
+    position: relative;
     width: 100%; height: 100%;
+    overflow: hidden;
   }
   .map-wrap {
     position: relative;
-    height: 46%;
-    min-height: 220px;
-    transition: height 0.2s ease;
-    border-bottom: 1px solid $border;
-    flex-shrink: 0;
+    width: 100%;
+    height: 100%;
   }
-  .map-wrap.expanded { height: 70%; }
   #plannerMap { width: 100%; height: 100%; }
+  .leaflet-top.leaflet-left { top: 48px !important; }
   .map-floating-top {
     position: absolute; top: 8px; left: 8px; right: 8px; z-index: 600;
     display: flex; justify-content: space-between; align-items: flex-start;
@@ -1064,11 +1060,11 @@ object LunarPhotoPlannerDialog {
   }
   .map-hint-pill {
     pointer-events: auto;
-    background: rgba(15, 23, 42, 0.84); color: #F8FAFC;
-    font-size: 11px; font-weight: 600;
+    background: rgba(15, 23, 42, 0.86); color: #F8FAFC;
+    font-size: 11px; font-weight: 700;
     padding: 5px 8px; border-radius: 10px;
     border: 1px solid rgba(148,163,184,0.35);
-    max-width: 52%;
+    max-width: 44%;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .map-btn-stack {
@@ -1078,11 +1074,14 @@ object LunarPhotoPlannerDialog {
   .map-mini-btn {
     background: rgba(15, 23, 42, 0.88); color: #F8FAFC;
     border: 1px solid rgba(148,163,184,0.45);
-    border-radius: 9px; padding: 5px 7px;
-    font-size: 11px; font-weight: 700; cursor: pointer;
+    border-radius: 9px; padding: 6px 8px;
+    font-size: 11.5px; font-weight: 700; cursor: pointer;
   }
   .map-mini-btn.search-active {
     background: #2563EB; border-color: #60A5FA;
+  }
+  .map-mini-btn.cfg-btn {
+    background: #2563EB; border-color: #93C5FD; color: #FFFFFF;
   }
   .search-box-wrap {
     position: absolute; top: 44px; left: 8px; right: 8px; z-index: 650;
@@ -1140,33 +1139,156 @@ object LunarPhotoPlannerDialog {
     font-size: 11.5px; color: #CBD5E1; padding: 6px 4px; text-align: center;
   }
   .pending-pin-bar {
-    position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 640;
-    background: rgba(15, 23, 42, 0.94); color: #F8FAFC;
-    border: 1px solid #38BDF8; border-radius: 12px;
-    padding: 7px 9px; display: none;
-    align-items: center; gap: 7px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    position: absolute; bottom: 22px; left: 10px; right: 10px; z-index: 680;
+    background: rgba(15, 23, 42, 0.96); color: #F8FAFC;
+    border: 1.5px solid #38BDF8; border-radius: 14px;
+    padding: 9px 10px; display: none;
+    flex-direction: column; gap: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   }
   .pending-pin-bar.open { display: flex; }
+  .pending-pin-top {
+    display: flex; align-items: center; gap: 8px;
+  }
   .pending-pin-info {
     flex: 1; min-width: 0;
   }
   .pending-pin-title {
-    font-size: 11.5px; font-weight: 800; color: #F8FAFC;
+    font-size: 12px; font-weight: 800; color: #F8FAFC;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .pending-pin-coords {
     font-size: 10.5px; color: #93C5FD; font-weight: 600;
   }
+  .pending-pin-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
   .btn-fix-target {
-    background: #16A34A; color: #FFFFFF; border: none;
-    border-radius: 9px; padding: 7px 12px;
-    font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    background: #DC2626; color: #FFFFFF; border: 1px solid #FCA5A5;
+    border-radius: 10px; padding: 9px 10px;
+    font-size: 12.5px; font-weight: 800; cursor: pointer;
+    text-align: center;
+  }
+  .btn-fix-photo {
+    background: #0284C7; color: #FFFFFF; border: 1px solid #7DD3FC;
+    border-radius: 10px; padding: 9px 10px;
+    font-size: 12.5px; font-weight: 800; cursor: pointer;
+    text-align: center;
   }
   .btn-cancel-pin {
     background: #334155; color: #F8FAFC; border: none;
-    border-radius: 8px; padding: 7px 9px;
+    border-radius: 8px; padding: 6px 10px;
     font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .map-bottom-hud {
+    position: absolute; bottom: 22px; left: 10px; right: 10px; z-index: 620;
+    background: rgba(15, 23, 42, 0.92); color: #F8FAFC;
+    border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 14px;
+    padding: 8px 10px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .map-bottom-hud.hidden { display: none; }
+  .hud-next-rise-row {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(20, 83, 45, 0.72);
+    border: 1px solid rgba(74, 222, 128, 0.55);
+    border-radius: 9px; padding: 5px 8px;
+  }
+  .hud-next-rise-row.none {
+    background: rgba(51, 65, 85, 0.65);
+    border-color: rgba(148, 163, 184, 0.4);
+  }
+  .hud-next-rise-text {
+    flex: 1; min-width: 0; font-size: 11.5px; font-weight: 800; color: #DCFCE7;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hud-next-rise-row.none .hud-next-rise-text { color: #CBD5E1; font-weight: 700; }
+  .hud-next-go-btn {
+    background: #16A34A; color: #FFFFFF; border: none;
+    border-radius: 7px; padding: 3px 8px;
+    font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .hud-top-row {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hud-status-text {
+    flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; color: #F8FAFC;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hud-pill-btn {
+    background: #2563EB; color: #FFFFFF; border: 1px solid #93C5FD;
+    border-radius: 9px; padding: 5px 9px;
+    font-size: 11.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .hud-pill-btn.find-btn {
+    background: #0F766E; border-color: #5EEAD4;
+  }
+  .hud-pill-btn.clear-btn {
+    background: #475569; border-color: #94A3B8; padding: 5px 7px;
+  }
+  .hud-slider-row {
+    display: flex; align-items: center; gap: 7px;
+  }
+  .hud-time-val {
+    font-size: 12px; font-weight: 800; color: #FDE68A; min-width: 40px;
+  }
+  .hud-slider-row input[type="range"] {
+    flex: 1; accent-color: #38BDF8; margin: 0;
+  }
+  .config-sheet-backdrop {
+    position: fixed; inset: 0; z-index: 1050;
+    background: rgba(2, 6, 23, 0.58);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .config-sheet-backdrop.open { display: flex; }
+  .config-sheet {
+    width: 100%; max-width: 560px; max-height: 82vh;
+    background: $bg; color: $textPrimary;
+    border-top: 1.5px solid $border;
+    border-radius: 18px 18px 0 0;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.45);
+  }
+  .config-sheet-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: $cardBg; border-bottom: 1px solid $border;
+    flex-shrink: 0;
+  }
+  .config-sheet-head span {
+    font-size: 14px; font-weight: 800; color: $textPrimary;
+  }
+  .config-sheet-close {
+    background: #2563EB; color: #FFFFFF; border: none;
+    border-radius: 9px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .photo-pin-icon {
+    background: #0284C7; color: #fff; border: 2px solid #fff;
+    border-radius: 50%; width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .sight-label-icon {
+    background: rgba(15,23,42,0.92); color: #7DD3FC;
+    border: 1px solid #38BDF8; border-radius: 999px;
+    padding: 2px 7px; font-size: 10.5px; font-weight: 800; white-space: nowrap;
+  }
+  .sight-label-icon.aligned {
+    color: #86EFAC; border-color: #22C55E;
+  }
+  .dual-card {
+    border: 1.5px solid #0284C7 !important;
+  }
+  .align-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: $mutedBg; border: 1px solid $border; border-radius: 10px; padding: 8px 10px;
+  }
+  .align-item-info { flex: 1; min-width: 0; }
+  .align-item-title { font-size: 12.5px; font-weight: 800; color: $textPrimary; }
+  .align-item-sub { font-size: 11px; color: $textMuted; margin-top: 2px; }
+  .align-go-btn {
+    background: #2563EB; color: #FFFFFF; border: none; border-radius: 8px;
+    padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
   }
   .pending-pin-icon {
     background: #0284C7; color: #FFFFFF; border: 2px solid #FFFFFF;
@@ -1314,7 +1436,7 @@ object LunarPhotoPlannerDialog {
     background: #2563EB; border-color: #2563EB; color: #FFFFFF;
   }
   .inputs-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
   }
   .field label {
     display: block; font-size: 10.5px; font-weight: 700; color: $textMuted;
@@ -1442,7 +1564,7 @@ object LunarPhotoPlannerDialog {
         <button class="map-mini-btn" id="btnSearchToggle" onclick="toggleSearchBox()"></button>
         <button class="map-mini-btn" id="btnLayerToggle" onclick="toggleBaseLayer()"></button>
         <button class="map-mini-btn" id="btnRecenter" onclick="fitShootingLine()">🎯</button>
-        <button class="map-mini-btn" id="btnExpandMap" onclick="toggleMapExpand()">⤢</button>
+        <button class="map-mini-btn cfg-btn" id="btnOpenConfigTop" onclick="openConfigSheet()"></button>
       </div>
     </div>
 
@@ -1456,79 +1578,120 @@ object LunarPhotoPlannerDialog {
     </div>
 
     <div class="pending-pin-bar" id="pendingPinBar">
-      <div class="pending-pin-info">
-        <div class="pending-pin-title" id="pendingPinTitle"></div>
-        <div class="pending-pin-coords" id="pendingPinCoords"></div>
+      <div class="pending-pin-top">
+        <div class="pending-pin-info">
+          <div class="pending-pin-title" id="pendingPinTitle"></div>
+          <div class="pending-pin-coords" id="pendingPinCoords"></div>
+        </div>
+        <button class="btn-cancel-pin" onclick="clearPendingTarget()">✕</button>
       </div>
-      <button class="btn-fix-target" id="btnFixTarget" onclick="confirmPendingTarget()"></button>
-      <button class="btn-cancel-pin" onclick="clearPendingTarget()">✕</button>
+      <div class="pending-pin-actions">
+        <button class="btn-fix-target" id="btnFixTarget" onclick="confirmPendingAs('subject')"></button>
+        <button class="btn-fix-photo" id="btnFixPhoto" onclick="confirmPendingAs('photographer')"></button>
+      </div>
+    </div>
+
+    <div class="map-bottom-hud" id="mapBottomHud">
+      <div class="hud-next-rise-row" id="hudNextRiseRow" style="display:none;">
+        <div class="hud-next-rise-text" id="hudNextRiseText"></div>
+        <button class="hud-next-go-btn" id="btnHudNextRiseGo" onclick="jumpToNextRiseMatch()"></button>
+      </div>
+      <div class="hud-top-row">
+        <div class="hud-status-text" id="hudStatusText"></div>
+        <button class="hud-pill-btn find-btn" id="btnHudFindAlign" style="display:none;" onclick="openAlignFinderModal()"></button>
+        <button class="hud-pill-btn clear-btn" id="btnHudClearPhoto" style="display:none;" onclick="clearPhotographerPin()">✕📷</button>
+        <button class="hud-pill-btn" id="btnHudConfig" onclick="openConfigSheet()"></button>
+      </div>
+      <div class="hud-slider-row">
+        <span class="hud-time-val" id="hudTimeVal">21:00</span>
+        <input type="range" id="hudTimeSlider" min="0" max="1439" step="1" value="1260"/>
+      </div>
     </div>
   </div>
+</div>
 
-  <div class="panel">
-    <div class="card">
-      <div class="plans-quick-bar">
-        <span class="target-name-lbl" id="lblCurrentTarget"></span>
-        <div class="plans-quick-btns">
-          <button class="plan-mini-btn" id="btnQuickSavePlan" onclick="openSavedPlansModal(true)"></button>
-          <button class="plan-mini-btn" id="btnQuickLoadPlan" onclick="openSavedPlansModal(false)"></button>
-        </div>
-      </div>
-
-      <div class="auto-header-row">
-        <span class="auto-title" id="lblAutoTitle"></span>
-        <span class="moon-phase-pill" id="moonPhasePill"></span>
-      </div>
-
-      <div class="auto-row">
-        <input type="date" id="inDate" value="$initialDateIso"/>
-        <input type="time" id="inTime" value="21:00"/>
-      </div>
-      <div class="slider-row">
-        <span style="font-size:11px;font-weight:700;color:$textMuted;">00:00</span>
-        <input type="range" id="inTimeSlider" min="0" max="1435" step="5" value="1260"/>
-        <span style="font-size:11px;font-weight:700;color:$textMuted;">23:55</span>
-      </div>
-      <div class="preset-row">
-        <button class="chip-btn" id="btnPresetNow" onclick="applyPreset('now')"></button>
-        <button class="chip-btn" id="btnPresetRise" onclick="applyPreset('rise')"></button>
-        <button class="chip-btn" id="btnPresetSet" onclick="applyPreset('set')"></button>
-      </div>
-
-      <div class="inputs-grid" style="margin-top:8px;">
-        <div class="field">
-          <label id="lblAz"></label>
-          <input type="text" id="inAz" readonly value="$azStr"/>
-        </div>
-        <div class="field">
-          <label id="lblAlt"></label>
-          <input type="text" id="inAlt" readonly value="$altStr"/>
-        </div>
-        <div class="field">
-          <label id="lblZoom"></label>
-          <input type="number" id="inZoom" min="1" max="120" step="0.5" value="$zoomStr"/>
-        </div>
-        <div class="field">
-          <label id="lblHeight"></label>
-          <input type="number" id="inHeight" min="0" max="500" step="1" value="$heightStr"/>
-        </div>
-      </div>
-
-      <div class="zoom-pills" id="zoomPillsRow">
-        <span id="lblQuickZoom"></span>
-      </div>
+<div class="config-sheet-backdrop" id="configSheetBackdrop" onclick="if(event.target===this)closeConfigSheet()">
+  <div class="config-sheet">
+    <div class="config-sheet-head">
+      <span id="lblConfigSheetTitle"></span>
+      <button class="config-sheet-close" id="btnCloseConfigSheet" onclick="closeConfigSheet()"></button>
     </div>
+    <div class="panel">
+      <div class="card dual-card" id="dualPinCard" style="display:none;"></div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:800;" id="lblLineTitle"></span>
-        <span style="font-size:10.5px;color:$textMuted;" id="lblElevStatus"></span>
+      <div class="card">
+        <div class="plans-quick-bar">
+          <span class="target-name-lbl" id="lblCurrentTarget"></span>
+          <div class="plans-quick-btns">
+            <button class="plan-mini-btn" id="btnQuickSavePlan" onclick="openSavedPlansModal(true)"></button>
+            <button class="plan-mini-btn" id="btnQuickLoadPlan" onclick="openSavedPlansModal(false)"></button>
+          </div>
+        </div>
+
+        <div class="auto-header-row">
+          <span class="auto-title" id="lblAutoTitle"></span>
+          <span class="moon-phase-pill" id="moonPhasePill"></span>
+        </div>
+
+        <div class="auto-row">
+          <input type="date" id="inDate" value="$initialDateIso"/>
+          <input type="time" id="inTime" value="21:00"/>
+        </div>
+        <div class="slider-row">
+          <span style="font-size:11px;font-weight:700;color:$textMuted;">00:00</span>
+          <input type="range" id="inTimeSlider" min="0" max="1439" step="1" value="1260"/>
+          <span style="font-size:11px;font-weight:700;color:$textMuted;">23:59</span>
+        </div>
+        <div class="preset-row">
+          <button class="chip-btn" id="btnPresetNow" onclick="applyPreset('now')"></button>
+          <button class="chip-btn" id="btnPresetRise" onclick="applyPreset('rise')"></button>
+          <button class="chip-btn" id="btnPresetSet" onclick="applyPreset('set')"></button>
+        </div>
+
+        <div class="inputs-grid" style="margin-top:8px;">
+          <div class="field">
+            <label id="lblAz"></label>
+            <input type="text" id="inAz" readonly value="$azStr"/>
+          </div>
+          <div class="field">
+            <label id="lblAlt"></label>
+            <input type="text" id="inAlt" readonly value="$altStr"/>
+          </div>
+          <div class="field">
+            <label id="lblZoom"></label>
+            <input type="number" id="inZoom" min="1" max="120" step="0.5" value="$zoomStr"/>
+          </div>
+        </div>
+
+        <div class="zoom-pills" id="zoomPillsRow">
+          <span id="lblQuickZoom"></span>
+        </div>
       </div>
-      <div class="dist-strip" id="distStrip"></div>
-      <div class="legend-row" style="margin-top:7px;" id="legendRow"></div>
-    </div>
 
-    <div class="card" id="detailCard"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12px;font-weight:800;" id="lblLineTitle"></span>
+          <span style="font-size:10.5px;color:$textMuted;" id="lblElevStatus"></span>
+        </div>
+        <div class="dist-strip" id="distStrip"></div>
+        <div class="legend-row" style="margin-top:7px;" id="legendRow"></div>
+      </div>
+
+      <div class="card" id="detailCard"></div>
+    </div>
+  </div>
+</div>
+
+<div class="plans-modal-backdrop" id="alignFinderModal" onclick="if(event.target===this)closeAlignFinderModal()">
+  <div class="plans-modal-card">
+    <div class="plans-modal-head">
+      <span id="lblAlignFinderTitle"></span>
+      <button onclick="closeAlignFinderModal()">✕</button>
+    </div>
+    <div class="plans-modal-body">
+      <div style="font-size:11.5px;color:$textMuted;" id="alignFinderSummary"></div>
+      <div class="saved-plans-list" id="alignFinderList"></div>
+    </div>
   </div>
 </div>
 
@@ -1571,6 +1734,11 @@ const PLANS_LS_KEY = 'lunar_planner_saved_plans_v1';
 let subjectLat = ORIGIN_LAT;
 let subjectLon = ORIGIN_LON;
 let targetName = '';
+let hasPhotographer = false;
+let photoLat = null;
+let photoLon = null;
+let photoName = '';
+let photoElevM = null;
 let pendingLat = null;
 let pendingLon = null;
 let pendingLabel = '';
@@ -1587,6 +1755,8 @@ let currentMoonAz = $azStr;
 let currentMoonAlt = $altStr;
 let currentMoonIllum = 50;
 let currentMoonPhaseName = '';
+let nextRiseMatch = null;
+let autoJumpNextRisePending = true;
 let toastTimer = null;
 
 function escapeHtml(s) {
@@ -1603,16 +1773,24 @@ function showToast(msg) {
 }
 
 document.getElementById('mapHintPill').textContent = tr(
-  'Toca el mapa y pulsa Fijar',
-  'Tap map and press Set target'
+  'Toca mapa: 🎯 Artefacto o 📷 Fotógrafo',
+  'Tap map: 🎯 Subject or 📷 Photographer'
 );
 document.getElementById('btnSearchToggle').textContent = tr('🔍 Buscar', '🔍 Search');
 document.getElementById('inSearchPlace').placeholder = tr(
   'Buscar monumento, calle, lugar...',
   'Search monument, street, place...'
 );
-document.getElementById('btnFixTarget').textContent = tr('🎯 Fijar', '🎯 Set target');
+document.getElementById('btnFixTarget').textContent = tr('🎯 Artefacto', '🎯 Subject');
+document.getElementById('btnFixPhoto').textContent = tr('📷 Fotógrafo', '📷 Photographer');
 document.getElementById('btnLayerToggle').textContent = tr('🗺️ Callejero', '🗺️ Street');
+document.getElementById('btnOpenConfigTop').textContent = tr('⚙️ Config', '⚙️ Config');
+document.getElementById('btnHudConfig').textContent = tr('⚙️ Config', '⚙️ Config');
+document.getElementById('btnHudFindAlign').textContent = tr('🔍 Fechas', '🔍 Dates');
+document.getElementById('btnHudNextRiseGo').textContent = tr('⚡ Ir', '⚡ Go');
+document.getElementById('lblConfigSheetTitle').textContent = tr('⚙️ Configuración del Planificador', '⚙️ Planner Settings');
+document.getElementById('btnCloseConfigSheet').textContent = tr('🗺️ Ver mapa', '🗺️ View map');
+document.getElementById('lblAlignFinderTitle').textContent = tr('🔍 Próximas alineaciones (60 días)', '🔍 Upcoming alignments (60 days)');
 document.getElementById('btnQuickSavePlan').textContent = tr('💾 Guardar', '💾 Save');
 document.getElementById('lblPlansModalTitle').textContent = tr('💾 Planes guardados', '💾 Saved plans');
 document.getElementById('lblSavePlanHeading').textContent = tr('Guardar configuración actual', 'Save current configuration');
@@ -1625,13 +1803,21 @@ document.getElementById('btnPresetSet').textContent = tr('🌘 Puesta -10m', '�
 document.getElementById('lblAz').textContent = tr('Azimut (°)', 'Azimuth (°)');
 document.getElementById('lblAlt').textContent = tr('Elev. (°)', 'Elev. (°)');
 document.getElementById('lblZoom').textContent = tr('Zoom (1–120x)', 'Zoom (1–120x)');
-document.getElementById('lblHeight').textContent = tr('Alt. obj (m)', 'Obj H (m)');
 document.getElementById('lblQuickZoom').textContent = tr('Zoom:', 'Zoom:');
 document.getElementById('lblLineTitle').textContent = tr('📍 Puntos de disparo (cada 250 m · máx. 2 km)', '📍 Shooting spots (every 250 m · max 2 km)');
 document.getElementById('legendRow').innerHTML =
-  '<span>🟢 ' + tr('Óptimo (alineado)', 'Optimal (aligned)') + '</span>' +
-  '<span>🟡 ' + tr('Cercano (±1,5°)', 'Close (±1.5°)') + '</span>' +
+  '<span>🟢 ' + tr('Óptimo (relieve)', 'Optimal (terrain)') + '</span>' +
+  '<span>🟡 ' + tr('Cercano (±1,8°)', 'Close (±1.8°)') + '</span>' +
   '<span>⚪ ' + tr('Desalineado', 'Off-angle') + '</span>';
+
+function openConfigSheet() {
+  closeSearchBox();
+  document.getElementById('configSheetBackdrop').classList.add('open');
+}
+
+function closeConfigSheet() {
+  document.getElementById('configSheetBackdrop').classList.remove('open');
+}
 
 const zoomPresets = [1, 2, 5, 10, 25, 50, 75, 100, 120];
 const zoomPillsRow = document.getElementById('zoomPillsRow');
@@ -1644,6 +1830,7 @@ zoomPresets.forEach(z => {
     document.getElementById('inZoom').value = z;
     savePrefsNative();
     highlightZoomPills();
+    renderDualPinCard();
     renderSelectedDetail();
   };
   zoomPillsRow.appendChild(b);
@@ -1745,10 +1932,64 @@ function fmtTime(mins) {
   return String(Math.floor(clamped / 60)).padStart(2, '0') + ':' + String(clamped % 60).padStart(2, '0');
 }
 
+function toLocalDateStr(dt) {
+  return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+}
+
+function formatDateShort(dateStr) {
+  const now = new Date();
+  const todayStr = toLocalDateStr(now);
+  const tom = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomStr = toLocalDateStr(tom);
+  if (dateStr === todayStr) return tr('Hoy', 'Today');
+  if (dateStr === tomStr) return tr('Mañana', 'Tomorrow');
+  const p = String(dateStr || '').split('-');
+  if (p.length === 3) return p[2] + '/' + p[1];
+  return dateStr;
+}
+
+function findNextMoonriseFromNow(lat, lon) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  let prevAlt = getMoonAltAz(nowSec, lat, lon).alt;
+  for (let offMin = 5; offMin <= 72 * 60; offMin += 5) {
+    const tSec = nowSec + offMin * 60;
+    const pos = getMoonAltAz(tSec, lat, lon);
+    if (prevAlt <= 0 && pos.alt > 0) {
+      const dt = new Date((tSec + 300) * 1000);
+      return { dateStr: toLocalDateStr(dt), mins: dt.getHours() * 60 + dt.getMinutes() };
+    }
+    prevAlt = pos.alt;
+  }
+  const now = new Date();
+  return { dateStr: toLocalDateStr(now), mins: now.getHours() * 60 + now.getMinutes() };
+}
+
 function azToCardinal(az) {
   const dirs = IS_EN ? ['N','NE','E','SE','S','SW','W','NW'] : ['N','NE','E','SE','S','SO','O','NO'];
   const norm = ((az % 360) + 360) % 360;
   return dirs[Math.floor(((norm + 22.5) % 360) / 45)];
+}
+
+function norm180(deg) {
+  let d = ((deg % 360) + 540) % 360 - 180;
+  return d;
+}
+
+function distanceAndBearing(lat1, lon1, lat2, lon2) {
+  const toRad = Math.PI / 180.0;
+  const toDeg = 180.0 / Math.PI;
+  const phi1 = lat1 * toRad;
+  const phi2 = lat2 * toRad;
+  const dPhi = (lat2 - lat1) * toRad;
+  const dLam = (lon2 - lon1) * toRad;
+  const a = Math.sin(dPhi / 2) * Math.sin(dPhi / 2) +
+    Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLam / 2) * Math.sin(dLam / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  const distM = EARTH_R * c;
+  const y = Math.sin(dLam) * Math.cos(phi2);
+  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLam);
+  const bearingDeg = ((Math.atan2(y, x) * toDeg) + 360.0) % 360.0;
+  return { distM, bearingDeg };
 }
 
 function destinationPoint(lat, lon, distM, bearingDeg) {
@@ -1767,8 +2008,13 @@ function destinationPoint(lat, lon, distM, bearingDeg) {
   return { lat: phi2 * toDeg, lon: ((lam2 * toDeg + 540) % 360) - 180 };
 }
 
+function fmtDist(m) {
+  if (m >= 1000) return (m / 1000).toFixed(2).replace(/\.?0+$/, '') + ' km';
+  return Math.round(m) + ' m';
+}
+
 // =========================================================================
-// MAPA LEAFLET (Satélite Esri + Etiquetas / OpenStreetMap)
+// MAPA LEAFLET (Satélite Esri + Etiquetas / OpenStreetMap) — PANTALLA COMPLETA
 // =========================================================================
 const map = L.map('plannerMap', { zoomControl: true }).setView([subjectLat, subjectLon], 14);
 
@@ -1789,7 +2035,7 @@ esriSat.addTo(map);
 esriLabels.addTo(map);
 
 // Evitar que clics en barras flotantes sobre el mapa disparen map.on('click')
-['mapFloatingTop', 'searchBoxWrap', 'pendingPinBar'].forEach(id => {
+['mapFloatingTop', 'searchBoxWrap', 'pendingPinBar', 'mapBottomHud'].forEach(id => {
   const el = document.getElementById(id);
   if (el) {
     L.DomEvent.disableClickPropagation(el);
@@ -1816,22 +2062,19 @@ function toggleBaseLayer() {
   setBaseLayerMode(!isSatellite);
 }
 
-function toggleMapExpand() {
-  const wrap = document.getElementById('mapWrap');
-  wrap.classList.toggle('expanded');
-  setTimeout(() => {
-    map.invalidateSize();
-    updatePointLabelsVisibility();
-  }, 230);
-}
-
 function fitShootingLine() {
-  if (!currentPoints.length) {
+  const coords = [[subjectLat, subjectLon]];
+  if (currentPoints.length) {
+    currentPoints.forEach(p => coords.push([p.lat, p.lon]));
+  }
+  if (hasPhotographer && photoLat !== null && photoLon !== null) {
+    coords.push([photoLat, photoLon]);
+  }
+  if (coords.length <= 1) {
     map.setView([subjectLat, subjectLon], 15);
     return;
   }
-  const lineCoords = [[subjectLat, subjectLon], ...currentPoints.map(p => [p.lat, p.lon])];
-  map.fitBounds(L.latLngBounds(lineCoords), { padding: [26, 26], maxZoom: 15 });
+  map.fitBounds(L.latLngBounds(coords), { padding: [36, 90], maxZoom: 16 });
 }
 
 const subjectIcon = L.divIcon({
@@ -1839,6 +2082,13 @@ const subjectIcon = L.divIcon({
   html: '<div class="subj-pin-icon">🎯</div>',
   iconSize: [26, 26],
   iconAnchor: [13, 13]
+});
+
+const photoIcon = L.divIcon({
+  className: '',
+  html: '<div class="photo-pin-icon">📷</div>',
+  iconSize: [28, 28],
+  iconAnchor: [14, 14]
 });
 
 const pendingIcon = L.divIcon({
@@ -1854,12 +2104,20 @@ const subjectMarker = L.marker([subjectLat, subjectLon], {
   zIndexOffset: 1000
 }).addTo(map);
 
+let photoMarker = null;
+let photoSightPolyline = null;
+let photoSightLabel = null;
+
 function updateTargetLabelUI() {
   const lbl = document.getElementById('lblCurrentTarget');
   if (lbl) {
-    lbl.textContent = targetName
+    const subjStr = targetName
       ? ('🎯 ' + targetName)
       : ('🎯 ' + subjectLat.toFixed(4) + ', ' + subjectLon.toFixed(4));
+    const photoStr = hasPhotographer
+      ? (' · 📷 ' + (photoName || (photoLat.toFixed(4) + ', ' + photoLon.toFixed(4))))
+      : '';
+    lbl.textContent = subjStr + photoStr;
   }
   const plans = readSavedPlans();
   const btnLoad = document.getElementById('btnQuickLoadPlan');
@@ -1878,10 +2136,11 @@ function showPendingTarget(lat, lon, label) {
     pendingMarker.setLatLng([lat, lon]);
   }
   document.getElementById('pendingPinTitle').textContent = pendingLabel
-    ? ('📌 ' + pendingLabel)
-    : tr('📌 Posición seleccionada (sin fijar)', '📌 Selected spot (not set yet)');
+    ? ('📌 ' + pendingLabel + ' — ' + tr('¿Qué es este punto?', 'Set this spot as:'))
+    : tr('📌 ¿Qué es este punto?', '📌 Set this spot as:');
   document.getElementById('pendingPinCoords').textContent = lat.toFixed(5) + ', ' + lon.toFixed(5);
   document.getElementById('pendingPinBar').classList.add('open');
+  document.getElementById('mapBottomHud').classList.add('hidden');
 }
 
 function clearPendingTarget() {
@@ -1893,6 +2152,7 @@ function clearPendingTarget() {
     pendingMarker = null;
   }
   document.getElementById('pendingPinBar').classList.remove('open');
+  document.getElementById('mapBottomHud').classList.remove('hidden');
 }
 
 function applyFixedTarget(lat, lon, label, fitBounds) {
@@ -1903,18 +2163,62 @@ function applyFixedTarget(lat, lon, label, fitBounds) {
   clearPendingTarget();
   lastElevations = null;
   userPickedPoint = false;
+  autoJumpNextRisePending = true;
+  if (!hasPhotographer) {
+    const nr = findNextMoonriseFromNow(subjectLat, subjectLon);
+    document.getElementById('inDate').value = nr.dateStr;
+    document.getElementById('inTimeSlider').value = Math.min(1439, nr.mins);
+    document.getElementById('inTime').value = fmtTime(nr.mins);
+  }
   updateTargetLabelUI();
   syncAutoMoonFromInputs();
   recalculateLine(fitBounds !== false);
-  showToast(targetName ? ('🎯 ' + tr('Fijado: ', 'Target set: ') + targetName) : tr('🎯 Diana fijada', '🎯 Target set'));
+  showToast(targetName ? ('🎯 ' + tr('Artefacto: ', 'Subject: ') + targetName) : tr('🎯 Artefacto fijado', '🎯 Subject set'));
 }
 
-function confirmPendingTarget() {
+function applyFixedPhotographer(lat, lon, label, fitBounds) {
+  hasPhotographer = true;
+  photoLat = lat;
+  photoLon = lon;
+  photoName = (label || '').trim();
+  photoElevM = null;
+  autoJumpNextRisePending = true;
+  if (!photoMarker) {
+    photoMarker = L.marker([photoLat, photoLon], { icon: photoIcon, zIndexOffset: 1050 }).addTo(map);
+  } else {
+    photoMarker.setLatLng([photoLat, photoLon]);
+  }
+  clearPendingTarget();
+  updateTargetLabelUI();
+  recalculateLine(fitBounds !== false);
+  showToast(photoName ? ('📷 ' + tr('Fotógrafo: ', 'Photographer: ') + photoName) : tr('📷 Fotógrafo fijado', '📷 Photographer set'));
+}
+
+function clearPhotographerPin() {
+  hasPhotographer = false;
+  photoLat = null;
+  photoLon = null;
+  photoName = '';
+  photoElevM = null;
+  autoJumpNextRisePending = true;
+  if (photoMarker) { map.removeLayer(photoMarker); photoMarker = null; }
+  if (photoSightPolyline) { map.removeLayer(photoSightPolyline); photoSightPolyline = null; }
+  if (photoSightLabel) { map.removeLayer(photoSightLabel); photoSightLabel = null; }
+  updateTargetLabelUI();
+  recalculateLine(false);
+  showToast(tr('📷 Fotógrafo eliminado', '📷 Photographer cleared'));
+}
+
+function confirmPendingAs(role) {
   if (pendingLat === null || pendingLon === null) return;
-  applyFixedTarget(pendingLat, pendingLon, pendingLabel, true);
+  if (role === 'photographer') {
+    applyFixedPhotographer(pendingLat, pendingLon, pendingLabel, true);
+  } else {
+    applyFixedTarget(pendingLat, pendingLon, pendingLabel, true);
+  }
 }
 
-// Al pinchar en el mapa se coloca el marcador provisional y aparece el botón "Fijar"
+// Al pinchar en el mapa se coloca el marcador provisional y el usuario elige Artefacto o Fotógrafo
 map.on('click', (e) => {
   closeSearchBox();
   showPendingTarget(e.latlng.lat, e.latlng.lng, '');
@@ -2000,7 +2304,8 @@ async function runPlaceSearch() {
         '<div class="search-res-name">' + escapeHtml(it.name) + '</div>' +
         '<div class="search-res-sub">' + escapeHtml(it.sub || (it.lat.toFixed(4) + ', ' + it.lon.toFixed(4))) + '</div>' +
       '</div>' +
-      '<button class="search-res-fix" onclick="fixSearchResult(' + idx + ')">🎯 ' + tr('Fijar', 'Set') + '</button>' +
+      '<button class="search-res-fix" style="background:#DC2626;" onclick="fixSearchResult(' + idx + ',\'subject\')" title="' + tr('Artefacto', 'Subject') + '">🎯</button>' +
+      '<button class="search-res-fix" style="background:#0284C7;" onclick="fixSearchResult(' + idx + ',\'photographer\')" title="' + tr('Fotógrafo', 'Photographer') + '">📷</button>' +
     '</div>'
   ).join('');
 }
@@ -2013,11 +2318,15 @@ function previewSearchResult(idx) {
   showPendingTarget(it.lat, it.lon, it.name);
 }
 
-function fixSearchResult(idx) {
+function fixSearchResult(idx, role) {
   const it = lastSearchResults[idx];
   if (!it) return;
   closeSearchBox();
-  applyFixedTarget(it.lat, it.lon, it.name, true);
+  if (role === 'photographer') {
+    applyFixedPhotographer(it.lat, it.lon, it.name, true);
+  } else {
+    applyFixedTarget(it.lat, it.lon, it.name, true);
+  }
 }
 
 // =========================================================================
@@ -2053,13 +2362,14 @@ function openSavedPlansModal(focusNameInput) {
   const dateStr = document.getElementById('inDate').value || '$initialDateIso';
   const timeStr = document.getElementById('inTime').value || '21:00';
   const zoomX = getClampedZoom();
-  const h = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
+  const elevTxt = (lastElevations && lastElevations.length > 0) ? (' · ⛰️ ' + Math.round(lastElevations[0]) + ' m') : '';
   const defaultName = (targetName ? (targetName + ' · ') : tr('Luna ', 'Moon ')) + dateStr + ' ' + timeStr;
   document.getElementById('inPlanName').value = defaultName;
   document.getElementById('savePlanSummary').textContent =
     '🎯 ' + (targetName || (subjectLat.toFixed(4) + ', ' + subjectLon.toFixed(4))) +
+    (hasPhotographer ? (' · 📷 ' + (photoName || (photoLat.toFixed(4) + ', ' + photoLon.toFixed(4)))) : '') +
     ' · 📅 ' + dateStr + ' ' + timeStr +
-    ' · 🔭 ' + zoomX + 'x · 🏢 ' + Math.round(h) + ' m';
+    ' · 🔭 ' + zoomX + 'x' + elevTxt;
   renderSavedPlansList();
   document.getElementById('savedPlansModal').classList.add('open');
   if (focusNameInput) {
@@ -2081,7 +2391,6 @@ function saveCurrentPlan() {
   const timeStr = document.getElementById('inTime').value || '21:00';
   const timeMins = parseInt(document.getElementById('inTimeSlider').value, 10) || 0;
   const zoomX = getClampedZoom();
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
   const selPt = currentPoints[selectedIdx];
   const name = (nameInp.value || '').trim() || ((targetName ? targetName + ' · ' : tr('Luna ', 'Moon ')) + dateStr + ' ' + timeStr);
 
@@ -2091,11 +2400,14 @@ function saveCurrentPlan() {
     targetName,
     subjectLat,
     subjectLon,
+    hasPhotographer,
+    photoLat: hasPhotographer ? photoLat : null,
+    photoLon: hasPhotographer ? photoLon : null,
+    photoName: hasPhotographer ? photoName : '',
     dateStr,
     timeStr,
     timeMins,
     zoomX,
-    subjectHeightM,
     selectedDist: selPt ? selPt.dist : 1000,
     isSatellite,
     moonAz: Number(currentMoonAz.toFixed(1)),
@@ -2117,8 +2429,8 @@ function renderSavedPlansList() {
   const plans = readSavedPlans();
   if (!plans.length) {
     listEl.innerHTML = '<div style="font-size:11.5px;color:$textMuted;padding:8px 2px;">' +
-      tr('Aún no has guardado ninguna configuración. Fija un objetivo, ajusta la hora y el zoom y pulsa Guardar.',
-         'No saved plans yet. Set a target, pick date/time and zoom, then tap Save.') +
+      tr('Aún no has guardado ninguna configuración. Fija un artefacto (y opcionalmente fotógrafo), ajusta la hora y pulsa Guardar.',
+         'No saved plans yet. Set a subject (and optional photographer), pick date/time and tap Save.') +
       '</div>';
     return;
   }
@@ -2126,6 +2438,9 @@ function renderSavedPlansList() {
     const placeLine = pl.targetName
       ? ('🎯 ' + escapeHtml(pl.targetName) + ' (' + Number(pl.subjectLat).toFixed(4) + ', ' + Number(pl.subjectLon).toFixed(4) + ')')
       : ('🎯 ' + Number(pl.subjectLat).toFixed(5) + ', ' + Number(pl.subjectLon).toFixed(5));
+    const photoLine = (pl.hasPhotographer && pl.photoLat != null && pl.photoLon != null)
+      ? ('<br/>📷 ' + (pl.photoName ? escapeHtml(pl.photoName) + ' (' : '') + Number(pl.photoLat).toFixed(4) + ', ' + Number(pl.photoLon).toFixed(4) + (pl.photoName ? ')' : ''))
+      : '';
     const distTxt = pl.selectedDist >= 1000 ? (pl.selectedDist / 1000) + ' km' : (pl.selectedDist || 1000) + ' m';
     return '<div class="saved-plan-item">' +
       '<div class="saved-plan-top">' +
@@ -2135,8 +2450,8 @@ function renderSavedPlansList() {
         '📅 ' + escapeHtml(pl.dateStr) + ' · 🕒 ' + escapeHtml(pl.timeStr) +
         ' · 🌙 ' + (pl.moonIllum != null ? pl.moonIllum + '%' : '') +
         (pl.moonAz != null ? (' · Az ' + pl.moonAz + '° / ' + pl.moonAlt + '°') : '') + '<br/>' +
-        placeLine + '<br/>' +
-        '🔭 ' + pl.zoomX + 'x · 🏢 ' + Math.round(pl.subjectHeightM || 0) + ' m · 📍 ' + distTxt +
+        placeLine + photoLine + '<br/>' +
+        '🔭 ' + pl.zoomX + 'x · 📍 ' + distTxt +
       '</div>' +
       '<div class="saved-plan-actions">' +
         '<button class="btn-load-plan" onclick="loadSavedPlan(\'' + escapeHtml(pl.id) + '\')">📂 ' + tr('Cargar', 'Load') + '</button>' +
@@ -2153,24 +2468,45 @@ function loadSavedPlan(planId) {
 
   clearPendingTarget();
   closeSearchBox();
+  autoJumpNextRisePending = false;
   subjectLat = Number(pl.subjectLat) || ORIGIN_LAT;
   subjectLon = Number(pl.subjectLon) || ORIGIN_LON;
   targetName = pl.targetName || '';
   subjectMarker.setLatLng([subjectLat, subjectLon]);
+
+  if (pl.hasPhotographer && pl.photoLat != null && pl.photoLon != null) {
+    hasPhotographer = true;
+    photoLat = Number(pl.photoLat);
+    photoLon = Number(pl.photoLon);
+    photoName = pl.photoName || '';
+    photoElevM = null;
+    if (!photoMarker) {
+      photoMarker = L.marker([photoLat, photoLon], { icon: photoIcon, zIndexOffset: 1050 }).addTo(map);
+    } else {
+      photoMarker.setLatLng([photoLat, photoLon]);
+    }
+  } else {
+    hasPhotographer = false;
+    photoLat = null;
+    photoLon = null;
+    photoName = '';
+    photoElevM = null;
+    if (photoMarker) { map.removeLayer(photoMarker); photoMarker = null; }
+    if (photoSightPolyline) { map.removeLayer(photoSightPolyline); photoSightPolyline = null; }
+    if (photoSightLabel) { map.removeLayer(photoSightLabel); photoSightLabel = null; }
+  }
 
   if (pl.dateStr) document.getElementById('inDate').value = pl.dateStr;
   const mins = typeof pl.timeMins === 'number' ? pl.timeMins : (function() {
     const parts = (pl.timeStr || '21:00').split(':').map(Number);
     return (parts[0] || 0) * 60 + (parts[1] || 0);
   })();
-  const clampedMins = Math.max(0, Math.min(1435, mins));
+  const clampedMins = Math.max(0, Math.min(1439, mins));
   document.getElementById('inTimeSlider').value = clampedMins;
   document.getElementById('inTime').value = pl.timeStr || fmtTime(clampedMins);
 
   const z = Math.max(1, Math.min(120, Number(pl.zoomX) || 5));
-  const h = Math.max(0, Math.min(500, Number(pl.subjectHeightM) || 0));
   document.getElementById('inZoom').value = z;
-  document.getElementById('inHeight').value = h;
   savePrefsNative();
   highlightZoomPills();
 
@@ -2191,6 +2527,7 @@ function loadSavedPlan(planId) {
   syncAutoMoonFromInputs();
   recalculateLine(true);
   closeSavedPlansModal();
+  closeConfigSheet();
   showToast('📂 ' + tr('Plan cargado: ', 'Loaded: ') + pl.name);
 }
 
@@ -2209,9 +2546,16 @@ let pointMarkers = [];
 
 function syncAutoMoonFromInputs() {
   const dateStr = document.getElementById('inDate').value || '$initialDateIso';
-  const mins = parseInt(document.getElementById('inTimeSlider').value, 10) || 0;
+  const tVal = document.getElementById('inTime').value || '';
+  let mins = parseInt(document.getElementById('inTimeSlider').value, 10) || 0;
+  if (/^\d{1,2}:\d{2}/.test(tVal)) {
+    const p = tVal.split(':').map(Number);
+    if (!isNaN(p[0]) && !isNaN(p[1])) mins = Math.max(0, Math.min(1439, p[0] * 60 + p[1]));
+  }
   const epoch = localDateTimeToEpochSec(dateStr, mins);
-  const pos = getMoonAltAz(epoch, subjectLat, subjectLon);
+  const obsLat = hasPhotographer && photoLat !== null ? photoLat : subjectLat;
+  const obsLon = hasPhotographer && photoLon !== null ? photoLon : subjectLon;
+  const pos = getMoonAltAz(epoch, obsLat, obsLon);
   const ph = getMoonPhaseInfo(epoch);
   currentMoonAz = ((pos.az % 360) + 360) % 360;
   currentMoonAlt = pos.alt;
@@ -2220,27 +2564,32 @@ function syncAutoMoonFromInputs() {
   document.getElementById('inAz').value = currentMoonAz.toFixed(1) + '° ' + azToCardinal(currentMoonAz);
   document.getElementById('inAlt').value = currentMoonAlt.toFixed(1) + '°';
   document.getElementById('moonPhasePill').textContent = ph.emoji + ' ' + ph.illum + '%';
+  const hudSlider = document.getElementById('hudTimeSlider');
+  const hudVal = document.getElementById('hudTimeVal');
+  if (hudSlider) hudSlider.value = Math.max(0, Math.min(1439, Math.round(mins)));
+  if (hudVal) hudVal.textContent = fmtTime(mins);
 }
 
 function applyPreset(kind) {
+  autoJumpNextRisePending = false;
   const now = new Date();
   let dateStr = document.getElementById('inDate').value || '$initialDateIso';
   let mins = now.getHours() * 60 + now.getMinutes();
 
   if (kind === 'now') {
-    dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    dateStr = toLocalDateStr(now);
     document.getElementById('inDate').value = dateStr;
   } else {
     const ev = findMoonEventsForDate(dateStr, subjectLat, subjectLon);
     if (kind === 'rise' && ev.riseMins >= 0) {
-      mins = Math.min(1435, ev.riseMins + 10);
+      mins = Math.min(1439, ev.riseMins + 10);
     } else if (kind === 'set' && ev.setMins >= 0) {
       mins = Math.max(0, ev.setMins - 10);
     }
   }
-  const rounded = Math.round(mins / 5) * 5;
-  document.getElementById('inTimeSlider').value = Math.min(1435, rounded);
-  document.getElementById('inTime').value = fmtTime(rounded);
+  const clamped = Math.max(0, Math.min(1439, Math.round(mins)));
+  document.getElementById('inTimeSlider').value = clamped;
+  document.getElementById('inTime').value = fmtTime(clamped);
   syncAutoMoonFromInputs();
   userPickedPoint = false;
   recalculateLine(false);
@@ -2248,76 +2597,488 @@ function applyPreset(kind) {
 
 function savePrefsNative() {
   const z = getClampedZoom();
-  const h = Math.max(0, Math.min(500, parseFloat(document.getElementById('inHeight').value) || 0));
   if (window.AndroidPlanner && window.AndroidPlanner.savePrefs) {
-    try { window.AndroidPlanner.savePrefs(z, h); } catch (_e) {}
+    try { window.AndroidPlanner.savePrefs(z, 0); } catch (_e) {}
   }
 }
 
 // =========================================================================
-// CÁLCULO DE LA LÍNEA 250 m – 2 km + ELEVACIÓN OPEN-METEO
+// CÁLCULO DE ALINEACIÓN DUAL (📷 FOTÓGRAFO → 🎯 ARTEFACTO) CON RELIEVE REAL
 // =========================================================================
-function evaluatePointFit(pt, moonAlt, subjectHeightM) {
-  if (moonAlt < -0.5) {
-    return {
-      status: 'off',
-      alphaBase: 0,
-      alphaTop: 0,
-      gapDeg: Math.abs(moonAlt),
-      verdict: tr('La Luna está por debajo del horizonte a esa hora.', 'The Moon is below the horizon at this time.')
-    };
+function evaluatePhotographerAlignment() {
+  if (!hasPhotographer || photoLat === null || photoLon === null) return null;
+  const db = distanceAndBearing(photoLat, photoLon, subjectLat, subjectLon);
+  const distM = Math.max(1, db.distM);
+  const bearingDeg = db.bearingDeg;
+  const azDiff = norm180(currentMoonAz - bearingDeg);
+  const absAzDiff = Math.abs(azDiff);
+  const hasElev = (photoElevM !== null && lastElevations && lastElevations.length >= DISTANCES.length + 1);
+  const hSubj = hasElev ? lastElevations[0] : 0;
+  const hPhoto = hasElev ? photoElevM : 0;
+  const curvDrop = 0.87 * (distM * distM) / (2 * EARTH_R);
+  const alphaTerrain = Math.atan((hSubj - curvDrop - (hPhoto + 1.6)) / distM) * 180.0 / Math.PI;
+
+  // Margen de anticipación sobre el relieve del punto: -0.35° (empieza a asomar) a +0.85° (tras la cima)
+  const altLow = alphaTerrain - 0.35;
+  const altHigh = alphaTerrain + 0.85;
+  const altGap = currentMoonAlt < alphaTerrain ? (alphaTerrain - currentMoonAlt) : (currentMoonAlt > altHigh ? (currentMoonAlt - altHigh) : 0);
+
+  let status = 'off';
+  let verdict = '';
+  if (currentMoonAlt < -0.5) {
+    status = 'off';
+    verdict = tr('La Luna está bajo el horizonte a esta hora. Pulsa "⚡ Ir" o "🔍 Fechas" para ver cuándo sale tras el artefacto.',
+                 'Moon is below the horizon now. Tap "⚡ Go" or "🔍 Dates" to jump to the next rise behind the subject.');
+  } else if (absAzDiff <= 0.8 && currentMoonAlt >= altLow && currentMoonAlt <= altHigh) {
+    status = 'optimal';
+    verdict = tr('¡ALINEACIÓN EXACTA! La Luna asoma justo por detrás del relieve del artefacto desde el fotógrafo.',
+                 'EXACT ALIGNMENT! The Moon rises right behind the subject terrain from the photographer spot.');
+  } else if (absAzDiff <= 2.5 && altGap <= 1.8) {
+    status = 'close';
+    verdict = tr('Muy cerca de alinear (ΔAz ' + (azDiff >= 0 ? '+' : '') + azDiff.toFixed(1) + '°, ΔAlt ' + altGap.toFixed(1) + '°). Ajusta unos minutos.',
+                 'Close alignment (ΔAz ' + (azDiff >= 0 ? '+' : '') + azDiff.toFixed(1) + '°, ΔAlt ' + altGap.toFixed(1) + '°). Tweak a few minutes.');
+  } else {
+    status = 'off';
+    verdict = tr('Desalineado ahora (ΔAz ' + (azDiff >= 0 ? '+' : '') + azDiff.toFixed(1) + '°). Pulsa "⚡ Ir" o "🔍 Fechas" para ver la próxima salida tras el artefacto.',
+                 'Off-axis right now (ΔAz ' + (azDiff >= 0 ? '+' : '') + azDiff.toFixed(1) + '°). Tap "⚡ Go" or "🔍 Dates" to scan the next 60 days.');
   }
+  const opt = computeOptics(distM, getClampedZoom());
+  return { distM, bearingDeg, azDiff, absAzDiff, alphaTerrain, alphaBase: alphaTerrain, alphaTop: alphaTerrain, altGap, status, verdict, hSubj, hPhoto, hasElev, opt };
+}
+
+function renderDualPinCard() {
+  const card = document.getElementById('dualPinCard');
+  if (!card) return;
+  const dual = evaluatePhotographerAlignment();
+  if (!dual) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  const zoomX = getClampedZoom();
+  const badgeText = dual.status === 'optimal'
+    ? tr('🟢 ¡ALINEADO!', '🟢 ALIGNED!')
+    : (dual.status === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Sin alinear', '⚪ Off-axis'));
+  const elevTxt = dual.hasElev
+    ? Math.round(dual.hPhoto) + ' m → ' + Math.round(dual.hSubj) + ' m'
+    : tr('Terreno plano', 'Flat ground');
+
+  card.innerHTML =
+    '<div class="detail-head">' +
+      '<div class="detail-title">📷 ' + tr('Fotógrafo → 🎯 Artefacto', 'Photographer → 🎯 Subject') + '</div>' +
+      '<span class="fit-badge fit-' + dual.status + '">' + badgeText + '</span>' +
+    '</div>' +
+    '<div class="verdict-note">' + dual.verdict + '</div>' +
+    '<div class="detail-grid">' +
+      '<div class="metric-box">' +
+        '<div class="metric-lbl">' + tr('Distancia y Rumbo', 'Distance & Bearing') + '</div>' +
+        '<div class="metric-val">' + fmtDist(dual.distM) + ' · ' + dual.bearingDeg.toFixed(1) + '° ' + azToCardinal(dual.bearingDeg) + '</div>' +
+        '<div class="metric-sub">🌙 Az ' + currentMoonAz.toFixed(1) + '° (Δ ' + (dual.azDiff >= 0 ? '+' : '') + dual.azDiff.toFixed(1) + '°)</div>' +
+      '</div>' +
+      '<div class="metric-box">' +
+        '<div class="metric-lbl">' + tr('Relieve vs Luna', 'Terrain vs Moon') + '</div>' +
+        '<div class="metric-val">' + dual.alphaTerrain.toFixed(1) + '° · 🌙 ' + currentMoonAlt.toFixed(1) + '°</div>' +
+        '<div class="metric-sub">⛰️ ' + elevTxt + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div style="font-size:11px;color:$textMuted;margin-bottom:8px;">🌕 ' +
+      tr('Tamaño aparente tras el artefacto (' + zoomX + 'x): ', 'Apparent size behind subject (' + zoomX + 'x): ') +
+      '<b>~' + dual.opt.moonApparentM.toFixed(1) + ' m</b> (' + dual.opt.moonPctFrame.toFixed(1) + '% ' + tr('encuadre', 'frame') + ')' +
+    '</div>' +
+    '<div class="action-btns-row">' +
+      '<button class="pdf-btn" onclick="openAlignFinderModal()">🔍 ' + tr('Buscar fechas (60d)', 'Find dates (60d)') + '</button>' +
+      '<button class="gmaps-btn" onclick="openPhotographerInGoogleMaps()">📍 ' + tr('Ir al fotógrafo', 'Go to spot') + '</button>' +
+    '</div>' +
+    '<button class="chip-btn" style="width:100%;margin-top:7px;text-align:center;" onclick="clearPhotographerPin()">✕ ' +
+      tr('Quitar punto de fotógrafo', 'Clear photographer pin') +
+    '</button>';
+}
+
+function openPhotographerInGoogleMaps() {
+  if (!hasPhotographer || photoLat === null || photoLon === null) return;
+  const lbl = photoName || tr('Fotógrafo Luna', 'Moon Photographer');
+  if (window.AndroidPlanner && window.AndroidPlanner.openGoogleMaps) {
+    window.AndroidPlanner.openGoogleMaps(photoLat, photoLon, lbl);
+  } else {
+    window.open('https://www.google.com/maps/search/?api=1&query=' + photoLat.toFixed(6) + ',' + photoLon.toFixed(6), '_blank');
+  }
+}
+
+function updateBottomHud() {
+  const statusEl = document.getElementById('hudStatusText');
+  const findBtn = document.getElementById('btnHudFindAlign');
+  const clearBtn = document.getElementById('btnHudClearPhoto');
+  if (!statusEl) return;
+
+  const dual = evaluatePhotographerAlignment();
+  if (dual) {
+    if (findBtn) findBtn.style.display = 'inline-block';
+    if (clearBtn) clearBtn.style.display = 'inline-block';
+    const dot = dual.status === 'optimal' ? '🟢' : (dual.status === 'close' ? '🟡' : '📷→🎯');
+    const altTxt = currentMoonAlt < -0.5
+      ? tr('Bajo horiz.', 'Below horiz.')
+      : ('ΔAz ' + (dual.azDiff >= 0 ? '+' : '') + dual.azDiff.toFixed(1) + '° · 🌙 ' + currentMoonAlt.toFixed(1) + '°');
+    statusEl.textContent = dot + ' ' + fmtDist(dual.distM) + ' · ' + altTxt;
+  } else {
+    if (findBtn) findBtn.style.display = 'none';
+    if (clearBtn) clearBtn.style.display = 'none';
+    const p = currentPoints[selectedIdx];
+    const dot = p ? (p.fit.status === 'optimal' ? '🟢' : (p.fit.status === 'close' ? '🟡' : '⚪')) : '🌙';
+    const dStr = p ? (' · ' + fmtDist(p.dist)) : '';
+    statusEl.textContent = dot + ' 🌙 ' + currentMoonIllum + '% · Az ' + currentMoonAz.toFixed(0) + '° · Alt ' + currentMoonAlt.toFixed(1) + '°' + dStr;
+  }
+}
+
+// =========================================================================
+// PRÓXIMA SALIDA DE LA LUNA TRAS EL 🎯 ARTEFACTO (RELIEVE REAL + ANTICIPACIÓN)
+// =========================================================================
+function computeNextRiseBehindTarget() {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const dual = evaluatePhotographerAlignment();
+
+  if (dual && photoLat !== null && photoLon !== null) {
+    // Modo dual (📷 Fotógrafo → 🎯 Artefacto): buscar el primer instante desde AHORA (hasta 60 días)
+    const minAlt = Math.max(-0.35, dual.alphaTerrain - 0.35);
+    const maxAlt = dual.alphaTerrain + 0.95;
+    let found = null;
+    const totalMins = 60 * 1440;
+    for (let offM = 0; offM <= totalMins && !found; offM += 10) {
+      const tSec = nowSec + offM * 60;
+      const pos = getMoonAltAz(tSec, photoLat, photoLon);
+      if (pos.alt < minAlt - 2.0 || pos.alt > maxAlt + 3.0) continue;
+      if (Math.abs(norm180(pos.az - dual.bearingDeg)) <= 3.5) {
+        let bestLocal = null;
+        const startM = Math.max(0, offM - 10);
+        const endM = Math.min(totalMins, offM + 10);
+        for (let rm = startM; rm <= endM; rm += 1) {
+          const rSec = nowSec + rm * 60;
+          const rPos = getMoonAltAz(rSec, photoLat, photoLon);
+          const rDiff = norm180(rPos.az - dual.bearingDeg);
+          if (Math.abs(rDiff) <= 1.2 && rPos.alt >= minAlt && rPos.alt <= maxAlt) {
+            const altErr = Math.abs(rPos.alt - dual.alphaTerrain);
+            const score = Math.abs(rDiff) * 2.0 + altErr;
+            if (!bestLocal || score < bestLocal.score) {
+              const dt = new Date(rSec * 1000);
+              const ph = getMoonPhaseInfo(rSec);
+              const posAfter = getMoonAltAz(rSec + 300, photoLat, photoLon);
+              bestLocal = {
+                mode: 'dual',
+                dateStr: toLocalDateStr(dt),
+                mins: dt.getHours() * 60 + dt.getMinutes(),
+                az: rPos.az,
+                alt: rPos.alt,
+                illum: ph.illum,
+                emoji: ph.emoji,
+                rising: posAfter.alt >= rPos.alt,
+                distM: dual.distM,
+                alphaTerrain: dual.alphaTerrain,
+                score
+              };
+            }
+          }
+        }
+        if (bestLocal) found = bestLocal;
+      }
+    }
+    nextRiseMatch = found;
+    return found;
+  }
+
+  // Modo 1 pin (solo 🎯 Artefacto): usar el ángulo real de relieve del punto seleccionado (o el de menor ángulo ≥ 0)
+  if (!currentPoints || !currentPoints.length) {
+    nextRiseMatch = null;
+    return null;
+  }
+  let refIdx = selectedIdx;
+  if (!userPickedPoint) {
+    let bestIdx = currentPoints.length - 1;
+    let bestAlpha = 9999;
+    currentPoints.forEach((p, idx) => {
+      const a = p.fit ? p.fit.alphaTerrain : 0;
+      const eff = Math.max(0, a);
+      if (eff < bestAlpha || (Math.abs(eff - bestAlpha) < 0.05 && idx > bestIdx)) {
+        bestAlpha = eff;
+        bestIdx = idx;
+      }
+    });
+    refIdx = bestIdx;
+  }
+  const refPt = currentPoints[refIdx] || currentPoints[0];
+  const refAlpha = refPt.fit ? refPt.fit.alphaTerrain : 0;
+  // Margen de anticipación (-0.25° sobre el relieve del punto; mínimo 0.1° sobre horizonte)
+  const targetAlt = Math.max(0.1, refAlpha - 0.25);
+
+  let foundSingle = null;
+  let prevAlt = getMoonAltAz(nowSec, subjectLat, subjectLon).alt;
+  const nowAfter = getMoonAltAz(nowSec + 300, subjectLat, subjectLon).alt;
+  // Si justo ahora ya está asomando en la ventana óptima y subiendo
+  if (nowAfter > prevAlt && prevAlt >= targetAlt - 0.2 && prevAlt <= targetAlt + 0.9) {
+    const dtNow = new Date(nowSec * 1000);
+    const phNow = getMoonPhaseInfo(nowSec);
+    const posNow = getMoonAltAz(nowSec, subjectLat, subjectLon);
+    foundSingle = {
+      mode: 'single',
+      dateStr: toLocalDateStr(dtNow),
+      mins: dtNow.getHours() * 60 + dtNow.getMinutes(),
+      az: posNow.az,
+      alt: posNow.alt,
+      illum: phNow.illum,
+      emoji: phNow.emoji,
+      rising: true,
+      distM: refPt.dist,
+      pointIdx: refIdx,
+      alphaTerrain: refAlpha
+    };
+  } else {
+    for (let offM = 5; offM <= 72 * 60 && !foundSingle; offM += 5) {
+      const tSec = nowSec + offM * 60;
+      const pos = getMoonAltAz(tSec, subjectLat, subjectLon);
+      if (prevAlt < targetAlt && pos.alt >= targetAlt) {
+        // Refinar al minuto exacto de cruce
+        let exactM = offM;
+        for (let rm = Math.max(1, offM - 5); rm <= offM; rm++) {
+          if (getMoonAltAz(nowSec + rm * 60, subjectLat, subjectLon).alt >= targetAlt) {
+            exactM = rm;
+            break;
+          }
+        }
+        const exactSec = nowSec + exactM * 60;
+        const exactPos = getMoonAltAz(exactSec, subjectLat, subjectLon);
+        const dt = new Date(exactSec * 1000);
+        const ph = getMoonPhaseInfo(exactSec);
+        foundSingle = {
+          mode: 'single',
+          dateStr: toLocalDateStr(dt),
+          mins: dt.getHours() * 60 + dt.getMinutes(),
+          az: exactPos.az,
+          alt: exactPos.alt,
+          illum: ph.illum,
+          emoji: ph.emoji,
+          rising: true,
+          distM: refPt.dist,
+          pointIdx: refIdx,
+          alphaTerrain: refAlpha
+        };
+      }
+      prevAlt = pos.alt;
+    }
+  }
+  nextRiseMatch = foundSingle;
+  return foundSingle;
+}
+
+function renderNextRiseHud() {
+  const row = document.getElementById('hudNextRiseRow');
+  const txt = document.getElementById('hudNextRiseText');
+  const btn = document.getElementById('btnHudNextRiseGo');
+  if (!row || !txt || !btn) return;
+
+  if (nextRiseMatch) {
+    row.style.display = 'flex';
+    btn.style.display = 'inline-block';
+    const dayLbl = formatDateShort(nextRiseMatch.dateStr);
+    const tStr = fmtTime(nextRiseMatch.mins);
+    const verb = nextRiseMatch.rising
+      ? tr('Sale tras 🎯', 'Rises behind 🎯')
+      : tr('Pasa tras 🎯', 'Behind 🎯');
+    const distTag = nextRiseMatch.mode === 'single' ? (' (' + fmtDist(nextRiseMatch.distM) + ')') : '';
+    txt.textContent = '🌙 ' + verb + ': ' + dayLbl + ' ' + tStr + distTag + ' · ' + nextRiseMatch.illum + '%';
+  } else if (hasPhotographer) {
+    const dual = evaluatePhotographerAlignment();
+    row.style.display = 'flex';
+    btn.style.display = 'none';
+    const bStr = dual ? (dual.bearingDeg.toFixed(0) + '°') : '';
+    txt.textContent = tr('⚠️ Sin paso lunar tras 🎯 en 60d (' + bStr + ')', '⚠️ No Moon pass behind 🎯 in 60d (' + bStr + ')');
+  } else {
+    row.style.display = 'none';
+  }
+}
+
+function jumpToNextRiseMatch() {
+  if (!nextRiseMatch) return;
+  autoJumpNextRisePending = false;
+  document.getElementById('inDate').value = nextRiseMatch.dateStr;
+  const clamped = Math.max(0, Math.min(1439, nextRiseMatch.mins));
+  document.getElementById('inTimeSlider').value = clamped;
+  document.getElementById('inTime').value = fmtTime(clamped);
+  if (nextRiseMatch.mode === 'single' && typeof nextRiseMatch.pointIdx === 'number' && !userPickedPoint) {
+    selectedIdx = nextRiseMatch.pointIdx;
+  }
+  syncAutoMoonFromInputs();
+  recalculateLine(true);
+  showToast('🌙 ' + formatDateShort(nextRiseMatch.dateStr) + ' ' + fmtTime(clamped));
+}
+
+// =========================================================================
+// BUSCADOR DE ALINEACIONES (60 DÍAS) ENTRE 📷 FOTÓGRAFO Y 🎯 ARTEFACTO
+// =========================================================================
+function openAlignFinderModal() {
+  const dual = evaluatePhotographerAlignment();
+  if (!dual) {
+    showToast(tr('Primero fija un 📷 Fotógrafo tocando el mapa', 'First set a 📷 Photographer by tapping the map'));
+    return;
+  }
+  const summaryEl = document.getElementById('alignFinderSummary');
+  const listEl = document.getElementById('alignFinderList');
+  summaryEl.textContent = '📷→🎯 ' + fmtDist(dual.distM) + ' · ' + tr('Rumbo ', 'Bearing ') +
+    dual.bearingDeg.toFixed(1) + '° ' + azToCardinal(dual.bearingDeg) +
+    ' · ' + tr('Relieve ', 'Terrain ') + dual.alphaTerrain.toFixed(1) + '°';
+  listEl.innerHTML = '<div style="font-size:12px;color:$textMuted;padding:8px 0;">🔍 ' +
+    tr('Buscando alineaciones en los próximos 60 días...', 'Scanning alignments over the next 60 days...') + '</div>';
+  document.getElementById('alignFinderModal').classList.add('open');
+
+  setTimeout(() => {
+    const matches = findUpcomingAlignments(dual, 60);
+    if (!matches.length) {
+      listEl.innerHTML = '<div style="font-size:12px;color:$textMuted;padding:10px 4px;line-height:1.45;">' +
+        tr('No se han encontrado alineaciones exactas en los próximos 60 días para este rumbo (' + dual.bearingDeg.toFixed(0) + '°). La Luna solo pasa por ciertos rangos de azimut (Este/Oeste ±35° aprox.). Prueba recolocar al fotógrafo.',
+           'No exact alignments found in the next 60 days for this bearing (' + dual.bearingDeg.toFixed(0) + '°). The Moon only rises/sets within certain azimuth bands. Try repositioning the photographer.') +
+        '</div>';
+      return;
+    }
+    listEl.innerHTML = matches.map(m =>
+      '<div class="align-item">' +
+        '<div class="align-item-info">' +
+          '<div class="align-item-title">' + m.emoji + ' ' + m.dateStr + ' · ' + fmtTime(m.mins) + ' (' + m.illum + '%)</div>' +
+          '<div class="align-item-sub">🌙 Az ' + m.az.toFixed(1) + '° (Δ' + (m.azDiff >= 0 ? '+' : '') + m.azDiff.toFixed(1) + '°) · Alt ' + m.alt.toFixed(1) + '°</div>' +
+        '</div>' +
+        '<button class="align-go-btn" onclick="jumpToAlignment(\'' + m.dateStr + '\',' + m.mins + ')">⚡ ' + tr('Ir', 'Go') + '</button>' +
+      '</div>'
+    ).join('');
+  }, 40);
+}
+
+function closeAlignFinderModal() {
+  document.getElementById('alignFinderModal').classList.remove('open');
+}
+
+function findUpcomingAlignments(dual, daysAhead) {
+  const results = [];
+  const baseDateStr = document.getElementById('inDate').value || '$initialDateIso';
+  const [by, bm, bd] = baseDateStr.split('-').map(Number);
+  const startDt = new Date(by, bm - 1, bd, 0, 0, 0);
+  const minAlt = Math.max(-0.35, dual.alphaTerrain - 0.55);
+  const maxAlt = dual.alphaTerrain + 2.2;
+
+  for (let dayOff = 0; dayOff < daysAhead && results.length < 20; dayOff++) {
+    const dt = new Date(startDt.getTime() + dayOff * 86400000);
+    const dStr = toLocalDateStr(dt);
+    const dayEpoch0 = Math.floor(dt.getTime() / 1000);
+
+    let bestForDay = null;
+    for (let m = 0; m < 1440; m += 10) {
+      const pos = getMoonAltAz(dayEpoch0 + m * 60, photoLat, photoLon);
+      if (pos.alt < minAlt - 2.0 || pos.alt > maxAlt + 3.0) continue;
+      const diff = norm180(pos.az - dual.bearingDeg);
+      if (Math.abs(diff) <= 3.5) {
+        for (let rm = Math.max(0, m - 10); rm <= Math.min(1439, m + 10); rm += 2) {
+          const rPos = getMoonAltAz(dayEpoch0 + rm * 60, photoLat, photoLon);
+          const rDiff = norm180(rPos.az - dual.bearingDeg);
+          if (Math.abs(rDiff) <= 1.2 && rPos.alt >= minAlt && rPos.alt <= maxAlt) {
+            const altErr = Math.abs(rPos.alt - dual.alphaTerrain);
+            const score = Math.abs(rDiff) * 2.0 + altErr;
+            if (!bestForDay || score < bestForDay.score) {
+              const ph = getMoonPhaseInfo(dayEpoch0 + rm * 60);
+              bestForDay = {
+                dateStr: dStr,
+                mins: rm,
+                az: rPos.az,
+                alt: rPos.alt,
+                azDiff: rDiff,
+                illum: ph.illum,
+                emoji: ph.emoji,
+                score
+              };
+            }
+          }
+        }
+      }
+    }
+    if (bestForDay) results.push(bestForDay);
+  }
+  return results;
+}
+
+function jumpToAlignment(dateStr, mins) {
+  autoJumpNextRisePending = false;
+  document.getElementById('inDate').value = dateStr;
+  const clamped = Math.max(0, Math.min(1439, Math.round(mins)));
+  document.getElementById('inTimeSlider').value = clamped;
+  document.getElementById('inTime').value = fmtTime(clamped);
+  syncAutoMoonFromInputs();
+  recalculateLine(true);
+  closeAlignFinderModal();
+  closeConfigSheet();
+  showToast('⚡ ' + dateStr + ' ' + fmtTime(clamped));
+}
+
+// =========================================================================
+// CÁLCULO DE LA LÍNEA 250 m – 2 km + ELEVACIÓN OPEN-METEO (SOLO RELIEVE REAL)
+// =========================================================================
+function evaluatePointFit(pt, moonAlt) {
   const hSubjTerrain = pt.subjElev;
   const hPtTerrain = pt.ptElev;
   const curvDrop = 0.87 * (pt.dist * pt.dist) / (2 * EARTH_R);
   const hCam = hPtTerrain + 1.6;
   const hBase = hSubjTerrain - curvDrop;
-  const hTop = hSubjTerrain + subjectHeightM - curvDrop;
+  const alphaTerrain = Math.atan((hBase - hCam) / pt.dist) * 180.0 / Math.PI;
 
-  const alphaBase = Math.atan((hBase - hCam) / pt.dist) * 180.0 / Math.PI;
-  const alphaTop = Math.atan((hTop - hCam) / pt.dist) * 180.0 / Math.PI;
+  if (moonAlt < -0.5) {
+    return {
+      status: 'off',
+      alphaTerrain,
+      alphaBase: alphaTerrain,
+      alphaTop: alphaTerrain,
+      gapDeg: Math.abs(moonAlt - alphaTerrain),
+      verdict: tr('La Luna está por debajo del horizonte a esa hora.', 'The Moon is below the horizon at this time.')
+    };
+  }
 
-  const lowBound = alphaBase - 0.26;
-  const highBound = alphaTop + 0.35;
+  // Margen de anticipación natural usando la cota real del punto (-0.35° a +0.85°)
+  const lowBound = alphaTerrain - 0.35;
+  const highBound = alphaTerrain + 0.85;
 
   if (moonAlt >= lowBound && moonAlt <= highBound) {
     return {
       status: 'optimal',
-      alphaBase,
-      alphaTop,
+      alphaTerrain,
+      alphaBase: alphaTerrain,
+      alphaTop: alphaTerrain,
       gapDeg: 0,
       verdict: tr(
-        '¡Punto óptimo! La Luna quedará justo detrás o rozando la parte superior del objetivo.',
-        'Optimal spot! The Moon will sit directly behind or touching the top of your subject.'
+        '¡Punto óptimo! La Luna asoma justo por detrás de la cota del artefacto con margen de anticipación.',
+        'Optimal spot! The Moon emerges right behind the subject terrain with advance margin.'
       )
     };
   }
-  const diffAbove = moonAlt - alphaTop;
-  const diffBelow = alphaBase - moonAlt;
-  const gapDeg = moonAlt > alphaTop ? diffAbove : diffBelow;
+  const diffAbove = moonAlt - highBound;
+  const diffBelow = lowBound - moonAlt;
+  const gapDeg = moonAlt > highBound ? diffAbove : diffBelow;
 
-  if (gapDeg <= 1.5) {
-    const dirTxt = moonAlt > alphaTop
-      ? tr('unos ' + diffAbove.toFixed(1) + '° por encima de la cima', 'about ' + diffAbove.toFixed(1) + '° above the top')
-      : tr('unos ' + diffBelow.toFixed(1) + '° por debajo de la base', 'about ' + diffBelow.toFixed(1) + '° below the base');
+  if (gapDeg <= 1.8) {
+    const dirTxt = moonAlt > highBound
+      ? tr('unos ' + (moonAlt - alphaTerrain).toFixed(1) + '° sobre el relieve', 'about ' + (moonAlt - alphaTerrain).toFixed(1) + '° above the terrain')
+      : tr('unos ' + (alphaTerrain - moonAlt).toFixed(1) + '° aún tras el relieve', 'about ' + (alphaTerrain - moonAlt).toFixed(1) + '° still behind terrain');
     return {
       status: 'close',
-      alphaBase,
-      alphaTop,
+      alphaTerrain,
+      alphaBase: alphaTerrain,
+      alphaTop: alphaTerrain,
       gapDeg,
       verdict: tr(
-        'Alineación cercana: la Luna quedará ' + dirTxt + ' del objetivo.',
+        'Alineación cercana: la Luna quedará ' + dirTxt + ' del artefacto.',
         'Close alignment: the Moon will appear ' + dirTxt + ' of the subject.'
       )
     };
   }
-  const farTxt = moonAlt > alphaTop
-    ? tr('demasiado alta (+' + diffAbove.toFixed(1) + '° sobre la cima). Mueve la barra horaria o acércate.', 'too high (+' + diffAbove.toFixed(1) + '° above top). Adjust the time slider or move closer.')
-    : tr('demasiado baja (-' + diffBelow.toFixed(1) + '° bajo la base). Mueve la barra horaria o aléjate.', 'too low (-' + diffBelow.toFixed(1) + '° below base). Adjust the time slider or move farther.');
+  const farTxt = moonAlt > highBound
+    ? tr('demasiado alta (+' + (moonAlt - alphaTerrain).toFixed(1) + '° sobre el relieve). Pulsa "⚡ Ir" o mueve la barra horaria.', 'too high (+' + (moonAlt - alphaTerrain).toFixed(1) + '° above terrain). Tap "⚡ Go" or adjust time.')
+    : tr('aún oculta (-' + (alphaTerrain - moonAlt).toFixed(1) + '° tras el relieve). Pulsa "⚡ Ir" para ver cuándo sale.', 'still hidden (-' + (alphaTerrain - moonAlt).toFixed(1) + '° behind terrain). Tap "⚡ Go" for next rise.');
   return {
     status: 'off',
-    alphaBase,
-    alphaTop,
+    alphaTerrain,
+    alphaBase: alphaTerrain,
+    alphaTop: alphaTerrain,
     gapDeg,
     verdict: tr('Luna ', 'Moon ') + farTxt
   };
@@ -2326,7 +3087,6 @@ function evaluatePointFit(pt, moonAlt, subjectHeightM) {
 function recalculateLine(fitMapBounds) {
   const moonAz = currentMoonAz;
   const safeAlt = currentMoonAlt;
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
   const backAz = (moonAz + 180.0) % 360.0;
 
   currentPoints = DISTANCES.map((dist, idx) => {
@@ -2334,7 +3094,7 @@ function recalculateLine(fitMapBounds) {
     const subjElev = (lastElevations && lastElevations.length === DISTANCES.length + 1) ? lastElevations[0] : 0;
     const ptElev = (lastElevations && lastElevations.length === DISTANCES.length + 1) ? lastElevations[idx + 1] : 0;
     const pt = { idx, dist, lat: dest.lat, lon: dest.lon, subjElev, ptElev, hasRealElev: !!lastElevations };
-    pt.fit = evaluatePointFit(pt, safeAlt, subjectHeightM);
+    pt.fit = evaluatePointFit(pt, safeAlt);
     return pt;
   });
 
@@ -2351,7 +3111,9 @@ function recalculateLine(fitMapBounds) {
 
   drawMapOverlays(moonAz, fitMapBounds);
   renderDistStrip();
+  renderDualPinCard();
   renderSelectedDetail();
+  updateBottomHud();
   scheduleElevationFetch();
 }
 
@@ -2359,6 +3121,8 @@ function drawMapOverlays(moonAz, fitMapBounds) {
   if (shootingPolyline) map.removeLayer(shootingPolyline);
   if (moonRayPolyline) map.removeLayer(moonRayPolyline);
   if (moonRayMarker) map.removeLayer(moonRayMarker);
+  if (photoSightPolyline) { map.removeLayer(photoSightPolyline); photoSightPolyline = null; }
+  if (photoSightLabel) { map.removeLayer(photoSightLabel); photoSightLabel = null; }
   pointMarkers.forEach(m => map.removeLayer(m));
   pointMarkers = [];
 
@@ -2367,7 +3131,7 @@ function drawMapOverlays(moonAz, fitMapBounds) {
     color: '#38BDF8',
     weight: 3,
     dashArray: '7, 7',
-    opacity: 0.92
+    opacity: hasPhotographer ? 0.55 : 0.92
   }).addTo(map);
 
   const moonTip = destinationPoint(subjectLat, subjectLon, 450, moonAz);
@@ -2375,7 +3139,7 @@ function drawMapOverlays(moonAz, fitMapBounds) {
     color: '#FACC15',
     weight: 2.5,
     dashArray: '4, 6',
-    opacity: 0.9
+    opacity: 0.92
   }).addTo(map);
 
   moonRayMarker = L.marker([moonTip.lat, moonTip.lon], {
@@ -2387,6 +3151,30 @@ function drawMapOverlays(moonAz, fitMapBounds) {
       iconAnchor: [38, 10]
     })
   }).addTo(map);
+
+  // Línea de visión entre 📷 Fotógrafo y 🎯 Artefacto
+  const dual = evaluatePhotographerAlignment();
+  if (dual && photoLat !== null && photoLon !== null) {
+    const sightColor = dual.status === 'optimal' ? '#22C55E' : (dual.status === 'close' ? '#F59E0B' : '#38BDF8');
+    photoSightPolyline = L.polyline([[photoLat, photoLon], [subjectLat, subjectLon]], {
+      color: sightColor,
+      weight: 4,
+      opacity: 0.95
+    }).addTo(map);
+
+    const midLat = (photoLat + subjectLat) / 2.0;
+    const midLon = (photoLon + subjectLon) / 2.0;
+    const badgeCls = dual.status === 'optimal' ? 'sight-label-icon aligned' : 'sight-label-icon';
+    photoSightLabel = L.marker([midLat, midLon], {
+      interactive: false,
+      icon: L.divIcon({
+        className: '',
+        html: '<div class="' + badgeCls + '">📷→🎯 ' + fmtDist(dual.distM) + ' · ' + dual.bearingDeg.toFixed(0) + '°</div>',
+        iconSize: [130, 22],
+        iconAnchor: [65, 11]
+      })
+    }).addTo(map);
+  }
 
   currentPoints.forEach((p, idx) => {
     const col = p.fit.status === 'optimal' ? '#16A34A' : (p.fit.status === 'close' ? '#D97706' : '#64748B');
@@ -2414,13 +3202,17 @@ function drawMapOverlays(moonAz, fitMapBounds) {
       drawMapOverlays(moonAz, false);
       renderDistStrip();
       renderSelectedDetail();
+      updateBottomHud();
+      computeNextRiseBehindTarget();
+      renderNextRiseHud();
     });
     pointMarkers.push(cm);
   });
 
   if (fitMapBounds) {
-    const bounds = L.latLngBounds(lineCoords);
-    map.fitBounds(bounds, { padding: [26, 26], maxZoom: 15 });
+    const allCoords = hasPhotographer && photoLat !== null ? [...lineCoords, [photoLat, photoLon]] : lineCoords;
+    const bounds = L.latLngBounds(allCoords);
+    map.fitBounds(bounds, { padding: [36, 90], maxZoom: 16 });
   }
   updatePointLabelsVisibility();
 }
@@ -2449,15 +3241,26 @@ function scheduleElevationFetch() {
 
 async function fetchRealElevations() {
   const seq = ++elevFetchSeq;
-  const lats = [subjectLat, ...currentPoints.map(p => p.lat)].map(v => v.toFixed(5)).join(',');
-  const lons = [subjectLon, ...currentPoints.map(p => p.lon)].map(v => v.toFixed(5)).join(',');
+  const includePhoto = hasPhotographer && photoLat !== null && photoLon !== null;
+  const latList = [subjectLat, ...currentPoints.map(p => p.lat)];
+  const lonList = [subjectLon, ...currentPoints.map(p => p.lon)];
+  if (includePhoto) {
+    latList.push(photoLat);
+    lonList.push(photoLon);
+  }
+  const lats = latList.map(v => v.toFixed(5)).join(',');
+  const lons = lonList.map(v => v.toFixed(5)).join(',');
+  const expectedLen = DISTANCES.length + 1 + (includePhoto ? 1 : 0);
   try {
     const resp = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + lats + '&longitude=' + lons);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const json = await resp.json();
     if (seq !== elevFetchSeq) return;
-    if (Array.isArray(json.elevation) && json.elevation.length === DISTANCES.length + 1) {
-      lastElevations = json.elevation.map(v => Number(v) || 0);
+    if (Array.isArray(json.elevation) && json.elevation.length === expectedLen) {
+      lastElevations = json.elevation.slice(0, DISTANCES.length + 1).map(v => Number(v) || 0);
+      if (includePhoto) {
+        photoElevM = Number(json.elevation[DISTANCES.length + 1]) || 0;
+      }
       document.getElementById('lblElevStatus').textContent = tr('⛰️ Relieve real (Open-Meteo)', '⛰️ Real terrain (Open-Meteo)');
       applyElevationsAndRedraw();
       return;
@@ -2466,18 +3269,29 @@ async function fetchRealElevations() {
   } catch (_e) {
     if (seq !== elevFetchSeq) return;
     lastElevations = null;
+    photoElevM = null;
     document.getElementById('lblElevStatus').textContent = tr('⚠️ Sin relieve (terreno plano)', '⚠️ No terrain (flat ground)');
+    computeNextRiseBehindTarget();
+    renderNextRiseHud();
+    if (autoJumpNextRisePending) {
+      autoJumpNextRisePending = false;
+      if (nextRiseMatch) {
+        const curDate = document.getElementById('inDate').value || '';
+        const curMins = parseInt(document.getElementById('inTimeSlider').value, 10) || 0;
+        if (curDate !== nextRiseMatch.dateStr || Math.abs(curMins - nextRiseMatch.mins) > 1) {
+          jumpToNextRiseMatch();
+        }
+      }
+    }
   }
 }
 
 function applyElevationsAndRedraw() {
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
-
   currentPoints.forEach((p, idx) => {
     p.subjElev = lastElevations[0];
     p.ptElev = lastElevations[idx + 1];
     p.hasRealElev = true;
-    p.fit = evaluatePointFit(p, currentMoonAlt, subjectHeightM);
+    p.fit = evaluatePointFit(p, currentMoonAlt);
   });
 
   if (!userPickedPoint) {
@@ -2493,7 +3307,23 @@ function applyElevationsAndRedraw() {
 
   drawMapOverlays(currentMoonAz, false);
   renderDistStrip();
+  renderDualPinCard();
   renderSelectedDetail();
+  updateBottomHud();
+
+  computeNextRiseBehindTarget();
+  renderNextRiseHud();
+
+  if (autoJumpNextRisePending) {
+    autoJumpNextRisePending = false;
+    if (nextRiseMatch) {
+      const curDate = document.getElementById('inDate').value || '';
+      const curMins = parseInt(document.getElementById('inTimeSlider').value, 10) || 0;
+      if (curDate !== nextRiseMatch.dateStr || Math.abs(curMins - nextRiseMatch.mins) > 1) {
+        jumpToNextRiseMatch();
+      }
+    }
+  }
 }
 
 function renderDistStrip() {
@@ -2510,6 +3340,9 @@ function renderDistStrip() {
       drawMapOverlays(currentMoonAz, false);
       renderDistStrip();
       renderSelectedDetail();
+      updateBottomHud();
+      computeNextRiseBehindTarget();
+      renderNextRiseHud();
       map.panTo([p.lat, p.lon], { animate: true });
     };
     strip.appendChild(btn);
@@ -2529,7 +3362,6 @@ function renderSelectedDetail() {
   const p = currentPoints[selectedIdx];
   if (!p) return;
   const zoomX = getClampedZoom();
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
   const opt = computeOptics(p.dist, zoomX);
   const previewDiamPx = Math.max(5, Math.min(42, Math.round((opt.moonPctFrame / 100.0) * 58)));
 
@@ -2542,8 +3374,8 @@ function renderSelectedDetail() {
     : (p.fit.status === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Desalineado', '⚪ Off-angle'));
 
   const elevTxt = p.hasRealElev
-    ? Math.round(p.ptElev) + ' m → ' + Math.round(p.subjElev) + ' m (+' + Math.round(subjectHeightM) + ' m)'
-    : tr('Terreno plano (+', 'Flat ground (+') + Math.round(subjectHeightM) + ' m)';
+    ? Math.round(p.ptElev) + ' m → ' + Math.round(p.subjElev) + ' m'
+    : tr('Terreno plano', 'Flat ground');
 
   const coordsStr = p.lat.toFixed(5) + ', ' + p.lon.toFixed(5);
   const pinLabel = tr('Punto Luna ', 'Moon Spot ') + p.dist + 'm';
@@ -2556,8 +3388,8 @@ function renderSelectedDetail() {
     '<div class="verdict-note">' + p.fit.verdict + '</div>' +
     '<div class="detail-grid">' +
       '<div class="metric-box">' +
-        '<div class="metric-lbl">' + tr('Ángulo al objetivo vs Luna', 'Target angle vs Moon') + '</div>' +
-        '<div class="metric-val">' + p.fit.alphaBase.toFixed(1) + '°–' + p.fit.alphaTop.toFixed(1) + '° · 🌙 ' + currentMoonAlt.toFixed(1) + '°</div>' +
+        '<div class="metric-lbl">' + tr('Relieve vs Luna', 'Terrain vs Moon') + '</div>' +
+        '<div class="metric-val">' + p.fit.alphaTerrain.toFixed(1) + '° · 🌙 ' + currentMoonAlt.toFixed(1) + '°</div>' +
         '<div class="metric-sub">⛰️ ' + elevTxt + '</div>' +
       '</div>' +
       '<div class="metric-box">' +
@@ -2597,20 +3429,20 @@ function openSelectedInGoogleMaps(label) {
 function triggerPdfExport() {
   closeSearchBox();
   closeSavedPlansModal();
+  closeAlignFinderModal();
+  closeConfigSheet();
   const floating = document.getElementById('mapFloatingTop');
   const pendingBar = document.getElementById('pendingPinBar');
+  const hud = document.getElementById('mapBottomHud');
   const zoomCtrl = document.querySelector('.leaflet-control-zoom');
   if (floating) floating.style.visibility = 'hidden';
   if (pendingBar) pendingBar.style.visibility = 'hidden';
+  if (hud) hud.style.visibility = 'hidden';
   if (zoomCtrl) zoomCtrl.style.visibility = 'hidden';
 
   const zoomX = getClampedZoom();
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('inHeight').value) || 0);
   const optRef = computeOptics(1000, zoomX);
-  const mapWrap = document.getElementById('mapWrap');
-  const mapHeightRatio = (mapWrap && window.innerHeight > 0)
-    ? (mapWrap.getBoundingClientRect().height / window.innerHeight)
-    : 0.46;
+  const mapHeightRatio = 0.56;
 
   const payload = {
     mapHeightRatio,
@@ -2625,7 +3457,6 @@ function triggerPdfExport() {
     moonPhaseName: currentMoonPhaseName,
     subjectLat,
     subjectLon,
-    subjectHeightM,
     subjectElevM: (lastElevations && lastElevations.length > 0) ? lastElevations[0] : 0,
     hasRealElev: !!lastElevations,
     zoomX,
@@ -2640,8 +3471,8 @@ function triggerPdfExport() {
         lon: p.lon,
         ptElev: p.ptElev,
         status: p.fit.status,
-        alphaBase: p.fit.alphaBase,
-        alphaTop: p.fit.alphaTop,
+        alphaBase: p.fit.alphaTerrain,
+        alphaTop: p.fit.alphaTerrain,
         verdict: p.fit.verdict,
         moonApparentM: opt.moonApparentM,
         sceneWidthM: opt.sceneWidthM,
@@ -2664,9 +3495,11 @@ function triggerPdfExport() {
 function restoreAfterPdf() {
   const floating = document.getElementById('mapFloatingTop');
   const pendingBar = document.getElementById('pendingPinBar');
+  const hud = document.getElementById('mapBottomHud');
   const zoomCtrl = document.querySelector('.leaflet-control-zoom');
   if (floating) floating.style.visibility = 'visible';
   if (pendingBar) pendingBar.style.visibility = 'visible';
+  if (hud) hud.style.visibility = 'visible';
   if (zoomCtrl) zoomCtrl.style.visibility = 'visible';
 }
 
@@ -2676,12 +3509,14 @@ function triggerArCamera() {
   const parts = tStr.split(':');
   const mins = ((parseInt(parts[0], 10) || 0) * 60) + (parseInt(parts[1], 10) || 0);
   const z = getClampedZoom();
+  const arLat = (hasPhotographer && photoLat !== null) ? photoLat : subjectLat;
+  const arLon = (hasPhotographer && photoLon !== null) ? photoLon : subjectLon;
   if (window.AndroidPlanner && typeof window.AndroidPlanner.openArCamera === 'function') {
-    window.AndroidPlanner.openArCamera(subjectLat, subjectLon, dStr, mins, z);
+    window.AndroidPlanner.openArCamera(arLat, arLon, dStr, mins, z);
   }
 }
 
-// Listeners de controles (modo Auto con barra horaria)
+// Listeners de controles (modo Auto con barra horaria en Config y HUD del mapa)
 document.getElementById('inSearchPlace').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); runPlaceSearch(); }
 });
@@ -2689,18 +3524,29 @@ document.getElementById('inPlanName').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); saveCurrentPlan(); }
 });
 document.getElementById('inDate').addEventListener('change', () => {
+  autoJumpNextRisePending = false;
   syncAutoMoonFromInputs();
   recalculateLine(false);
 });
 document.getElementById('inTime').addEventListener('change', (e) => {
+  autoJumpNextRisePending = false;
   const parts = (e.target.value || '21:00').split(':').map(Number);
   const mins = (parts[0] || 0) * 60 + (parts[1] || 0);
-  document.getElementById('inTimeSlider').value = Math.min(1435, mins);
+  document.getElementById('inTimeSlider').value = Math.min(1439, mins);
   syncAutoMoonFromInputs();
   recalculateLine(false);
 });
 document.getElementById('inTimeSlider').addEventListener('input', (e) => {
+  autoJumpNextRisePending = false;
   const mins = parseInt(e.target.value, 10) || 0;
+  document.getElementById('inTime').value = fmtTime(mins);
+  syncAutoMoonFromInputs();
+  recalculateLine(false);
+});
+document.getElementById('hudTimeSlider').addEventListener('input', (e) => {
+  autoJumpNextRisePending = false;
+  const mins = parseInt(e.target.value, 10) || 0;
+  document.getElementById('inTimeSlider').value = mins;
   document.getElementById('inTime').value = fmtTime(mins);
   syncAutoMoonFromInputs();
   recalculateLine(false);
@@ -2708,32 +3554,18 @@ document.getElementById('inTimeSlider').addEventListener('input', (e) => {
 document.getElementById('inZoom').addEventListener('input', () => {
   savePrefsNative();
   highlightZoomPills();
+  renderDualPinCard();
   renderSelectedDetail();
-});
-document.getElementById('inHeight').addEventListener('input', () => {
-  savePrefsNative();
-  userPickedPoint = false;
-  recalculateLine(false);
 });
 
 (function initPlanner() {
   highlightZoomPills();
   updateTargetLabelUI();
-  const now = new Date();
-  const nowMins = Math.min(1435, Math.round((now.getHours() * 60 + now.getMinutes()) / 5) * 5);
-  const ev = findMoonEventsForDate('$initialDateIso', subjectLat, subjectLon);
-  const initAlt = parseFloat('$altStr');
-  if (!isNaN(initAlt) && initAlt >= 0.2) {
-    document.getElementById('inTimeSlider').value = nowMins;
-    document.getElementById('inTime').value = fmtTime(nowMins);
-  } else if (ev.riseMins >= 0) {
-    const m = Math.min(1435, Math.round((ev.riseMins + 10) / 5) * 5);
-    document.getElementById('inTimeSlider').value = m;
-    document.getElementById('inTime').value = fmtTime(m);
-  } else {
-    document.getElementById('inTimeSlider').value = nowMins;
-    document.getElementById('inTime').value = fmtTime(nowMins);
-  }
+  autoJumpNextRisePending = true;
+  const nr = findNextMoonriseFromNow(subjectLat, subjectLon);
+  document.getElementById('inDate').value = nr.dateStr;
+  document.getElementById('inTimeSlider').value = Math.min(1439, nr.mins);
+  document.getElementById('inTime').value = fmtTime(nr.mins);
   syncAutoMoonFromInputs();
   recalculateLine(true);
 })();

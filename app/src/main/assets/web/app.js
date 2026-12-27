@@ -165,7 +165,7 @@ function renderWebHelpManual(en) {
 
     <h4>4. 🌙 MOON, 🗺️ PLANNER &amp; 📷 AR</h4>
     <ul>
-      <li><b>🗺️ Top Planner button</b>: Opening the <b>🌙 Moon</b> module puts the <b>Planner</b> button right at the top (with zoom presets <b>1x–120x</b> including 25x, 50x, 75x, 100x &amp; 120x, landmark search, <b>🎯 Pin</b>, saved plans and <b>PDF</b> export). On the Android app it also includes a live <b>📷 AR camera</b> with Sun calibration and Freeze mode.</li>
+      <li><b>🗺️ Fullscreen Top Planner</b>: Opening <b>🌙 Moon</b> puts the <b>Planner</b> button right at the top. The map fills the entire screen: <b>tap any spot</b> (or search with 🔍) and choose <b>🎯 Subject</b> or <b>📷 Photographer</b>. It uses <b>real terrain elevation</b> with an advance anticipation margin —no manual object height— and automatically calculates and jumps to the <b>next time the Moon rises behind the subject</b> (<b>🌙 Rises behind 🎯 · ⚡ Go</b>), plus <b>🔍 Dates (60 days)</b>. Tap <b>⚙️ Config</b> for date/time, <b>1x–120x</b> zoom, saved plans and <b>PDF</b> export (Android also includes live <b>📷 AR</b> with Sun calibration &amp; Freeze).</li>
       <li><b>🌙 Fullscreen Moon View</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
       <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
       <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
@@ -213,7 +213,7 @@ function renderWebHelpManual(en) {
 
     <h4>4. 🌙 LUNA, 🗺️ PLANIFICADOR Y 📷 RA</h4>
     <ul>
-      <li><b>🗺️ Planificador arriba del todo</b>: Nada más abrir el módulo <b>🌙 Luna</b> tienes el botón <b>Planificador</b> en la parte superior (250 m – 2 km, presets de zoom <b>1x–120x</b> incluyendo 25x, 50x, 75x, 100x y 120x, buscador de monumentos, botón <b>🎯 Fijar</b>, planes guardados y exportación <b>PDF</b>). En la app Android incluye además cámara de <b>📷 Realidad Aumentada (RA)</b> con calibración solar y modo Congelar.</li>
+      <li><b>🗺️ Planificador a pantalla completa arriba del todo</b>: Nada más abrir <b>🌙 Luna</b> tienes el botón <b>Planificador</b> en la parte superior. El mapa ocupa toda la pantalla: <b>toca cualquier sitio</b> (o búscalo con 🔍) y elige <b>🎯 Artefacto</b> o <b>📷 Fotógrafo</b>. Usa la <b>cota real del terreno</b> con margen de anticipación —sin altura manual— y calcula y salta automáticamente al <b>próximo momento en que la Luna sale por detrás del artefacto</b> (<b>🌙 Sale tras 🎯 · ⚡ Ir</b>), además de buscar <b>🔍 Fechas (60 días)</b>. Pulsa <b>⚙️ Config</b> para abrir fecha/hora, zoom <b>1x–120x</b>, planes guardados y exportación <b>PDF</b> (en Android además incluye cámara <b>📷 RA</b> con calibración solar y Congelar).</li>
       <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
       <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
       <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
@@ -5908,6 +5908,14 @@ const mpState = {
   osmLayer: null,
   isSatellite: true,
   subjectMarker: null,
+  hasPhotographer: false,
+  photoLat: null,
+  photoLon: null,
+  photoName: '',
+  photoElevM: null,
+  photoMarker: null,
+  photoSightPolyline: null,
+  photoSightLabel: null,
   pendingMarker: null,
   pendingLat: null,
   pendingLon: null,
@@ -5932,7 +5940,9 @@ const mpState = {
   elevTimer: null,
   elevSeq: 0,
   lastElevations: null,
-  points: []
+  points: [],
+  nextRiseMatch: null,
+  autoJumpNextRisePending: true
 };
 
 function _mpEsc(s) {
@@ -5946,6 +5956,32 @@ function _mpShowToast(msg) {
   el.classList.add('show');
   clearTimeout(mpState.toastTimer);
   mpState.toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function _mpNorm180(deg) {
+  return ((deg % 360) + 540) % 360 - 180;
+}
+
+function _mpDistAndBearing(lat1, lon1, lat2, lon2) {
+  const toRad = Math.PI / 180.0;
+  const toDeg = 180.0 / Math.PI;
+  const phi1 = lat1 * toRad;
+  const phi2 = lat2 * toRad;
+  const dPhi = (lat2 - lat1) * toRad;
+  const dLam = (lon2 - lon1) * toRad;
+  const a = Math.sin(dPhi / 2) * Math.sin(dPhi / 2) +
+    Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLam / 2) * Math.sin(dLam / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  const distM = MP_EARTH_R * c;
+  const y = Math.sin(dLam) * Math.cos(phi2);
+  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLam);
+  const bearingDeg = ((Math.atan2(y, x) * toDeg) + 360.0) % 360.0;
+  return { distM, bearingDeg };
+}
+
+function _mpFmtDist(m) {
+  if (m >= 1000) return (m / 1000).toFixed(2).replace(/\.?0+$/, '') + ' km';
+  return Math.round(m) + ' m';
 }
 
 function _mpDestPoint(lat, lon, distM, bearingDeg) {
@@ -5970,6 +6006,42 @@ function _mpLocalToEpoch(dateStr, minsOfDay) {
   const mm = minsOfDay % 60;
   const tzOffset = getMadridOffsetHours(y, m, d);
   return Math.floor((Date.UTC(y, m - 1, d, hh, mm, 0) - tzOffset * 3600000) / 1000);
+}
+
+function _mpEpochToDateAndMins(epochSec) {
+  const probe = new Date(epochSec * 1000);
+  const offH = getMadridOffsetHours(probe.getUTCFullYear(), probe.getUTCMonth() + 1, probe.getUTCDate());
+  const mDt = new Date((epochSec + offH * 3600) * 1000);
+  const dateStr = `${mDt.getUTCFullYear()}-${String(mDt.getUTCMonth() + 1).padStart(2, '0')}-${String(mDt.getUTCDate()).padStart(2, '0')}`;
+  const mins = mDt.getUTCHours() * 60 + mDt.getUTCMinutes();
+  return { dateStr, mins };
+}
+
+function _mpFormatDateShort(dateStr) {
+  const todayStr = getMadridNowParts().dateStr;
+  const [ty, tm, td] = todayStr.split('-').map(Number);
+  const tomDt = new Date(Date.UTC(ty, tm - 1, td + 1));
+  const tomStr = `${tomDt.getUTCFullYear()}-${String(tomDt.getUTCMonth() + 1).padStart(2, '0')}-${String(tomDt.getUTCDate()).padStart(2, '0')}`;
+  if (dateStr === todayStr) return tr('Hoy', 'Today');
+  if (dateStr === tomStr) return tr('Mañana', 'Tomorrow');
+  const p = String(dateStr || '').split('-');
+  if (p.length === 3) return `${p[2]}/${p[1]}`;
+  return dateStr;
+}
+
+function _mpFindNextMoonriseFromNow(lat, lon) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  let prevAlt = getMoonAltAz(nowSec, lat, lon).alt;
+  for (let offMin = 5; offMin <= 72 * 60; offMin += 5) {
+    const tSec = nowSec + offMin * 60;
+    const pos = getMoonAltAz(tSec, lat, lon);
+    if (prevAlt <= 0 && pos.alt > 0) {
+      return _mpEpochToDateAndMins(tSec + 300);
+    }
+    prevAlt = pos.alt;
+  }
+  const nowParts = getMadridNowParts();
+  return { dateStr: nowParts.dateStr, mins: nowParts.hour * 60 + nowParts.minute };
 }
 
 function _mpFindMoonEvents(dateStr, lat, lon) {
@@ -6025,16 +6097,33 @@ function _mpComputeOptics(dist, zoomX) {
   return { eqFocalMm, fovHDeg, moonApparentM, sceneWidthM, moonPctFrame };
 }
 
+function openMpConfigSheet() {
+  closeMpSearchBox();
+  document.getElementById('mpConfigSheetBackdrop')?.classList.add('open');
+}
+
+function closeMpConfigSheet() {
+  document.getElementById('mpConfigSheetBackdrop')?.classList.remove('open');
+}
+
 function _mpInitStaticLabels() {
   const setTxt = (id, es, en) => { const el = document.getElementById(id); if (el) el.textContent = tr(es, en); };
   setTxt('mpHeaderTitle', '🗺️ Planificador Foto Luna', '🗺️ Moon Photo Planner');
   setTxt('mpPlansHeaderBtn', '💾 Planes', '💾 Plans');
   setTxt('mpPdfHeaderBtn', '📄 PDF', '📄 PDF');
   setTxt('mpCloseBtn', '✕', '✕');
-  setTxt('mpHintPill', 'Toca el mapa y pulsa Fijar', 'Tap map and press Set target');
+  setTxt('mpHintPill', 'Toca mapa: 🎯 Artefacto o 📷 Fotógrafo', 'Tap map: 🎯 Subject or 📷 Photographer');
   setTxt('mpSearchToggleBtn', '🔍 Buscar', '🔍 Search');
-  setTxt('mpFixTargetBtn', '🎯 Fijar', '🎯 Set target');
+  setTxt('mpFixTargetBtn', '🎯 Artefacto', '🎯 Subject');
+  setTxt('mpFixPhotoBtn', '📷 Fotógrafo', '📷 Photographer');
   setTxt('mpLayerBtn', mpState.isSatellite ? '🗺️ Callejero' : '🛰️ Satélite', mpState.isSatellite ? '🗺️ Street' : '🛰️ Satellite');
+  setTxt('mpOpenConfigTopBtn', '⚙️ Config', '⚙️ Config');
+  setTxt('mpHudConfigBtn', '⚙️ Config', '⚙️ Config');
+  setTxt('mpHudFindAlignBtn', '🔍 Fechas', '🔍 Dates');
+  setTxt('mpHudNextRiseGoBtn', '⚡ Ir', '⚡ Go');
+  setTxt('mpConfigSheetTitle', '⚙️ Configuración del Planificador', '⚙️ Planner Settings');
+  setTxt('mpCloseConfigSheetBtn', '🗺️ Ver mapa', '🗺️ View map');
+  setTxt('mpAlignFinderTitle', '🔍 Próximas alineaciones (60 días)', '🔍 Upcoming alignments (60 days)');
   setTxt('mpQuickSaveBtn', '💾 Guardar', '💾 Save');
   setTxt('mpPlansModalTitle', '💾 Planes guardados', '💾 Saved plans');
   setTxt('mpSavePlanHeading', 'Guardar configuración actual', 'Save current configuration');
@@ -6047,15 +6136,14 @@ function _mpInitStaticLabels() {
   setTxt('mpLblAz', 'Azimut (°)', 'Azimuth (°)');
   setTxt('mpLblAlt', 'Elev. (°)', 'Elev. (°)');
   setTxt('mpLblZoom', 'Zoom (1–120x)', 'Zoom (1–120x)');
-  setTxt('mpLblHeight', 'Alt. obj (m)', 'Obj H (m)');
   setTxt('mpLineTitle', '📍 Puntos de disparo (cada 250 m · máx. 2 km)', '📍 Shooting spots (every 250 m · max 2 km)');
   const srchInp = document.getElementById('mpSearchInput');
   if (srchInp) srchInp.placeholder = tr('Buscar monumento, calle, lugar...', 'Search monument, street, place...');
   const leg = document.getElementById('mpLegendRow');
   if (leg) {
     leg.innerHTML =
-      `<span>🟢 ${tr('Óptimo (alineado)', 'Optimal (aligned)')}</span>` +
-      `<span>🟡 ${tr('Cercano (±1,5°)', 'Close (±1.5°)')}</span>` +
+      `<span>🟢 ${tr('Óptimo (relieve)', 'Optimal (terrain)')}</span>` +
+      `<span>🟡 ${tr('Cercano (±1,8°)', 'Close (±1.8°)')}</span>` +
       `<span>⚪ ${tr('Desalineado', 'Off-angle')}</span>`;
   }
   const pillsWrap = document.getElementById('mpZoomPills');
@@ -6103,9 +6191,13 @@ function _mpWriteSavedPlans(plans) {
 function _mpUpdateTargetLabelUI() {
   const lbl = document.getElementById('mpCurrentTargetLbl');
   if (lbl) {
-    lbl.textContent = mpState.targetName
+    const subjStr = mpState.targetName
       ? `🎯 ${mpState.targetName}`
       : `🎯 ${mpState.subjectLat.toFixed(4)}, ${mpState.subjectLon.toFixed(4)}`;
+    const photoStr = mpState.hasPhotographer && mpState.photoLat !== null
+      ? ` · 📷 ${mpState.photoName || `${mpState.photoLat.toFixed(4)}, ${mpState.photoLon.toFixed(4)}`}`
+      : '';
+    lbl.textContent = subjStr + photoStr;
   }
   const plans = _mpReadSavedPlans();
   const btnLoad = document.getElementById('mpQuickLoadBtn');
@@ -6149,13 +6241,15 @@ function showMpPendingTarget(lat, lon, label) {
   const titleEl = document.getElementById('mpPendingTitle');
   const coordsEl = document.getElementById('mpPendingCoords');
   const barEl = document.getElementById('mpPendingBar');
+  const hudEl = document.getElementById('mpBottomHud');
   if (titleEl) {
     titleEl.textContent = mpState.pendingLabel
-      ? `📌 ${mpState.pendingLabel}`
-      : tr('📌 Posición seleccionada (sin fijar)', '📌 Selected spot (not set yet)');
+      ? `📌 ${mpState.pendingLabel} — ${tr('¿Qué es este punto?', 'Set this spot as:')}`
+      : tr('📌 ¿Qué es este punto?', '📌 Set this spot as:');
   }
   if (coordsEl) coordsEl.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
   if (barEl) barEl.classList.add('open');
+  if (hudEl) hudEl.classList.add('hidden');
 }
 
 function clearMpPendingTarget() {
@@ -6166,8 +6260,8 @@ function clearMpPendingTarget() {
     mpState.map.removeLayer(mpState.pendingMarker);
     mpState.pendingMarker = null;
   }
-  const barEl = document.getElementById('mpPendingBar');
-  if (barEl) barEl.classList.remove('open');
+  document.getElementById('mpPendingBar')?.classList.remove('open');
+  document.getElementById('mpBottomHud')?.classList.remove('hidden');
 }
 
 function _mpApplyFixedTarget(lat, lon, label, fitBounds = true) {
@@ -6178,15 +6272,70 @@ function _mpApplyFixedTarget(lat, lon, label, fitBounds = true) {
   clearMpPendingTarget();
   mpState.lastElevations = null;
   mpState.userPickedPoint = false;
+  mpState.autoJumpNextRisePending = true;
+  if (!mpState.hasPhotographer) {
+    const nr = _mpFindNextMoonriseFromNow(lat, lon);
+    document.getElementById('mpInDate').value = nr.dateStr;
+    document.getElementById('mpInTimeSlider').value = Math.min(1439, nr.mins);
+    document.getElementById('mpInTime').value = fmtMins(nr.mins);
+  }
   _mpUpdateTargetLabelUI();
   _mpSyncAutoFromInputs();
   _mpRecalculate(fitBounds);
-  _mpShowToast(mpState.targetName ? `🎯 ${tr('Fijado: ', 'Target set: ')}${mpState.targetName}` : tr('🎯 Diana fijada', '🎯 Target set'));
+  _mpShowToast(mpState.targetName ? `🎯 ${tr('Artefacto: ', 'Subject: ')}${mpState.targetName}` : tr('🎯 Artefacto fijado', '🎯 Subject set'));
 }
 
-function confirmMpPendingTarget() {
+function _mpApplyFixedPhotographer(lat, lon, label, fitBounds = true) {
+  mpState.hasPhotographer = true;
+  mpState.photoLat = lat;
+  mpState.photoLon = lon;
+  mpState.photoName = (label || '').trim();
+  mpState.photoElevM = null;
+  mpState.autoJumpNextRisePending = true;
+  if (mpState.map && typeof L !== 'undefined') {
+    const photoIcon = L.divIcon({
+      className: '',
+      html: '<div class="mp-photo-pin">📷</div>',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+    if (!mpState.photoMarker) {
+      mpState.photoMarker = L.marker([lat, lon], { icon: photoIcon, zIndexOffset: 1050 }).addTo(mpState.map);
+    } else {
+      mpState.photoMarker.setLatLng([lat, lon]);
+    }
+  }
+  clearMpPendingTarget();
+  _mpUpdateTargetLabelUI();
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(fitBounds);
+  _mpShowToast(mpState.photoName ? `📷 ${tr('Fotógrafo: ', 'Photographer: ')}${mpState.photoName}` : tr('📷 Fotógrafo fijado', '📷 Photographer set'));
+}
+
+function clearMpPhotographerPin() {
+  mpState.hasPhotographer = false;
+  mpState.photoLat = null;
+  mpState.photoLon = null;
+  mpState.photoName = '';
+  mpState.photoElevM = null;
+  mpState.autoJumpNextRisePending = true;
+  if (mpState.map) {
+    if (mpState.photoMarker) { mpState.map.removeLayer(mpState.photoMarker); mpState.photoMarker = null; }
+    if (mpState.photoSightPolyline) { mpState.map.removeLayer(mpState.photoSightPolyline); mpState.photoSightPolyline = null; }
+    if (mpState.photoSightLabel) { mpState.map.removeLayer(mpState.photoSightLabel); mpState.photoSightLabel = null; }
+  }
+  _mpUpdateTargetLabelUI();
+  _mpRecalculate(false);
+  _mpShowToast(tr('📷 Fotógrafo eliminado', '📷 Photographer cleared'));
+}
+
+function confirmMpPendingAs(role) {
   if (mpState.pendingLat === null || mpState.pendingLon === null) return;
-  _mpApplyFixedTarget(mpState.pendingLat, mpState.pendingLon, mpState.pendingLabel, true);
+  if (role === 'photographer') {
+    _mpApplyFixedPhotographer(mpState.pendingLat, mpState.pendingLon, mpState.pendingLabel, true);
+  } else {
+    _mpApplyFixedTarget(mpState.pendingLat, mpState.pendingLon, mpState.pendingLabel, true);
+  }
 }
 
 function toggleMpSearchBox() {
@@ -6264,7 +6413,8 @@ async function runMpPlaceSearch() {
         <div class="mp-search-res-name">${_mpEsc(it.name)}</div>
         <div class="mp-search-res-sub">${_mpEsc(it.sub || `${it.lat.toFixed(4)}, ${it.lon.toFixed(4)}`)}</div>
       </div>
-      <button type="button" class="mp-search-res-fix" onclick="fixMpSearchResult(${idx})">🎯 ${tr('Fijar', 'Set')}</button>
+      <button type="button" class="mp-search-res-fix" style="background:#DC2626;" onclick="fixMpSearchResult(${idx},'subject')" title="${tr('Artefacto', 'Subject')}">🎯</button>
+      <button type="button" class="mp-search-res-fix" style="background:#0284C7;" onclick="fixMpSearchResult(${idx},'photographer')" title="${tr('Fotógrafo', 'Photographer')}">📷</button>
     </div>
   `).join('');
 }
@@ -6277,24 +6427,31 @@ function previewMpSearchResult(idx) {
   showMpPendingTarget(it.lat, it.lon, it.name);
 }
 
-function fixMpSearchResult(idx) {
+function fixMpSearchResult(idx, role) {
   const it = mpState.lastSearchResults[idx];
   if (!it) return;
   closeMpSearchBox();
-  _mpApplyFixedTarget(it.lat, it.lon, it.name, true);
+  if (role === 'photographer') {
+    _mpApplyFixedPhotographer(it.lat, it.lon, it.name, true);
+  } else {
+    _mpApplyFixedTarget(it.lat, it.lon, it.name, true);
+  }
 }
 
 function openMpSavedPlansModal(focusNameInput = false) {
   const dateStr = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
   const timeStr = document.getElementById('mpInTime')?.value || '21:00';
   const zoomX = _mpGetClampedZoom();
-  const h = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
+  const elevTxt = (mpState.lastElevations && mpState.lastElevations.length > 0) ? ` · ⛰️ ${Math.round(mpState.lastElevations[0])} m` : '';
   const defaultName = `${mpState.targetName ? mpState.targetName + ' · ' : tr('Luna ', 'Moon ')}${dateStr} ${timeStr}`;
   const inp = document.getElementById('mpInPlanName');
   const sum = document.getElementById('mpSavePlanSummary');
   if (inp) inp.value = defaultName;
   if (sum) {
-    sum.textContent = `🎯 ${mpState.targetName || `${mpState.subjectLat.toFixed(4)}, ${mpState.subjectLon.toFixed(4)}`} · 📅 ${dateStr} ${timeStr} · 🔭 ${zoomX}x · 🏢 ${Math.round(h)} m`;
+    const photoTxt = mpState.hasPhotographer && mpState.photoLat !== null
+      ? ` · 📷 ${mpState.photoName || `${mpState.photoLat.toFixed(4)}, ${mpState.photoLon.toFixed(4)}`}`
+      : '';
+    sum.textContent = `🎯 ${mpState.targetName || `${mpState.subjectLat.toFixed(4)}, ${mpState.subjectLon.toFixed(4)}`}${photoTxt} · 📅 ${dateStr} ${timeStr} · 🔭 ${zoomX}x${elevTxt}`;
   }
   renderMpSavedPlansList();
   document.getElementById('mpSavedPlansModal')?.classList.add('open');
@@ -6313,7 +6470,6 @@ function saveCurrentMpPlan() {
   const timeStr = document.getElementById('mpInTime')?.value || '21:00';
   const timeMins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10) || 0;
   const zoomX = _mpGetClampedZoom();
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
   const selPt = mpState.points[mpState.selectedIdx];
   const name = (inp?.value || '').trim() || `${mpState.targetName ? mpState.targetName + ' · ' : tr('Luna ', 'Moon ')}${dateStr} ${timeStr}`;
 
@@ -6323,11 +6479,14 @@ function saveCurrentMpPlan() {
     targetName: mpState.targetName,
     subjectLat: mpState.subjectLat,
     subjectLon: mpState.subjectLon,
+    hasPhotographer: mpState.hasPhotographer,
+    photoLat: mpState.hasPhotographer ? mpState.photoLat : null,
+    photoLon: mpState.hasPhotographer ? mpState.photoLon : null,
+    photoName: mpState.hasPhotographer ? mpState.photoName : '',
     dateStr,
     timeStr,
     timeMins,
     zoomX,
-    subjectHeightM,
     selectedDist: selPt ? selPt.dist : 1000,
     isSatellite: mpState.isSatellite,
     moonAz: Number(mpState.moonAz.toFixed(1)),
@@ -6349,8 +6508,8 @@ function renderMpSavedPlansList() {
   const plans = _mpReadSavedPlans();
   if (!plans.length) {
     listEl.innerHTML = `<div style="font-size:0.74rem;color:#64748B;padding:8px 2px;">${tr(
-      'Aún no has guardado ninguna configuración. Fija un objetivo, ajusta la hora y el zoom y pulsa Guardar.',
-      'No saved plans yet. Set a target, pick date/time and zoom, then tap Save.'
+      'Aún no has guardado ninguna configuración. Fija un artefacto (y opcionalmente fotógrafo), ajusta la hora y pulsa Guardar.',
+      'No saved plans yet. Set a subject (and optional photographer), pick date/time and tap Save.'
     )}</div>`;
     return;
   }
@@ -6358,14 +6517,17 @@ function renderMpSavedPlansList() {
     const placeLine = pl.targetName
       ? `🎯 ${_mpEsc(pl.targetName)} (${Number(pl.subjectLat).toFixed(4)}, ${Number(pl.subjectLon).toFixed(4)})`
       : `🎯 ${Number(pl.subjectLat).toFixed(5)}, ${Number(pl.subjectLon).toFixed(5)}`;
+    const photoLine = (pl.hasPhotographer && pl.photoLat != null && pl.photoLon != null)
+      ? `<br/>📷 ${pl.photoName ? `${_mpEsc(pl.photoName)} (` : ''}${Number(pl.photoLat).toFixed(4)}, ${Number(pl.photoLon).toFixed(4)}${pl.photoName ? ')' : ''}`
+      : '';
     const distTxt = pl.selectedDist >= 1000 ? `${pl.selectedDist / 1000} km` : `${pl.selectedDist || 1000} m`;
     return `
       <div class="mp-saved-plan-item">
         <div class="mp-saved-plan-name">${_mpEsc(pl.name)}</div>
         <div class="mp-saved-plan-meta">
           📅 ${_mpEsc(pl.dateStr)} · 🕒 ${_mpEsc(pl.timeStr)}${pl.moonIllum != null ? ` · 🌙 ${pl.moonIllum}%` : ''}${pl.moonAz != null ? ` · Az ${pl.moonAz}° / ${pl.moonAlt}°` : ''}<br/>
-          ${placeLine}<br/>
-          🔭 ${pl.zoomX}x · 🏢 ${Math.round(pl.subjectHeightM || 0)} m · 📍 ${distTxt}
+          ${placeLine}${photoLine}<br/>
+          🔭 ${pl.zoomX}x · 📍 ${distTxt}
         </div>
         <div class="mp-saved-plan-actions">
           <button type="button" class="mp-btn-load-plan" onclick="loadMpSavedPlan('${_mpEsc(pl.id)}')">📂 ${tr('Cargar', 'Load')}</button>
@@ -6382,27 +6544,57 @@ function loadMpSavedPlan(planId) {
 
   clearMpPendingTarget();
   closeMpSearchBox();
+  mpState.autoJumpNextRisePending = false;
   mpState.subjectLat = Number(pl.subjectLat) || mpState.originLat;
   mpState.subjectLon = Number(pl.subjectLon) || mpState.originLon;
   mpState.targetName = pl.targetName || '';
   if (mpState.subjectMarker) mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
+
+  if (pl.hasPhotographer && pl.photoLat != null && pl.photoLon != null) {
+    mpState.hasPhotographer = true;
+    mpState.photoLat = Number(pl.photoLat);
+    mpState.photoLon = Number(pl.photoLon);
+    mpState.photoName = pl.photoName || '';
+    mpState.photoElevM = null;
+    if (mpState.map && typeof L !== 'undefined') {
+      const photoIcon = L.divIcon({
+        className: '',
+        html: '<div class="mp-photo-pin">📷</div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      });
+      if (!mpState.photoMarker) {
+        mpState.photoMarker = L.marker([mpState.photoLat, mpState.photoLon], { icon: photoIcon, zIndexOffset: 1050 }).addTo(mpState.map);
+      } else {
+        mpState.photoMarker.setLatLng([mpState.photoLat, mpState.photoLon]);
+      }
+    }
+  } else {
+    mpState.hasPhotographer = false;
+    mpState.photoLat = null;
+    mpState.photoLon = null;
+    mpState.photoName = '';
+    mpState.photoElevM = null;
+    if (mpState.map) {
+      if (mpState.photoMarker) { mpState.map.removeLayer(mpState.photoMarker); mpState.photoMarker = null; }
+      if (mpState.photoSightPolyline) { mpState.map.removeLayer(mpState.photoSightPolyline); mpState.photoSightPolyline = null; }
+      if (mpState.photoSightLabel) { mpState.map.removeLayer(mpState.photoSightLabel); mpState.photoSightLabel = null; }
+    }
+  }
 
   if (pl.dateStr) document.getElementById('mpInDate').value = pl.dateStr;
   const mins = typeof pl.timeMins === 'number' ? pl.timeMins : (() => {
     const parts = (pl.timeStr || '21:00').split(':').map(Number);
     return (parts[0] || 0) * 60 + (parts[1] || 0);
   })();
-  const clampedMins = Math.max(0, Math.min(1435, mins));
+  const clampedMins = Math.max(0, Math.min(1439, mins));
   document.getElementById('mpInTimeSlider').value = clampedMins;
   document.getElementById('mpInTime').value = pl.timeStr || fmtMins(clampedMins);
 
   const z = Math.max(1, Math.min(120, Number(pl.zoomX) || 5));
-  const h = Math.max(0, Math.min(500, Number(pl.subjectHeightM) || 0));
   document.getElementById('mpInZoom').value = z;
-  document.getElementById('mpInHeight').value = h;
   try {
     localStorage.setItem('lunar_planner_zoom_x', String(z));
-    localStorage.setItem('lunar_planner_subject_h_m', String(h));
   } catch (_e) {}
   _mpHighlightZoomPills();
 
@@ -6421,6 +6613,7 @@ function loadMpSavedPlan(planId) {
   _mpSyncAutoFromInputs();
   _mpRecalculate(true);
   closeMpSavedPlansModal();
+  closeMpConfigSheet();
   _mpShowToast(`📂 ${tr('Plan cargado: ', 'Loaded: ')}${pl.name}`);
 }
 
@@ -6458,17 +6651,24 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
   mpState.targetName = currentCity || '';
   mpState.userPickedPoint = false;
   mpState.lastElevations = null;
+  mpState.hasPhotographer = false;
+  mpState.photoLat = null;
+  mpState.photoLon = null;
+  mpState.photoName = '';
+  mpState.photoElevM = null;
+  if (mpState.map) {
+    if (mpState.photoMarker) { mpState.map.removeLayer(mpState.photoMarker); mpState.photoMarker = null; }
+    if (mpState.photoSightPolyline) { mpState.map.removeLayer(mpState.photoSightPolyline); mpState.photoSightPolyline = null; }
+    if (mpState.photoSightLabel) { mpState.map.removeLayer(mpState.photoSightLabel); mpState.photoSightLabel = null; }
+  }
   clearMpPendingTarget();
   closeMpSearchBox();
   closeMpSavedPlansModal();
+  closeMpAlignFinderModal();
+  closeMpConfigSheet();
 
   const savedZoom = parseFloat(localStorage.getItem('lunar_planner_zoom_x')) || 5;
-  const savedHeight = parseFloat(localStorage.getItem('lunar_planner_subject_h_m'));
   document.getElementById('mpInZoom').value = Math.max(1, Math.min(120, savedZoom));
-  document.getElementById('mpInHeight').value = isNaN(savedHeight) ? 15 : Math.max(0, Math.min(500, savedHeight));
-
-  const targetDate = dateStr || getMadridNowParts().dateStr;
-  document.getElementById('mpInDate').value = targetDate;
 
   overlay.style.display = 'flex';
   document.body.style.overflow = 'hidden';
@@ -6491,7 +6691,7 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
     mpState.esriSat.addTo(mpState.map);
     mpState.esriLabels.addTo(mpState.map);
 
-    ['mpMapFloating', 'mpSearchBox', 'mpPendingBar'].forEach(id => {
+    ['mpMapFloating', 'mpSearchBox', 'mpPendingBar', 'mpBottomHud'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         L.DomEvent.disableClickPropagation(el);
@@ -6511,7 +6711,6 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
       zIndexOffset: 1000
     }).addTo(mpState.map);
 
-    // Al pinchar en el mapa se coloca el marcador provisional y aparece el botón "Fijar"
     mpState.map.on('click', (e) => {
       closeMpSearchBox();
       showMpPendingTarget(e.latlng.lat, e.latlng.lng, '');
@@ -6522,21 +6721,11 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
     mpState.subjectMarker.setLatLng([mpState.subjectLat, mpState.subjectLon]);
   }
 
-  const nowParts = getMadridNowParts();
-  const nowMins = Math.min(1435, Math.round((nowParts.hour * 60 + nowParts.minute) / 5) * 5);
-  const ev = _mpFindMoonEvents(targetDate, mpState.subjectLat, mpState.subjectLon);
-
-  if (typeof initAlt === 'number' && !isNaN(initAlt) && initAlt >= 0.2) {
-    document.getElementById('mpInTimeSlider').value = nowMins;
-    document.getElementById('mpInTime').value = fmtMins(nowMins);
-  } else if (ev.riseMins >= 0) {
-    const m = Math.min(1435, Math.round((ev.riseMins + 10) / 5) * 5);
-    document.getElementById('mpInTimeSlider').value = m;
-    document.getElementById('mpInTime').value = fmtMins(m);
-  } else {
-    document.getElementById('mpInTimeSlider').value = nowMins;
-    document.getElementById('mpInTime').value = fmtMins(nowMins);
-  }
+  mpState.autoJumpNextRisePending = true;
+  const nr = _mpFindNextMoonriseFromNow(mpState.subjectLat, mpState.subjectLon);
+  document.getElementById('mpInDate').value = nr.dateStr;
+  document.getElementById('mpInTimeSlider').value = Math.min(1439, nr.mins);
+  document.getElementById('mpInTime').value = fmtMins(nr.mins);
   _mpSyncAutoFromInputs();
 
   setTimeout(() => {
@@ -6546,6 +6735,8 @@ function openMoonPhotoPlanner(dateStr, _initAz, initAlt) {
 }
 
 function closeMoonPhotoPlanner() {
+  closeMpConfigSheet();
+  closeMpAlignFinderModal();
   const overlay = document.getElementById('modalMoonPlanner');
   if (overlay) overlay.style.display = 'none';
   const moonFs = document.getElementById('modalMoonFullscreen');
@@ -6558,30 +6749,30 @@ function toggleMpBaseLayer() {
   _mpSetBaseLayerMode(!mpState.isSatellite);
 }
 
-function toggleMpMapExpand() {
-  const wrap = document.getElementById('mpMapWrap');
-  if (wrap) wrap.classList.toggle('expanded');
-  setTimeout(() => {
-    if (mpState.map) mpState.map.invalidateSize();
-    _mpUpdatePointLabelsVisibility();
-  }, 230);
-}
-
 function fitMpShootingLine() {
   if (!mpState.map) return;
-  if (!mpState.points.length) {
+  const coords = [[mpState.subjectLat, mpState.subjectLon]];
+  if (mpState.points.length) mpState.points.forEach(p => coords.push([p.lat, p.lon]));
+  if (mpState.hasPhotographer && mpState.photoLat !== null) coords.push([mpState.photoLat, mpState.photoLon]);
+  if (coords.length <= 1) {
     mpState.map.setView([mpState.subjectLat, mpState.subjectLon], 15);
     return;
   }
-  const lineCoords = [[mpState.subjectLat, mpState.subjectLon], ...mpState.points.map(p => [p.lat, p.lon])];
-  mpState.map.fitBounds(L.latLngBounds(lineCoords), { padding: [26, 26], maxZoom: 15 });
+  mpState.map.fitBounds(L.latLngBounds(coords), { padding: [36, 90], maxZoom: 16 });
 }
 
 function _mpSyncAutoFromInputs() {
   const dateStr = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
-  const mins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10) || 0;
+  const tVal = document.getElementById('mpInTime')?.value || '';
+  let mins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10) || 0;
+  if (/^\d{1,2}:\d{2}/.test(tVal)) {
+    const p = tVal.split(':').map(Number);
+    if (!isNaN(p[0]) && !isNaN(p[1])) mins = Math.max(0, Math.min(1439, p[0] * 60 + p[1]));
+  }
   const epoch = _mpLocalToEpoch(dateStr, mins);
-  const pos = getMoonAltAz(epoch, mpState.subjectLat, mpState.subjectLon);
+  const obsLat = mpState.hasPhotographer && mpState.photoLat !== null ? mpState.photoLat : mpState.subjectLat;
+  const obsLon = mpState.hasPhotographer && mpState.photoLon !== null ? mpState.photoLon : mpState.subjectLon;
+  const pos = getMoonAltAz(epoch, obsLat, obsLon);
   const ph = _mpMoonPhaseInfo(epoch);
   mpState.moonAz = ((pos.az % 360) + 360) % 360;
   mpState.moonAlt = pos.alt;
@@ -6591,29 +6782,46 @@ function _mpSyncAutoFromInputs() {
   document.getElementById('mpInAlt').value = `${mpState.moonAlt.toFixed(1)}°`;
   const pill = document.getElementById('mpPhasePill');
   if (pill) pill.textContent = `${ph.emoji} ${ph.illum}%`;
+  const hudSlider = document.getElementById('mpHudTimeSlider');
+  const hudVal = document.getElementById('mpHudTimeVal');
+  if (hudSlider) hudSlider.value = Math.max(0, Math.min(1439, Math.round(mins)));
+  if (hudVal) hudVal.textContent = fmtMins(mins);
 }
 
 function onMpAutoChanged() {
+  mpState.autoJumpNextRisePending = false;
   _mpSyncAutoFromInputs();
   _mpRecalculate(false);
 }
 
 function onMpTimeInputChanged(val) {
+  mpState.autoJumpNextRisePending = false;
   const parts = (val || '21:00').split(':').map(Number);
-  const mins = Math.min(1435, (parts[0] || 0) * 60 + (parts[1] || 0));
+  const mins = Math.min(1439, (parts[0] || 0) * 60 + (parts[1] || 0));
   document.getElementById('mpInTimeSlider').value = mins;
   _mpSyncAutoFromInputs();
   _mpRecalculate(false);
 }
 
 function onMpSliderChanged(val) {
+  mpState.autoJumpNextRisePending = false;
   const mins = parseInt(val, 10) || 0;
   document.getElementById('mpInTime').value = fmtMins(mins);
   _mpSyncAutoFromInputs();
   _mpRecalculate(false);
 }
 
+function onMpHudSliderChanged(val) {
+  mpState.autoJumpNextRisePending = false;
+  const mins = parseInt(val, 10) || 0;
+  document.getElementById('mpInTimeSlider').value = mins;
+  document.getElementById('mpInTime').value = fmtMins(mins);
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(false);
+}
+
 function applyMpPreset(kind) {
+  mpState.autoJumpNextRisePending = false;
   const nowParts = getMadridNowParts();
   let dateStr = document.getElementById('mpInDate').value || nowParts.dateStr;
   let mins = nowParts.hour * 60 + nowParts.minute;
@@ -6622,70 +6830,441 @@ function applyMpPreset(kind) {
     document.getElementById('mpInDate').value = dateStr;
   } else {
     const ev = _mpFindMoonEvents(dateStr, mpState.subjectLat, mpState.subjectLon);
-    if (kind === 'rise' && ev.riseMins >= 0) mins = Math.min(1435, ev.riseMins + 10);
+    if (kind === 'rise' && ev.riseMins >= 0) mins = Math.min(1439, ev.riseMins + 10);
     else if (kind === 'set' && ev.setMins >= 0) mins = Math.max(0, ev.setMins - 10);
   }
-  const rounded = Math.min(1435, Math.round(mins / 5) * 5);
-  document.getElementById('mpInTimeSlider').value = rounded;
-  document.getElementById('mpInTime').value = fmtMins(rounded);
+  const clamped = Math.max(0, Math.min(1439, Math.round(mins)));
+  document.getElementById('mpInTimeSlider').value = clamped;
+  document.getElementById('mpInTime').value = fmtMins(clamped);
   _mpSyncAutoFromInputs();
   mpState.userPickedPoint = false;
   _mpRecalculate(false);
 }
 
-function onMpZoomOrHeightChanged(recalcLine) {
+function onMpZoomOrHeightChanged(_recalcLine) {
   const z = _mpGetClampedZoom();
-  const h = Math.max(0, Math.min(500, parseFloat(document.getElementById('mpInHeight')?.value) || 0));
   try {
     localStorage.setItem('lunar_planner_zoom_x', String(z));
-    localStorage.setItem('lunar_planner_subject_h_m', String(h));
   } catch (_e) {}
   _mpHighlightZoomPills();
-  if (recalcLine) {
-    mpState.userPickedPoint = false;
-    _mpRecalculate(false);
+  _mpRenderDualPinCard();
+  _mpRenderDetail();
+}
+
+// =========================================================================
+// ALINEACIÓN DUAL (📷 FOTÓGRAFO → 🎯 ARTEFACTO) CON RELIEVE REAL + PRÓXIMA SALIDA
+// =========================================================================
+function _mpEvalPhotographerAlignment() {
+  if (!mpState.hasPhotographer || mpState.photoLat === null || mpState.photoLon === null) return null;
+  const db = _mpDistAndBearing(mpState.photoLat, mpState.photoLon, mpState.subjectLat, mpState.subjectLon);
+  const distM = Math.max(1, db.distM);
+  const bearingDeg = db.bearingDeg;
+  const azDiff = _mpNorm180(mpState.moonAz - bearingDeg);
+  const absAzDiff = Math.abs(azDiff);
+  const hasElev = (mpState.photoElevM !== null && mpState.lastElevations && mpState.lastElevations.length >= MP_DISTANCES.length + 1);
+  const hSubj = hasElev ? mpState.lastElevations[0] : 0;
+  const hPhoto = hasElev ? mpState.photoElevM : 0;
+  const curvDrop = 0.87 * (distM * distM) / (2 * MP_EARTH_R);
+  const alphaTerrain = Math.atan((hSubj - curvDrop - (hPhoto + 1.6)) / distM) * 180.0 / Math.PI;
+
+  const altLow = alphaTerrain - 0.35;
+  const altHigh = alphaTerrain + 0.85;
+  const altGap = mpState.moonAlt < alphaTerrain ? (alphaTerrain - mpState.moonAlt) : (mpState.moonAlt > altHigh ? (mpState.moonAlt - altHigh) : 0);
+
+  let status = 'off';
+  let verdict = '';
+  if (mpState.moonAlt < -0.5) {
+    verdict = tr('La Luna está bajo el horizonte a esta hora. Pulsa "⚡ Ir" o "🔍 Fechas" para ver cuándo sale tras el artefacto.',
+                 'Moon is below the horizon now. Tap "⚡ Go" or "🔍 Dates" to jump to the next rise behind the subject.');
+  } else if (absAzDiff <= 0.8 && mpState.moonAlt >= altLow && mpState.moonAlt <= altHigh) {
+    status = 'optimal';
+    verdict = tr('¡ALINEACIÓN EXACTA! La Luna asoma justo por detrás del relieve del artefacto desde el fotógrafo.',
+                 'EXACT ALIGNMENT! The Moon rises right behind the subject terrain from the photographer spot.');
+  } else if (absAzDiff <= 2.5 && altGap <= 1.8) {
+    status = 'close';
+    verdict = tr(`Muy cerca de alinear (ΔAz ${azDiff >= 0 ? '+' : ''}${azDiff.toFixed(1)}°, ΔAlt ${altGap.toFixed(1)}°). Ajusta unos minutos.`,
+                 `Close alignment (ΔAz ${azDiff >= 0 ? '+' : ''}${azDiff.toFixed(1)}°, ΔAlt ${altGap.toFixed(1)}°). Tweak a few minutes.`);
   } else {
-    _mpRenderDetail();
+    verdict = tr(`Desalineado ahora (ΔAz ${azDiff >= 0 ? '+' : ''}${azDiff.toFixed(1)}°). Pulsa "⚡ Ir" o "🔍 Fechas" para ver la próxima salida tras el artefacto.`,
+                 `Off-axis right now (ΔAz ${azDiff >= 0 ? '+' : ''}${azDiff.toFixed(1)}°). Tap "⚡ Go" or "🔍 Dates" to scan the next 60 days.`);
+  }
+  const opt = _mpComputeOptics(distM, _mpGetClampedZoom());
+  return { distM, bearingDeg, azDiff, absAzDiff, alphaTerrain, alphaBase: alphaTerrain, alphaTop: alphaTerrain, altGap, status, verdict, hSubj, hPhoto, hasElev, opt };
+}
+
+function _mpRenderDualPinCard() {
+  const card = document.getElementById('mpDualPinCard');
+  if (!card) return;
+  const dual = _mpEvalPhotographerAlignment();
+  if (!dual) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  const zoomX = _mpGetClampedZoom();
+  const badgeText = dual.status === 'optimal'
+    ? tr('🟢 ¡ALINEADO!', '🟢 ALIGNED!')
+    : (dual.status === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Sin alinear', '⚪ Off-axis'));
+  const elevTxt = dual.hasElev
+    ? `${Math.round(dual.hPhoto)} m → ${Math.round(dual.hSubj)} m`
+    : tr('Terreno plano', 'Flat ground');
+  const photoMapsUrl = `https://www.google.com/maps/search/?api=1&query=${mpState.photoLat.toFixed(6)},${mpState.photoLon.toFixed(6)}`;
+
+  card.innerHTML = `
+    <div class="mp-detail-head">
+      <div class="mp-detail-title">📷 ${tr('Fotógrafo → 🎯 Artefacto', 'Photographer → 🎯 Subject')}</div>
+      <span class="mp-fit-badge mp-fit-${dual.status}">${badgeText}</span>
+    </div>
+    <div class="mp-verdict-note">${dual.verdict}</div>
+    <div class="mp-detail-grid">
+      <div class="mp-metric-box">
+        <div class="mp-metric-lbl">${tr('Distancia y Rumbo', 'Distance & Bearing')}</div>
+        <div class="mp-metric-val">${_mpFmtDist(dual.distM)} · ${dual.bearingDeg.toFixed(1)}° ${_mpAzToCardinal(dual.bearingDeg)}</div>
+        <div class="mp-metric-sub">🌙 Az ${mpState.moonAz.toFixed(1)}° (Δ ${dual.azDiff >= 0 ? '+' : ''}${dual.azDiff.toFixed(1)}°)</div>
+      </div>
+      <div class="mp-metric-box">
+        <div class="mp-metric-lbl">${tr('Relieve vs Luna', 'Terrain vs Moon')}</div>
+        <div class="mp-metric-val">${dual.alphaTerrain.toFixed(1)}° · 🌙 ${mpState.moonAlt.toFixed(1)}°</div>
+        <div class="mp-metric-sub">⛰️ ${elevTxt}</div>
+      </div>
+    </div>
+    <div style="font-size:0.72rem;color:#64748B;margin-bottom:8px;">🌕 ${tr(`Tamaño aparente tras el artefacto (${zoomX}x): `, `Apparent size behind subject (${zoomX}x): `)}<b>~${dual.opt.moonApparentM.toFixed(1)} m</b> (${dual.opt.moonPctFrame.toFixed(1)}% ${tr('encuadre', 'frame')})</div>
+    <div class="mp-actions-row">
+      <button type="button" class="mp-pdf-btn" onclick="openMpAlignFinderModal()">🔍 ${tr('Buscar fechas (60d)', 'Find dates (60d)')}</button>
+      <button type="button" class="mp-gmaps-btn" onclick="window.open('${photoMapsUrl}', '_blank')">📍 ${tr('Ir al fotógrafo', 'Go to spot')}</button>
+    </div>
+    <button type="button" class="mp-chip-btn" style="width:100%;margin-top:7px;text-align:center;" onclick="clearMpPhotographerPin()">✕ ${tr('Quitar punto de fotógrafo', 'Clear photographer pin')}</button>
+  `;
+}
+
+function _mpUpdateBottomHud() {
+  const statusEl = document.getElementById('mpHudStatusText');
+  const findBtn = document.getElementById('mpHudFindAlignBtn');
+  const clearBtn = document.getElementById('mpHudClearPhotoBtn');
+  if (!statusEl) return;
+
+  const dual = _mpEvalPhotographerAlignment();
+  if (dual) {
+    if (findBtn) findBtn.style.display = 'inline-block';
+    if (clearBtn) clearBtn.style.display = 'inline-block';
+    const dot = dual.status === 'optimal' ? '🟢' : (dual.status === 'close' ? '🟡' : '📷→🎯');
+    const altTxt = mpState.moonAlt < -0.5
+      ? tr('Bajo horiz.', 'Below horiz.')
+      : `ΔAz ${dual.azDiff >= 0 ? '+' : ''}${dual.azDiff.toFixed(1)}° · 🌙 ${mpState.moonAlt.toFixed(1)}°`;
+    statusEl.textContent = `${dot} ${_mpFmtDist(dual.distM)} · ${altTxt}`;
+  } else {
+    if (findBtn) findBtn.style.display = 'none';
+    if (clearBtn) clearBtn.style.display = 'none';
+    const p = mpState.points[mpState.selectedIdx];
+    const dot = p ? (p.fit.status === 'optimal' ? '🟢' : (p.fit.status === 'close' ? '🟡' : '⚪')) : '🌙';
+    const dStr = p ? ` · ${_mpFmtDist(p.dist)}` : '';
+    statusEl.textContent = `${dot} 🌙 ${mpState.moonIllum}% · Az ${mpState.moonAz.toFixed(0)}° · Alt ${mpState.moonAlt.toFixed(1)}°${dStr}`;
   }
 }
 
-function _mpEvalFit(pt, moonAlt, subjectHeightM) {
+function _mpComputeNextRiseBehindTarget() {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const dual = _mpEvalPhotographerAlignment();
+
+  if (dual && mpState.photoLat !== null && mpState.photoLon !== null) {
+    const minAlt = Math.max(-0.35, dual.alphaTerrain - 0.35);
+    const maxAlt = dual.alphaTerrain + 0.95;
+    let found = null;
+    const totalMins = 60 * 1440;
+    for (let offM = 0; offM <= totalMins && !found; offM += 10) {
+      const tSec = nowSec + offM * 60;
+      const pos = getMoonAltAz(tSec, mpState.photoLat, mpState.photoLon);
+      if (pos.alt < minAlt - 2.0 || pos.alt > maxAlt + 3.0) continue;
+      if (Math.abs(_mpNorm180(pos.az - dual.bearingDeg)) <= 3.5) {
+        let bestLocal = null;
+        const startM = Math.max(0, offM - 10);
+        const endM = Math.min(totalMins, offM + 10);
+        for (let rm = startM; rm <= endM; rm += 1) {
+          const rSec = nowSec + rm * 60;
+          const rPos = getMoonAltAz(rSec, mpState.photoLat, mpState.photoLon);
+          const rDiff = _mpNorm180(rPos.az - dual.bearingDeg);
+          if (Math.abs(rDiff) <= 1.2 && rPos.alt >= minAlt && rPos.alt <= maxAlt) {
+            const altErr = Math.abs(rPos.alt - dual.alphaTerrain);
+            const score = Math.abs(rDiff) * 2.0 + altErr;
+            if (!bestLocal || score < bestLocal.score) {
+              const dm = _mpEpochToDateAndMins(rSec);
+              const ph = _mpMoonPhaseInfo(rSec);
+              const posAfter = getMoonAltAz(rSec + 300, mpState.photoLat, mpState.photoLon);
+              bestLocal = {
+                mode: 'dual',
+                dateStr: dm.dateStr,
+                mins: dm.mins,
+                az: rPos.az,
+                alt: rPos.alt,
+                illum: ph.illum,
+                emoji: ph.emoji,
+                rising: posAfter.alt >= rPos.alt,
+                distM: dual.distM,
+                alphaTerrain: dual.alphaTerrain,
+                score
+              };
+            }
+          }
+        }
+        if (bestLocal) found = bestLocal;
+      }
+    }
+    mpState.nextRiseMatch = found;
+    return found;
+  }
+
+  if (!mpState.points || !mpState.points.length) {
+    mpState.nextRiseMatch = null;
+    return null;
+  }
+  let refIdx = mpState.selectedIdx;
+  if (!mpState.userPickedPoint) {
+    let bestIdx = mpState.points.length - 1;
+    let bestAlpha = 9999;
+    mpState.points.forEach((p, idx) => {
+      const a = p.fit ? p.fit.alphaTerrain : 0;
+      const eff = Math.max(0, a);
+      if (eff < bestAlpha || (Math.abs(eff - bestAlpha) < 0.05 && idx > bestIdx)) {
+        bestAlpha = eff;
+        bestIdx = idx;
+      }
+    });
+    refIdx = bestIdx;
+  }
+  const refPt = mpState.points[refIdx] || mpState.points[0];
+  const refAlpha = refPt.fit ? refPt.fit.alphaTerrain : 0;
+  const targetAlt = Math.max(0.1, refAlpha - 0.25);
+
+  let foundSingle = null;
+  let prevAlt = getMoonAltAz(nowSec, mpState.subjectLat, mpState.subjectLon).alt;
+  const nowAfter = getMoonAltAz(nowSec + 300, mpState.subjectLat, mpState.subjectLon).alt;
+  if (nowAfter > prevAlt && prevAlt >= targetAlt - 0.2 && prevAlt <= targetAlt + 0.9) {
+    const dmNow = _mpEpochToDateAndMins(nowSec);
+    const phNow = _mpMoonPhaseInfo(nowSec);
+    const posNow = getMoonAltAz(nowSec, mpState.subjectLat, mpState.subjectLon);
+    foundSingle = {
+      mode: 'single',
+      dateStr: dmNow.dateStr,
+      mins: dmNow.mins,
+      az: posNow.az,
+      alt: posNow.alt,
+      illum: phNow.illum,
+      emoji: phNow.emoji,
+      rising: true,
+      distM: refPt.dist,
+      pointIdx: refIdx,
+      alphaTerrain: refAlpha
+    };
+  } else {
+    for (let offM = 5; offM <= 72 * 60 && !foundSingle; offM += 5) {
+      const tSec = nowSec + offM * 60;
+      const pos = getMoonAltAz(tSec, mpState.subjectLat, mpState.subjectLon);
+      if (prevAlt < targetAlt && pos.alt >= targetAlt) {
+        let exactM = offM;
+        for (let rm = Math.max(1, offM - 5); rm <= offM; rm++) {
+          if (getMoonAltAz(nowSec + rm * 60, mpState.subjectLat, mpState.subjectLon).alt >= targetAlt) {
+            exactM = rm;
+            break;
+          }
+        }
+        const exactSec = nowSec + exactM * 60;
+        const exactPos = getMoonAltAz(exactSec, mpState.subjectLat, mpState.subjectLon);
+        const dm = _mpEpochToDateAndMins(exactSec);
+        const ph = _mpMoonPhaseInfo(exactSec);
+        foundSingle = {
+          mode: 'single',
+          dateStr: dm.dateStr,
+          mins: dm.mins,
+          az: exactPos.az,
+          alt: exactPos.alt,
+          illum: ph.illum,
+          emoji: ph.emoji,
+          rising: true,
+          distM: refPt.dist,
+          pointIdx: refIdx,
+          alphaTerrain: refAlpha
+        };
+      }
+      prevAlt = pos.alt;
+    }
+  }
+  mpState.nextRiseMatch = foundSingle;
+  return foundSingle;
+}
+
+function _mpRenderNextRiseHud() {
+  const row = document.getElementById('mpHudNextRiseRow');
+  const txt = document.getElementById('mpHudNextRiseText');
+  const btn = document.getElementById('mpHudNextRiseGoBtn');
+  if (!row || !txt || !btn) return;
+
+  const m = mpState.nextRiseMatch;
+  if (m) {
+    row.style.display = 'flex';
+    btn.style.display = 'inline-block';
+    const dayLbl = _mpFormatDateShort(m.dateStr);
+    const tStr = fmtMins(m.mins);
+    const verb = m.rising ? tr('Sale tras 🎯', 'Rises behind 🎯') : tr('Pasa tras 🎯', 'Behind 🎯');
+    const distTag = m.mode === 'single' ? ` (${_mpFmtDist(m.distM)})` : '';
+    txt.textContent = `🌙 ${verb}: ${dayLbl} ${tStr}${distTag} · ${m.illum}%`;
+  } else if (mpState.hasPhotographer) {
+    const dual = _mpEvalPhotographerAlignment();
+    row.style.display = 'flex';
+    btn.style.display = 'none';
+    const bStr = dual ? `${dual.bearingDeg.toFixed(0)}°` : '';
+    txt.textContent = tr(`⚠️ Sin paso lunar tras 🎯 en 60d (${bStr})`, `⚠️ No Moon pass behind 🎯 in 60d (${bStr})`);
+  } else {
+    row.style.display = 'none';
+  }
+}
+
+function jumpToMpNextRiseMatch() {
+  const m = mpState.nextRiseMatch;
+  if (!m) return;
+  mpState.autoJumpNextRisePending = false;
+  document.getElementById('mpInDate').value = m.dateStr;
+  const clamped = Math.max(0, Math.min(1439, m.mins));
+  document.getElementById('mpInTimeSlider').value = clamped;
+  document.getElementById('mpInTime').value = fmtMins(clamped);
+  if (m.mode === 'single' && typeof m.pointIdx === 'number' && !mpState.userPickedPoint) {
+    mpState.selectedIdx = m.pointIdx;
+  }
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(true);
+  _mpShowToast(`🌙 ${_mpFormatDateShort(m.dateStr)} ${fmtMins(clamped)}`);
+}
+
+function openMpAlignFinderModal() {
+  const dual = _mpEvalPhotographerAlignment();
+  if (!dual) {
+    _mpShowToast(tr('Primero fija un 📷 Fotógrafo tocando el mapa', 'First set a 📷 Photographer by tapping the map'));
+    return;
+  }
+  const summaryEl = document.getElementById('mpAlignFinderSummary');
+  const listEl = document.getElementById('mpAlignFinderList');
+  if (summaryEl) {
+    summaryEl.textContent = `📷→🎯 ${_mpFmtDist(dual.distM)} · ${tr('Rumbo ', 'Bearing ')}${dual.bearingDeg.toFixed(1)}° ${_mpAzToCardinal(dual.bearingDeg)} · ${tr('Relieve ', 'Terrain ')}${dual.alphaTerrain.toFixed(1)}°`;
+  }
+  if (listEl) {
+    listEl.innerHTML = `<div style="font-size:0.75rem;color:#64748B;padding:8px 0;">🔍 ${tr('Buscando alineaciones en los próximos 60 días...', 'Scanning alignments over the next 60 days...')}</div>`;
+  }
+  document.getElementById('mpAlignFinderModal')?.classList.add('open');
+
+  setTimeout(() => {
+    const matches = _mpFindUpcomingAlignments(dual, 60);
+    if (!listEl) return;
+    if (!matches.length) {
+      listEl.innerHTML = `<div style="font-size:0.75rem;color:#64748B;padding:10px 4px;line-height:1.45;">${tr(
+        `No se han encontrado alineaciones exactas en los próximos 60 días para este rumbo (${dual.bearingDeg.toFixed(0)}°). La Luna solo pasa por ciertos rangos de azimut. Prueba recolocar al fotógrafo.`,
+        `No exact alignments found in the next 60 days for this bearing (${dual.bearingDeg.toFixed(0)}°). Try repositioning the photographer.`
+      )}</div>`;
+      return;
+    }
+    listEl.innerHTML = matches.map(m => `
+      <div class="mp-align-item">
+        <div class="mp-align-item-info">
+          <div class="mp-align-item-title">${m.emoji} ${m.dateStr} · ${fmtMins(m.mins)} (${m.illum}%)</div>
+          <div class="mp-align-item-sub">🌙 Az ${m.az.toFixed(1)}° (Δ${m.azDiff >= 0 ? '+' : ''}${m.azDiff.toFixed(1)}°) · Alt ${m.alt.toFixed(1)}°</div>
+        </div>
+        <button type="button" class="mp-align-go-btn" onclick="jumpToMpAlignment('${m.dateStr}',${m.mins})">⚡ ${tr('Ir', 'Go')}</button>
+      </div>
+    `).join('');
+  }, 40);
+}
+
+function closeMpAlignFinderModal() {
+  document.getElementById('mpAlignFinderModal')?.classList.remove('open');
+}
+
+function _mpFindUpcomingAlignments(dual, daysAhead) {
+  const results = [];
+  const baseDateStr = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
+  const [by, bm, bd] = baseDateStr.split('-').map(Number);
+  const startDt = new Date(Date.UTC(by, bm - 1, bd, 12, 0, 0));
+  const minAlt = Math.max(-0.35, dual.alphaTerrain - 0.55);
+  const maxAlt = dual.alphaTerrain + 2.2;
+
+  for (let dayOff = 0; dayOff < daysAhead && results.length < 20; dayOff++) {
+    const dt = new Date(startDt.getTime() + dayOff * 86400000);
+    const dStr = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    const dayEpoch0 = _mpLocalToEpoch(dStr, 0);
+
+    let bestForDay = null;
+    for (let m = 0; m < 1440; m += 10) {
+      const pos = getMoonAltAz(dayEpoch0 + m * 60, mpState.photoLat, mpState.photoLon);
+      if (pos.alt < minAlt - 2.0 || pos.alt > maxAlt + 3.0) continue;
+      const diff = _mpNorm180(pos.az - dual.bearingDeg);
+      if (Math.abs(diff) <= 3.5) {
+        for (let rm = Math.max(0, m - 10); rm <= Math.min(1439, m + 10); rm += 2) {
+          const rPos = getMoonAltAz(dayEpoch0 + rm * 60, mpState.photoLat, mpState.photoLon);
+          const rDiff = _mpNorm180(rPos.az - dual.bearingDeg);
+          if (Math.abs(rDiff) <= 1.2 && rPos.alt >= minAlt && rPos.alt <= maxAlt) {
+            const altErr = Math.abs(rPos.alt - dual.alphaTerrain);
+            const score = Math.abs(rDiff) * 2.0 + altErr;
+            if (!bestForDay || score < bestForDay.score) {
+              const ph = _mpMoonPhaseInfo(dayEpoch0 + rm * 60);
+              bestForDay = { dateStr: dStr, mins: rm, az: rPos.az, alt: rPos.alt, azDiff: rDiff, illum: ph.illum, emoji: ph.emoji, score };
+            }
+          }
+        }
+      }
+    }
+    if (bestForDay) results.push(bestForDay);
+  }
+  return results;
+}
+
+function jumpToMpAlignment(dateStr, mins) {
+  mpState.autoJumpNextRisePending = false;
+  document.getElementById('mpInDate').value = dateStr;
+  const clamped = Math.max(0, Math.min(1439, Math.round(mins)));
+  document.getElementById('mpInTimeSlider').value = clamped;
+  document.getElementById('mpInTime').value = fmtMins(clamped);
+  _mpSyncAutoFromInputs();
+  _mpRecalculate(true);
+  closeMpAlignFinderModal();
+  closeMpConfigSheet();
+  _mpShowToast(`⚡ ${dateStr} ${fmtMins(clamped)}`);
+}
+
+function _mpEvalFit(pt, moonAlt) {
+  const curvDrop = 0.87 * (pt.dist * pt.dist) / (2 * MP_EARTH_R);
+  const hCam = pt.ptElev + 1.6;
+  const alphaTerrain = Math.atan((pt.subjElev - curvDrop - hCam) / pt.dist) * 180.0 / Math.PI;
+
   if (moonAlt < -0.5) {
     return {
-      status: 'off', alphaBase: 0, alphaTop: 0, gapDeg: Math.abs(moonAlt),
+      status: 'off', alphaTerrain, alphaBase: alphaTerrain, alphaTop: alphaTerrain, gapDeg: Math.abs(moonAlt - alphaTerrain),
       verdict: tr('La Luna está por debajo del horizonte a esa hora.', 'The Moon is below the horizon at this time.')
     };
   }
-  const curvDrop = 0.87 * (pt.dist * pt.dist) / (2 * MP_EARTH_R);
-  const hCam = pt.ptElev + 1.6;
-  const alphaBase = Math.atan((pt.subjElev - curvDrop - hCam) / pt.dist) * 180.0 / Math.PI;
-  const alphaTop = Math.atan((pt.subjElev + subjectHeightM - curvDrop - hCam) / pt.dist) * 180.0 / Math.PI;
-
-  if (moonAlt >= alphaBase - 0.26 && moonAlt <= alphaTop + 0.35) {
+  const lowBound = alphaTerrain - 0.35;
+  const highBound = alphaTerrain + 0.85;
+  if (moonAlt >= lowBound && moonAlt <= highBound) {
     return {
-      status: 'optimal', alphaBase, alphaTop, gapDeg: 0,
+      status: 'optimal', alphaTerrain, alphaBase: alphaTerrain, alphaTop: alphaTerrain, gapDeg: 0,
       verdict: tr(
-        '¡Punto óptimo! La Luna quedará justo detrás o rozando la parte superior del objetivo.',
-        'Optimal spot! The Moon will sit directly behind or touching the top of your subject.'
+        '¡Punto óptimo! La Luna asoma justo por detrás de la cota del artefacto con margen de anticipación.',
+        'Optimal spot! The Moon emerges right behind the subject terrain with advance margin.'
       )
     };
   }
-  const diffAbove = moonAlt - alphaTop;
-  const diffBelow = alphaBase - moonAlt;
-  const gapDeg = moonAlt > alphaTop ? diffAbove : diffBelow;
-  if (gapDeg <= 1.5) {
-    const dirTxt = moonAlt > alphaTop
-      ? tr(`unos ${diffAbove.toFixed(1)}° por encima de la cima`, `about ${diffAbove.toFixed(1)}° above the top`)
-      : tr(`unos ${diffBelow.toFixed(1)}° por debajo de la base`, `about ${diffBelow.toFixed(1)}° below the base`);
+  const diffAbove = moonAlt - highBound;
+  const diffBelow = lowBound - moonAlt;
+  const gapDeg = moonAlt > highBound ? diffAbove : diffBelow;
+  if (gapDeg <= 1.8) {
+    const dirTxt = moonAlt > highBound
+      ? tr(`unos ${(moonAlt - alphaTerrain).toFixed(1)}° sobre el relieve`, `about ${(moonAlt - alphaTerrain).toFixed(1)}° above the terrain`)
+      : tr(`unos ${(alphaTerrain - moonAlt).toFixed(1)}° aún tras el relieve`, `about ${(alphaTerrain - moonAlt).toFixed(1)}° still behind terrain`);
     return {
-      status: 'close', alphaBase, alphaTop, gapDeg,
-      verdict: tr(`Alineación cercana: la Luna quedará ${dirTxt} del objetivo.`, `Close alignment: the Moon will appear ${dirTxt} of the subject.`)
+      status: 'close', alphaTerrain, alphaBase: alphaTerrain, alphaTop: alphaTerrain, gapDeg,
+      verdict: tr(`Alineación cercana: la Luna quedará ${dirTxt} del artefacto.`, `Close alignment: the Moon will appear ${dirTxt} of the subject.`)
     };
   }
-  const farTxt = moonAlt > alphaTop
-    ? tr(`demasiado alta (+${diffAbove.toFixed(1)}° sobre la cima). Mueve la barra horaria o acércate.`, `too high (+${diffAbove.toFixed(1)}° above top). Adjust the time slider or move closer.`)
-    : tr(`demasiado baja (-${diffBelow.toFixed(1)}° bajo la base). Mueve la barra horaria o aléjate.`, `too low (-${diffBelow.toFixed(1)}° below base). Adjust the time slider or move farther.`);
-  return { status: 'off', alphaBase, alphaTop, gapDeg, verdict: tr('Luna ', 'Moon ') + farTxt };
+  const farTxt = moonAlt > highBound
+    ? tr(`demasiado alta (+${(moonAlt - alphaTerrain).toFixed(1)}° sobre el relieve). Pulsa "⚡ Ir" o mueve la barra horaria.`, `too high (+${(moonAlt - alphaTerrain).toFixed(1)}° above terrain). Tap "⚡ Go" or adjust time.`)
+    : tr(`aún oculta (-${(alphaTerrain - moonAlt).toFixed(1)}° tras el relieve). Pulsa "⚡ Ir" para ver cuándo sale.`, `still hidden (-${(alphaTerrain - moonAlt).toFixed(1)}° behind terrain). Tap "⚡ Go" for next rise.`);
+  return { status: 'off', alphaTerrain, alphaBase: alphaTerrain, alphaTop: alphaTerrain, gapDeg, verdict: tr('Luna ', 'Moon ') + farTxt };
 }
 
 function _mpAutoPickBest() {
@@ -6703,7 +7282,6 @@ function _mpAutoPickBest() {
 function _mpRecalculate(fitBounds) {
   const moonAz = mpState.moonAz;
   const safeAlt = mpState.moonAlt;
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
   const backAz = (moonAz + 180.0) % 360.0;
 
   mpState.points = MP_DISTANCES.map((dist, idx) => {
@@ -6715,14 +7293,16 @@ function _mpRecalculate(fitBounds) {
       ptElev: hasE ? mpState.lastElevations[idx + 1] : 0,
       hasRealElev: !!hasE
     };
-    pt.fit = _mpEvalFit(pt, safeAlt, subjectHeightM);
+    pt.fit = _mpEvalFit(pt, safeAlt);
     return pt;
   });
 
   _mpAutoPickBest();
   _mpDrawOverlays(moonAz, fitBounds);
   _mpRenderDistStrip();
+  _mpRenderDualPinCard();
   _mpRenderDetail();
+  _mpUpdateBottomHud();
   _mpScheduleElevationFetch();
 }
 
@@ -6731,17 +7311,19 @@ function _mpDrawOverlays(moonAz, fitBounds) {
   if (mpState.shootingPolyline) mpState.map.removeLayer(mpState.shootingPolyline);
   if (mpState.moonRayPolyline) mpState.map.removeLayer(mpState.moonRayPolyline);
   if (mpState.moonRayMarker) mpState.map.removeLayer(mpState.moonRayMarker);
+  if (mpState.photoSightPolyline) { mpState.map.removeLayer(mpState.photoSightPolyline); mpState.photoSightPolyline = null; }
+  if (mpState.photoSightLabel) { mpState.map.removeLayer(mpState.photoSightLabel); mpState.photoSightLabel = null; }
   mpState.pointMarkers.forEach(m => mpState.map.removeLayer(m));
   mpState.pointMarkers = [];
 
   const lineCoords = [[mpState.subjectLat, mpState.subjectLon], ...mpState.points.map(p => [p.lat, p.lon])];
   mpState.shootingPolyline = L.polyline(lineCoords, {
-    color: '#38BDF8', weight: 3, dashArray: '7, 7', opacity: 0.92
+    color: '#38BDF8', weight: 3, dashArray: '7, 7', opacity: mpState.hasPhotographer ? 0.55 : 0.92
   }).addTo(mpState.map);
 
   const moonTip = _mpDestPoint(mpState.subjectLat, mpState.subjectLon, 450, moonAz);
   mpState.moonRayPolyline = L.polyline([[mpState.subjectLat, mpState.subjectLon], [moonTip.lat, moonTip.lon]], {
-    color: '#FACC15', weight: 2.5, dashArray: '4, 6', opacity: 0.9
+    color: '#FACC15', weight: 2.5, dashArray: '4, 6', opacity: 0.92
   }).addTo(mpState.map);
 
   mpState.moonRayMarker = L.marker([moonTip.lat, moonTip.lon], {
@@ -6753,6 +7335,27 @@ function _mpDrawOverlays(moonAz, fitBounds) {
       iconAnchor: [38, 10]
     })
   }).addTo(mpState.map);
+
+  const dual = _mpEvalPhotographerAlignment();
+  if (dual && mpState.photoLat !== null && mpState.photoLon !== null) {
+    const sightColor = dual.status === 'optimal' ? '#22C55E' : (dual.status === 'close' ? '#F59E0B' : '#38BDF8');
+    mpState.photoSightPolyline = L.polyline([[mpState.photoLat, mpState.photoLon], [mpState.subjectLat, mpState.subjectLon]], {
+      color: sightColor, weight: 4, opacity: 0.95
+    }).addTo(mpState.map);
+
+    const midLat = (mpState.photoLat + mpState.subjectLat) / 2.0;
+    const midLon = (mpState.photoLon + mpState.subjectLon) / 2.0;
+    const cls = dual.status === 'optimal' ? 'mp-sight-label aligned' : 'mp-sight-label';
+    mpState.photoSightLabel = L.marker([midLat, midLon], {
+      interactive: false,
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="${cls}">📷→🎯 ${_mpFmtDist(dual.distM)} · ${dual.bearingDeg.toFixed(0)}°</div>`,
+        iconSize: [130, 22],
+        iconAnchor: [65, 11]
+      })
+    }).addTo(mpState.map);
+  }
 
   mpState.points.forEach((p, idx) => {
     const col = p.fit.status === 'optimal' ? '#16A34A' : (p.fit.status === 'close' ? '#D97706' : '#64748B');
@@ -6774,12 +7377,16 @@ function _mpDrawOverlays(moonAz, fitBounds) {
       _mpDrawOverlays(moonAz, false);
       _mpRenderDistStrip();
       _mpRenderDetail();
+      _mpUpdateBottomHud();
+      _mpComputeNextRiseBehindTarget();
+      _mpRenderNextRiseHud();
     });
     mpState.pointMarkers.push(cm);
   });
 
   if (fitBounds) {
-    mpState.map.fitBounds(L.latLngBounds(lineCoords), { padding: [26, 26], maxZoom: 15 });
+    const allCoords = mpState.hasPhotographer && mpState.photoLat !== null ? [...lineCoords, [mpState.photoLat, mpState.photoLon]] : lineCoords;
+    mpState.map.fitBounds(L.latLngBounds(allCoords), { padding: [36, 90], maxZoom: 16 });
   }
   _mpUpdatePointLabelsVisibility();
 }
@@ -6793,35 +7400,74 @@ function _mpScheduleElevationFetch() {
 
 async function _mpFetchElevations() {
   const seq = ++mpState.elevSeq;
-  const lats = [mpState.subjectLat, ...mpState.points.map(p => p.lat)].map(v => v.toFixed(5)).join(',');
-  const lons = [mpState.subjectLon, ...mpState.points.map(p => p.lon)].map(v => v.toFixed(5)).join(',');
+  const includePhoto = mpState.hasPhotographer && mpState.photoLat !== null && mpState.photoLon !== null;
+  const latList = [mpState.subjectLat, ...mpState.points.map(p => p.lat)];
+  const lonList = [mpState.subjectLon, ...mpState.points.map(p => p.lon)];
+  if (includePhoto) {
+    latList.push(mpState.photoLat);
+    lonList.push(mpState.photoLon);
+  }
+  const lats = latList.map(v => v.toFixed(5)).join(',');
+  const lons = lonList.map(v => v.toFixed(5)).join(',');
+  const expectedLen = MP_DISTANCES.length + 1 + (includePhoto ? 1 : 0);
   const statusEl = document.getElementById('mpElevStatus');
   try {
     const resp = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const json = await resp.json();
     if (seq !== mpState.elevSeq) return;
-    if (Array.isArray(json.elevation) && json.elevation.length === MP_DISTANCES.length + 1) {
-      mpState.lastElevations = json.elevation.map(v => Number(v) || 0);
+    if (Array.isArray(json.elevation) && json.elevation.length === expectedLen) {
+      mpState.lastElevations = json.elevation.slice(0, MP_DISTANCES.length + 1).map(v => Number(v) || 0);
+      if (includePhoto) {
+        mpState.photoElevM = Number(json.elevation[MP_DISTANCES.length + 1]) || 0;
+      }
       if (statusEl) statusEl.textContent = tr('⛰️ Relieve real (Open-Meteo)', '⛰️ Real terrain (Open-Meteo)');
-      const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
       mpState.points.forEach((p, idx) => {
         p.subjElev = mpState.lastElevations[0];
         p.ptElev = mpState.lastElevations[idx + 1];
         p.hasRealElev = true;
-        p.fit = _mpEvalFit(p, mpState.moonAlt, subjectHeightM);
+        p.fit = _mpEvalFit(p, mpState.moonAlt);
       });
       _mpAutoPickBest();
       _mpDrawOverlays(mpState.moonAz, false);
       _mpRenderDistStrip();
+      _mpRenderDualPinCard();
       _mpRenderDetail();
+      _mpUpdateBottomHud();
+      _mpComputeNextRiseBehindTarget();
+      _mpRenderNextRiseHud();
+      if (mpState.autoJumpNextRisePending) {
+        mpState.autoJumpNextRisePending = false;
+        const m = mpState.nextRiseMatch;
+        if (m) {
+          const curDate = document.getElementById('mpInDate')?.value || '';
+          const curMins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10) || 0;
+          if (curDate !== m.dateStr || Math.abs(curMins - m.mins) > 1) {
+            jumpToMpNextRiseMatch();
+          }
+        }
+      }
       return;
     }
     throw new Error('Bad response');
   } catch (_e) {
     if (seq !== mpState.elevSeq) return;
     mpState.lastElevations = null;
+    mpState.photoElevM = null;
     if (statusEl) statusEl.textContent = tr('⚠️ Sin relieve (terreno plano)', '⚠️ No terrain (flat ground)');
+    _mpComputeNextRiseBehindTarget();
+    _mpRenderNextRiseHud();
+    if (mpState.autoJumpNextRisePending) {
+      mpState.autoJumpNextRisePending = false;
+      const m = mpState.nextRiseMatch;
+      if (m) {
+        const curDate = document.getElementById('mpInDate')?.value || '';
+        const curMins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10) || 0;
+        if (curDate !== m.dateStr || Math.abs(curMins - m.mins) > 1) {
+          jumpToMpNextRiseMatch();
+        }
+      }
+    }
   }
 }
 
@@ -6841,6 +7487,9 @@ function _mpRenderDistStrip() {
       _mpDrawOverlays(mpState.moonAz, false);
       _mpRenderDistStrip();
       _mpRenderDetail();
+      _mpUpdateBottomHud();
+      _mpComputeNextRiseBehindTarget();
+      _mpRenderNextRiseHud();
       if (mpState.map) mpState.map.panTo([p.lat, p.lon], { animate: true });
     };
     strip.appendChild(btn);
@@ -6853,7 +7502,6 @@ function _mpRenderDetail() {
   if (!card || !p) return;
 
   const zoomX = _mpGetClampedZoom();
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
   const opt = _mpComputeOptics(p.dist, zoomX);
   const previewDiamPx = Math.max(5, Math.min(42, Math.round((opt.moonPctFrame / 100.0) * 58)));
 
@@ -6864,8 +7512,8 @@ function _mpRenderDetail() {
     ? tr('🟢 Óptimo', '🟢 Optimal')
     : (p.fit.status === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Desalineado', '⚪ Off-angle'));
   const elevTxt = p.hasRealElev
-    ? `${Math.round(p.ptElev)} m → ${Math.round(p.subjElev)} m (+${Math.round(subjectHeightM)} m)`
-    : `${tr('Terreno plano (+', 'Flat ground (+')}${Math.round(subjectHeightM)} m)`;
+    ? `${Math.round(p.ptElev)} m → ${Math.round(p.subjElev)} m`
+    : tr('Terreno plano', 'Flat ground');
 
   const coordsStr = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
@@ -6878,8 +7526,8 @@ function _mpRenderDetail() {
     <div class="mp-verdict-note">${p.fit.verdict}</div>
     <div class="mp-detail-grid">
       <div class="mp-metric-box">
-        <div class="mp-metric-lbl">${tr('Ángulo al objetivo vs Luna', 'Target angle vs Moon')}</div>
-        <div class="mp-metric-val">${p.fit.alphaBase.toFixed(1)}°–${p.fit.alphaTop.toFixed(1)}° · 🌙 ${mpState.moonAlt.toFixed(1)}°</div>
+        <div class="mp-metric-lbl">${tr('Relieve vs Luna', 'Terrain vs Moon')}</div>
+        <div class="mp-metric-val">${p.fit.alphaTerrain.toFixed(1)}° · 🌙 ${mpState.moonAlt.toFixed(1)}°</div>
         <div class="mp-metric-sub">⛰️ ${elevTxt}</div>
       </div>
       <div class="mp-metric-box">
@@ -6904,6 +7552,8 @@ function _mpRenderDetail() {
 function exportWebMoonPlannerPdf() {
   closeMpSearchBox();
   closeMpSavedPlansModal();
+  closeMpAlignFinderModal();
+  closeMpConfigSheet();
   const headerEl = document.getElementById('mpPrintHeader');
   const bodyEl = document.getElementById('mpPrintBody');
   const p = mpState.points[mpState.selectedIdx] || mpState.points[0];
@@ -6912,7 +7562,6 @@ function exportWebMoonPlannerPdf() {
   const dateStr = document.getElementById('mpInDate')?.value || '';
   const timeStr = document.getElementById('mpInTime')?.value || '';
   const zoomX = _mpGetClampedZoom();
-  const subjectHeightM = Math.max(0, parseFloat(document.getElementById('mpInHeight')?.value) || 0);
   const backAz = (mpState.moonAz + 180.0) % 360.0;
   const optSel = _mpComputeOptics(p.dist, zoomX);
   const statusLbl = (st) => st === 'optimal' ? tr('🟢 Óptimo', '🟢 Optimal')
@@ -6921,13 +7570,14 @@ function exportWebMoonPlannerPdf() {
   const targetLabel = mpState.targetName
     ? `${_mpEsc(mpState.targetName)} (${mpState.subjectLat.toFixed(5)}, ${mpState.subjectLon.toFixed(5)})`
     : `${mpState.subjectLat.toFixed(5)}, ${mpState.subjectLon.toFixed(5)}`;
+  const subjElevTxt = p.hasRealElev ? `${Math.round(p.subjElev)} m` : '—';
 
   headerEl.innerHTML = `
     <div class="mp-pdf-banner">
       <div>
         <h2>${tr('Minimal Weather Widget — Plan Foto Luna', 'Minimal Weather Widget — Moon Photo Plan')}</h2>
         <div class="mp-pdf-sub">${dateStr} · ${timeStr} · ${mpState.moonPhaseName} (${mpState.moonIllum}%)</div>
-        <div class="mp-pdf-sub">${tr('Objetivo', 'Target')}: ${targetLabel} · ${tr('Alt. obj', 'Obj H')}: ${Math.round(subjectHeightM)} m · Zoom: ${zoomX}x (≈${optSel.eqFocalMm} mm)</div>
+        <div class="mp-pdf-sub">${tr('Objetivo', 'Target')}: ${targetLabel} · ${tr('Cota', 'Elev')}: ${subjElevTxt} · Zoom: ${zoomX}x (≈${optSel.eqFocalMm} mm)</div>
       </div>
       <div class="mp-pdf-right">
         <div>Az ${mpState.moonAz.toFixed(1)}° ${_mpAzToCardinal(mpState.moonAz)} · Elev ${mpState.moonAlt.toFixed(1)}°</div>
@@ -6942,7 +7592,7 @@ function exportWebMoonPlannerPdf() {
       <td>${distFmt(pt.dist)}</td>
       <td>${statusLbl(pt.fit.status)}</td>
       <td>${elevStr}</td>
-      <td>${pt.fit.alphaBase.toFixed(1)}°–${pt.fit.alphaTop.toFixed(1)}°</td>
+      <td>${pt.fit.alphaTerrain.toFixed(1)}°</td>
       <td>~${opt.moonApparentM.toFixed(1)} m</td>
       <td>${opt.moonPctFrame.toFixed(1)}%</td>
       <td>${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)}</td>
@@ -6951,7 +7601,7 @@ function exportWebMoonPlannerPdf() {
 
   bodyEl.innerHTML = `
     <div class="mp-pdf-legend">
-      <span>🟢 ${tr('Óptimo (alineado)', 'Optimal (aligned)')} &nbsp;·&nbsp; 🟡 ${tr('Cercano (±1,5°)', 'Close (±1.5°)')} &nbsp;·&nbsp; ⚪ ${tr('Desalineado', 'Off-angle')}</span>
+      <span>🟢 ${tr('Óptimo (relieve)', 'Optimal (terrain)')} &nbsp;·&nbsp; 🟡 ${tr('Cercano (±1,8°)', 'Close (±1.8°)')} &nbsp;·&nbsp; ⚪ ${tr('Desalineado', 'Off-angle')}</span>
       <span>${p.hasRealElev ? tr('Relieve real (Open-Meteo)', 'Real terrain (Open-Meteo)') : tr('Terreno plano', 'Flat ground')}</span>
     </div>
     <div class="mp-pdf-sel">
@@ -6961,7 +7611,7 @@ function exportWebMoonPlannerPdf() {
       </div>
       <div style="margin-bottom:4px;">${p.fit.verdict}</div>
       <div>
-        <b>${tr('Ángulo objetivo', 'Target angle')}:</b> ${p.fit.alphaBase.toFixed(1)}°–${p.fit.alphaTop.toFixed(1)}° ·
+        <b>${tr('Ángulo relieve', 'Terrain angle')}:</b> ${p.fit.alphaTerrain.toFixed(1)}° ·
         <b>${tr('Elev. Luna', 'Moon elev.')}:</b> ${mpState.moonAlt.toFixed(1)}° ·
         <b>${tr('Luna a', 'Moon at')} ${zoomX}x:</b> ~${optSel.moonApparentM.toFixed(1)} m (${optSel.moonPctFrame.toFixed(1)}% ${tr('del encuadre de', 'of')} ${Math.round(optSel.sceneWidthM)} m)
       </div>
@@ -6973,7 +7623,7 @@ function exportWebMoonPlannerPdf() {
           <th>${tr('Dist.', 'Dist.')}</th>
           <th>${tr('Estado', 'Alignment')}</th>
           <th>${tr('Cota', 'Elev.')}</th>
-          <th>${tr('Áng. obj.', 'Target ang.')}</th>
+          <th>${tr('Áng. rel.', 'Terr. ang.')}</th>
           <th>${tr('Luna (m)', 'Moon size')}</th>
           <th>${tr('Encuadre', 'Frame %')}</th>
           <th>${tr('Coordenadas GPS', 'GPS Coordinates')}</th>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Minimal Weather Widget - Versión Web &amp; PWA</title>
-  <link rel="stylesheet" href="./styles.css?v=38">
+  <link rel="stylesheet" href="./styles.css?v=40">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -524,7 +524,7 @@
 
         <h4>4. 🌙 LUNA, 🗺️ PLANIFICADOR Y 📷 RA</h4>
         <ul>
-          <li><b>🗺️ Planificador arriba del todo</b>: Nada más abrir el módulo <b>🌙 Luna</b> tienes el botón <b>Planificador</b> en la parte superior (250 m – 2 km, presets de zoom <b>1x–120x</b> incluyendo 25x, 50x, 75x, 100x y 120x, buscador de monumentos, botón <b>🎯 Fijar</b>, planes guardados y exportación <b>PDF</b>). En la app Android incluye además cámara de <b>📷 Realidad Aumentada (RA)</b> con calibración solar y modo Congelar.</li>
+          <li><b>🗺️ Planificador a pantalla completa arriba del todo</b>: Nada más abrir <b>🌙 Luna</b> tienes el botón <b>Planificador</b> en la parte superior. El mapa ocupa toda la pantalla: <b>toca cualquier sitio</b> (o búscalo con 🔍) y elige <b>🎯 Artefacto</b> o <b>📷 Fotógrafo</b>. Usa la <b>cota real del terreno</b> con margen de anticipación —sin altura manual— y calcula y salta automáticamente al <b>próximo momento en que la Luna sale por detrás del artefacto</b> (<b>🌙 Sale tras 🎯 · ⚡ Ir</b>), además de buscar <b>🔍 Fechas (60 días)</b>. Pulsa <b>⚙️ Config</b> para abrir fecha/hora, zoom <b>1x–120x</b>, planes guardados y exportación <b>PDF</b> (en Android además incluye cámara <b>📷 RA</b> con calibración solar y Congelar).</li>
           <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
           <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
           <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
@@ -611,12 +611,12 @@
     <div class="mp-map-wrap" id="mpMapWrap">
       <div id="moonPlannerMap"></div>
       <div class="mp-map-floating" id="mpMapFloating">
-        <div class="mp-hint-pill" id="mpHintPill">Toca el mapa y pulsa Fijar</div>
+        <div class="mp-hint-pill" id="mpHintPill">Toca mapa: 🎯 Artefacto o 📷 Fotógrafo</div>
         <div class="mp-btn-stack">
           <button type="button" class="mp-mini-btn" id="mpSearchToggleBtn" onclick="toggleMpSearchBox()">🔍 Buscar</button>
           <button type="button" class="mp-mini-btn" id="mpLayerBtn" onclick="toggleMpBaseLayer()">🗺️ Callejero</button>
           <button type="button" class="mp-mini-btn" onclick="fitMpShootingLine()" title="Centrar">🎯</button>
-          <button type="button" class="mp-mini-btn" onclick="toggleMpMapExpand()" title="Expandir mapa">⤢</button>
+          <button type="button" class="mp-mini-btn mp-cfg-btn" id="mpOpenConfigTopBtn" onclick="openMpConfigSheet()">⚙️ Config</button>
         </div>
       </div>
 
@@ -630,73 +630,114 @@
       </div>
 
       <div class="mp-pending-bar" id="mpPendingBar">
-        <div class="mp-pending-info">
-          <div class="mp-pending-title" id="mpPendingTitle"></div>
-          <div class="mp-pending-coords" id="mpPendingCoords"></div>
+        <div class="mp-pending-top">
+          <div class="mp-pending-info">
+            <div class="mp-pending-title" id="mpPendingTitle"></div>
+            <div class="mp-pending-coords" id="mpPendingCoords"></div>
+          </div>
+          <button type="button" class="mp-cancel-pin-btn" onclick="clearMpPendingTarget()">✕</button>
         </div>
-        <button type="button" class="mp-fix-btn" id="mpFixTargetBtn" onclick="confirmMpPendingTarget()">🎯 Fijar</button>
-        <button type="button" class="mp-cancel-pin-btn" onclick="clearMpPendingTarget()">✕</button>
+        <div class="mp-pending-actions">
+          <button type="button" class="mp-fix-btn" id="mpFixTargetBtn" onclick="confirmMpPendingAs('subject')">🎯 Artefacto</button>
+          <button type="button" class="mp-fix-photo-btn" id="mpFixPhotoBtn" onclick="confirmMpPendingAs('photographer')">📷 Fotógrafo</button>
+        </div>
+      </div>
+
+      <div class="mp-bottom-hud" id="mpBottomHud">
+        <div class="mp-hud-next-rise-row" id="mpHudNextRiseRow" style="display:none;">
+          <div class="mp-hud-next-rise-text" id="mpHudNextRiseText"></div>
+          <button type="button" class="mp-hud-next-go-btn" id="mpHudNextRiseGoBtn" onclick="jumpToMpNextRiseMatch()">⚡ Ir</button>
+        </div>
+        <div class="mp-hud-top-row">
+          <div class="mp-hud-status" id="mpHudStatusText"></div>
+          <button type="button" class="mp-hud-btn find-btn" id="mpHudFindAlignBtn" style="display:none;" onclick="openMpAlignFinderModal()">🔍 Fechas</button>
+          <button type="button" class="mp-hud-btn clear-btn" id="mpHudClearPhotoBtn" style="display:none;" onclick="clearMpPhotographerPin()">✕📷</button>
+          <button type="button" class="mp-hud-btn" id="mpHudConfigBtn" onclick="openMpConfigSheet()">⚙️ Config</button>
+        </div>
+        <div class="mp-hud-slider-row">
+          <span class="mp-hud-time-val" id="mpHudTimeVal">21:00</span>
+          <input type="range" id="mpHudTimeSlider" min="0" max="1439" step="1" value="1260" oninput="onMpHudSliderChanged(this.value)"/>
+        </div>
       </div>
     </div>
     <div id="mpPrintBody" class="mp-print-only"></div>
-    <div class="mp-panel">
-      <div class="mp-card">
-        <div class="mp-plans-quick-bar">
-          <span class="mp-target-name-lbl" id="mpCurrentTargetLbl"></span>
-          <div class="mp-plans-quick-btns">
-            <button type="button" class="mp-plan-mini-btn" id="mpQuickSaveBtn" onclick="openMpSavedPlansModal(true)">💾 Guardar</button>
-            <button type="button" class="mp-plan-mini-btn" id="mpQuickLoadBtn" onclick="openMpSavedPlansModal(false)">📂 Cargar</button>
-          </div>
+    <div class="mp-config-sheet-backdrop" id="mpConfigSheetBackdrop" onclick="if(event.target===this)closeMpConfigSheet()">
+      <div class="mp-config-sheet">
+        <div class="mp-config-sheet-head">
+          <span id="mpConfigSheetTitle">⚙️ Configuración del Planificador</span>
+          <button type="button" class="mp-config-sheet-close" id="mpCloseConfigSheetBtn" onclick="closeMpConfigSheet()">🗺️ Ver mapa</button>
         </div>
-        <div class="mp-auto-header">
-          <span class="mp-auto-title" id="mpAutoTitle">🌙 Fecha y barra horaria</span>
-          <span class="mp-phase-pill" id="mpPhasePill"></span>
-        </div>
-        <div class="mp-auto-row">
-          <input type="date" id="mpInDate" onchange="onMpAutoChanged()"/>
-          <input type="time" id="mpInTime" onchange="onMpTimeInputChanged(this.value)"/>
-        </div>
-        <div class="mp-slider-row">
-          <span>00:00</span>
-          <input type="range" id="mpInTimeSlider" min="0" max="1435" step="5" value="1260" oninput="onMpSliderChanged(this.value)"/>
-          <span>23:55</span>
-        </div>
-        <div class="mp-preset-row">
-          <button type="button" class="mp-chip-btn" id="mpPresetNow" onclick="applyMpPreset('now')">⏱️ Ahora</button>
-          <button type="button" class="mp-chip-btn" id="mpPresetRise" onclick="applyMpPreset('rise')">🌔 Salida +10m</button>
-          <button type="button" class="mp-chip-btn" id="mpPresetSet" onclick="applyMpPreset('set')">🌘 Puesta -10m</button>
-        </div>
-        <div class="mp-inputs-grid">
-          <div class="mp-field">
-            <label id="mpLblAz">Azimut (°)</label>
-            <input type="text" id="mpInAz" readonly value="90.0°"/>
-          </div>
-          <div class="mp-field">
-            <label id="mpLblAlt">Elev. (°)</label>
-            <input type="text" id="mpInAlt" readonly value="2.0°"/>
-          </div>
-          <div class="mp-field">
-            <label id="mpLblZoom">Zoom (1–120x)</label>
-            <input type="number" id="mpInZoom" min="1" max="120" step="0.5" value="5" oninput="onMpZoomOrHeightChanged(false)"/>
-          </div>
-          <div class="mp-field">
-            <label id="mpLblHeight">Alt. obj (m)</label>
-            <input type="number" id="mpInHeight" min="0" max="500" step="1" value="15" oninput="onMpZoomOrHeightChanged(true)"/>
-          </div>
-        </div>
-        <div class="mp-zoom-pills" id="mpZoomPills"></div>
-      </div>
+        <div class="mp-panel">
+          <div class="mp-card mp-dual-card" id="mpDualPinCard" style="display:none;"></div>
 
-      <div class="mp-card">
-        <div class="mp-line-head">
-          <span id="mpLineTitle">📍 Puntos de disparo (cada 250 m · máx. 2 km)</span>
-          <span id="mpElevStatus"></span>
-        </div>
-        <div class="mp-dist-strip" id="mpDistStrip"></div>
-        <div class="mp-legend-row" id="mpLegendRow"></div>
-      </div>
+          <div class="mp-card">
+            <div class="mp-plans-quick-bar">
+              <span class="mp-target-name-lbl" id="mpCurrentTargetLbl"></span>
+              <div class="mp-plans-quick-btns">
+                <button type="button" class="mp-plan-mini-btn" id="mpQuickSaveBtn" onclick="openMpSavedPlansModal(true)">💾 Guardar</button>
+                <button type="button" class="mp-plan-mini-btn" id="mpQuickLoadBtn" onclick="openMpSavedPlansModal(false)">📂 Cargar</button>
+              </div>
+            </div>
+            <div class="mp-auto-header">
+              <span class="mp-auto-title" id="mpAutoTitle">🌙 Fecha y barra horaria</span>
+              <span class="mp-phase-pill" id="mpPhasePill"></span>
+            </div>
+            <div class="mp-auto-row">
+              <input type="date" id="mpInDate" onchange="onMpAutoChanged()"/>
+              <input type="time" id="mpInTime" onchange="onMpTimeInputChanged(this.value)"/>
+            </div>
+            <div class="mp-slider-row">
+              <span>00:00</span>
+              <input type="range" id="mpInTimeSlider" min="0" max="1439" step="1" value="1260" oninput="onMpSliderChanged(this.value)"/>
+              <span>23:59</span>
+            </div>
+            <div class="mp-preset-row">
+              <button type="button" class="mp-chip-btn" id="mpPresetNow" onclick="applyMpPreset('now')">⏱️ Ahora</button>
+              <button type="button" class="mp-chip-btn" id="mpPresetRise" onclick="applyMpPreset('rise')">🌔 Salida +10m</button>
+              <button type="button" class="mp-chip-btn" id="mpPresetSet" onclick="applyMpPreset('set')">🌘 Puesta -10m</button>
+            </div>
+            <div class="mp-inputs-grid">
+              <div class="mp-field">
+                <label id="mpLblAz">Azimut (°)</label>
+                <input type="text" id="mpInAz" readonly value="90.0°"/>
+              </div>
+              <div class="mp-field">
+                <label id="mpLblAlt">Elev. (°)</label>
+                <input type="text" id="mpInAlt" readonly value="2.0°"/>
+              </div>
+              <div class="mp-field">
+                <label id="mpLblZoom">Zoom (1–120x)</label>
+                <input type="number" id="mpInZoom" min="1" max="120" step="0.5" value="5" oninput="onMpZoomOrHeightChanged(false)"/>
+              </div>
+            </div>
+            <div class="mp-zoom-pills" id="mpZoomPills"></div>
+          </div>
 
-      <div class="mp-card" id="mpDetailCard"></div>
+          <div class="mp-card">
+            <div class="mp-line-head">
+              <span id="mpLineTitle">📍 Puntos de disparo (cada 250 m · máx. 2 km)</span>
+              <span id="mpElevStatus"></span>
+            </div>
+            <div class="mp-dist-strip" id="mpDistStrip"></div>
+            <div class="mp-legend-row" id="mpLegendRow"></div>
+          </div>
+
+          <div class="mp-card" id="mpDetailCard"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mp-plans-backdrop" id="mpAlignFinderModal" onclick="if(event.target===this)closeMpAlignFinderModal()">
+      <div class="mp-plans-card">
+        <div class="mp-plans-head">
+          <span id="mpAlignFinderTitle">🔍 Próximas alineaciones (60 días)</span>
+          <button type="button" onclick="closeMpAlignFinderModal()">✕</button>
+        </div>
+        <div class="mp-plans-body">
+          <div style="font-size:0.75rem;color:#64748B;" id="mpAlignFinderSummary"></div>
+          <div class="mp-saved-plans-list" id="mpAlignFinderList"></div>
+        </div>
+      </div>
     </div>
 
     <div class="mp-plans-backdrop" id="mpSavedPlansModal" onclick="if(event.target===this)closeMpSavedPlansModal()">
@@ -790,6 +831,6 @@
   <div id="toastBanner" class="toast-banner"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="./app.js?v=38"></script>
+  <script src="./app.js?v=40"></script>
 </body>
 </html>
