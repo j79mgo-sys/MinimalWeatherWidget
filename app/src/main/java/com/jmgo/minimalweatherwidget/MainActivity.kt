@@ -2250,6 +2250,8 @@ class MainActivity : ComponentActivity() {
                 settings.domStorageEnabled = true
                 settings.allowFileAccess = true
                 settings.setGeolocationEnabled(true)
+                settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+                clearCache(true)
                 webChromeClient = object : android.webkit.WebChromeClient() {
                     override fun onGeolocationPermissionsShowPrompt(
                         origin: String,
