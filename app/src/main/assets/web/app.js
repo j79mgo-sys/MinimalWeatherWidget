@@ -165,7 +165,7 @@ function renderWebHelpManual(en) {
 
     <h4>4. 🌙 MOON, 🗺️ PLANNER &amp; 📷 AR</h4>
     <ul>
-      <li><b>🗺️ Fullscreen Top Planner</b>: Opening <b>🌙 Moon</b> puts the <b>Planner</b> button right at the top. The map fills the entire screen: <b>tap any spot</b> (or search with 🔍) to set your <b>🎯 Subject</b> and the blue shooting line plots colored spots <b>every 250 m</b> directly on the map up to your <b>chosen distance (0.25–50 km</b>, <b>📏 X km</b> button), colored 🟢/🟡/⚪ using <b>real terrain elevation</b>. Includes an on-map date bar (<b>◀ 📅 ▶</b>) that resets to <b>00:00</b> when moving to the next day from evening/night, plus automatic next-rise jump (<b>🌙 Rises behind 🎯 · ⚡ Go</b>). Tap <b>⚙️ Config</b> for presets, spot detail, saved plans and <b>PDF</b> export (Android also includes live <b>📷 AR</b> with Sun calibration &amp; Freeze).</li>
+      <li><b>🗺️ Fullscreen Top Planner</b>: Opening <b>🌙 Moon</b> puts the <b>Planner</b> button right at the top. Clean full-screen map (pinch-to-zoom) with all controls together at the bottom (<b>🔍 Search</b>, <b>🗺️ Street/🛰️ Satellite</b>, <b>⚙️ Config</b>): <b>tap any map spot</b> (or any 250 m dot) to choose between <b>🎯 Set subject here</b> or <b>📍 Open in Google Maps</b> to navigate straight there. The blue line plots colored spots <b>every 250 m</b> (🟢/🟡/⚪ using <b>real terrain elevation</b>). Step distance (250 m – 50 km) on its dedicated row with <b>◀ 📏 ▶</b> arrows in <b>250 m steps</b>, and use the calendar arrows <b>◀ 📅 ▶</b> to jump directly to the <b>previous or next date &amp; time</b> when the Moon passes behind your subject —both <b>rising (🌔)</b> and <b>setting (🌘)</b>— within your chosen distance. Tap <b>⚙️ Config</b> for spot detail, saved plans and <b>PDF</b> export (Android also includes live <b>📷 AR</b> with Sun calibration &amp; Freeze).</li>
       <li><b>🌙 Fullscreen Moon View</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
       <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
       <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
@@ -213,7 +213,7 @@ function renderWebHelpManual(en) {
 
     <h4>4. 🌙 LUNA, 🗺️ PLANIFICADOR Y 📷 RA</h4>
     <ul>
-      <li><b>🗺️ Planificador a pantalla completa arriba del todo</b>: Nada más abrir <b>🌙 Luna</b> tienes el botón <b>Planificador</b> en la parte superior. El mapa ocupa toda la pantalla: <b>toca cualquier sitio</b> (o búscalo con 🔍) para fijar el <b>🎯 Artefacto</b> y la línea azul muestra los <b>puntos cada 250 m</b> directamente en el mapa hasta la <b>distancia elegida (0,25–50 km</b>, botón <b>📏 X km</b>), coloreados en 🟢/🟡/⚪ según la <b>cota real del terreno</b>. Incluye selector de fecha en el mapa (<b>◀ 📅 ▶</b>) con paso automático a <b>00:00</b> al pasar al día siguiente desde la noche, y salto a la próxima salida (<b>🌙 Sale tras 🎯 · ⚡ Ir</b>). Pulsa <b>⚙️ Config</b> para presets, detalle del punto, planes guardados y exportación <b>PDF</b> (en Android además incluye cámara <b>📷 RA</b> con calibración solar y Congelar).</li>
+      <li><b>🗺️ Planificador a pantalla completa arriba del todo</b>: Nada más abrir <b>🌙 Luna</b> tienes el botón <b>Planificador</b> arriba. Mapa limpio a pantalla completa (zoom con los dedos) con todos los controles juntos abajo (<b>🔍 Buscar</b>, <b>🗺️ Callejero/🛰️ Satélite</b>, <b>⚙️ Config</b>): <b>toca cualquier punto del mapa</b> (o cualquier círculo de 250 m) para elegir entre <b>🎯 Fijar artefacto aquí</b> o <b>📍 Abrir en Google Maps</b> y navegar directo hasta ese lugar. La línea azul pinta los <b>puntos cada 250 m</b> (🟢/🟡/⚪ según el <b>relieve real</b>). Ajusta la distancia (250 m – 50 km) en su fila propia con flechas <b>◀ 📏 ▶</b> de <b>250 m en 250 m</b>, y usa las flechas del calendario <b>◀ 📅 ▶</b> para saltar directamente al <b>siguiente o anterior día y hora</b> en que la Luna pasa tras el artefacto —tanto <b>subiendo (🌔)</b> como <b>bajando (🌘)</b>— dentro de la distancia elegida. Pulsa <b>⚙️ Config</b> para detalle del punto, planes guardados y exportación <b>PDF</b> (en Android además incluye cámara <b>📷 RA</b> con calibración solar y Congelar).</li>
       <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
       <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
       <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
@@ -6099,10 +6099,22 @@ function closeMpConfigSheet() {
   document.getElementById('mpConfigSheetBackdrop')?.classList.remove('open');
 }
 
+function _mpFmtDistBtnLabel(maxKm) {
+  return maxKm < 1 ? `${Math.round(maxKm * 1000)} m` : `${_mpFmtKmNum(maxKm)} km`;
+}
+
 function _mpUpdateLineTitleUI() {
   const maxKm = _mpGetClampedMaxDistKm();
   const distBtn = document.getElementById('mpHudDistBtn');
-  if (distBtn) distBtn.textContent = `📏 ${_mpFmtKmNum(maxKm)} km`;
+  if (distBtn) distBtn.textContent = `📏 ${_mpFmtDistBtnLabel(maxKm)}`;
+}
+
+function stepMpMaxDistMeters(deltaM) {
+  const curM = Math.round(_mpGetClampedMaxDistKm() * 1000);
+  const nextM = Math.max(250, Math.min(50000, Math.round((curM + deltaM) / 250) * 250));
+  const inp = document.getElementById('mpInMaxDistKm');
+  if (inp) inp.value = _mpFmtKmNum(nextM / 1000.0);
+  _mpOnMaxDistChanged();
 }
 
 function _mpHighlightDistPills() {
@@ -6125,7 +6137,7 @@ function _mpOnMaxDistChanged() {
   } catch (_e) {}
   mpState.lastElevations = null;
   mpState.userPickedPoint = false;
-  mpState.autoJumpNextRisePending = true;
+  mpState.autoJumpNextRisePending = false;
   _mpHighlightDistPills();
   _mpUpdateLineTitleUI();
   _mpRecalculate(true);
@@ -6137,9 +6149,9 @@ function _mpInitStaticLabels() {
   setTxt('mpPlansHeaderBtn', '💾 Planes', '💾 Plans');
   setTxt('mpPdfHeaderBtn', '📄 PDF', '📄 PDF');
   setTxt('mpCloseBtn', '✕', '✕');
-  setTxt('mpHintPill', 'Toca el mapa para elegir 🎯 Artefacto', 'Tap map to place 🎯 Subject');
   setTxt('mpSearchToggleBtn', '🔍 Buscar', '🔍 Search');
   setTxt('mpFixTargetBtn', '🎯 Fijar artefacto aquí', '🎯 Set subject here');
+  setTxt('mpOpenPendingMapsBtn', '📍 Abrir en Google Maps', '📍 Open in Google Maps');
   setTxt('mpLayerBtn', mpState.isSatellite ? '🗺️ Callejero' : '🛰️ Satélite', mpState.isSatellite ? '🗺️ Street' : '🛰️ Satellite');
   setTxt('mpHudConfigBtn', '⚙️ Config', '⚙️ Config');
   setTxt('mpHudNextRiseGoBtn', '⚡ Ir', '⚡ Go');
@@ -6289,6 +6301,13 @@ function _mpApplyFixedTarget(lat, lon, label, fitBounds = true) {
 function confirmMpPendingTarget() {
   if (mpState.pendingLat === null || mpState.pendingLon === null) return;
   _mpApplyFixedTarget(mpState.pendingLat, mpState.pendingLon, mpState.pendingLabel, true);
+}
+
+function openMpPendingInGoogleMaps() {
+  if (mpState.pendingLat === null || mpState.pendingLon === null) return;
+  const lat = Number(mpState.pendingLat).toFixed(6);
+  const lon = Number(mpState.pendingLon).toFixed(6);
+  window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`, '_blank');
 }
 
 function toggleMpSearchBox() {
@@ -6581,7 +6600,7 @@ function openMoonPhotoPlanner(dateStr, _initAz, _initAlt) {
   _mpInitStaticLabels();
 
   if (!mpState.map && typeof L !== 'undefined') {
-    mpState.map = L.map('moonPlannerMap', { zoomControl: true }).setView([mpState.subjectLat, mpState.subjectLon], 14);
+    mpState.map = L.map('moonPlannerMap', { zoomControl: false }).setView([mpState.subjectLat, mpState.subjectLon], 14);
     mpState.esriSat = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       { maxZoom: 19, attribution: 'Esri Satellite' }
@@ -6597,7 +6616,7 @@ function openMoonPhotoPlanner(dateStr, _initAz, _initAlt) {
     mpState.esriSat.addTo(mpState.map);
     mpState.esriLabels.addTo(mpState.map);
 
-    ['mpMapFloating', 'mpSearchBox', 'mpPendingBar', 'mpBottomHud'].forEach(id => {
+    ['mpSearchBox', 'mpPendingBar', 'mpBottomHud'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         L.DomEvent.disableClickPropagation(el);
@@ -6714,29 +6733,216 @@ function onMpHudDateChanged(val) {
   _mpRecalculate(false);
 }
 
-function shiftMpDay(delta) {
-  mpState.autoJumpNextRisePending = false;
-  const curDate = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
-  const [y, m, d] = curDate.split('-').map(Number);
-  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + delta));
-  const nextDate = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
-  const dateEl = document.getElementById('mpInDate');
-  if (dateEl) dateEl.value = nextDate;
+let _mpAdjacentPassSeq = 0;
 
+function _mpPickBestSpotAlphaForLine(dists, elevations) {
+  const hSubj = (elevations && elevations.length === dists.length + 1) ? elevations[0] : 0;
+  let bestAlpha = null;
+  let bestScore = 99999;
+  let bestIdx = dists.length - 1;
+  let fallbackAlpha = -9999;
+  let fallbackIdx = dists.length - 1;
+
+  for (let i = 0; i < dists.length; i++) {
+    const d = dists[i];
+    const hPt = (elevations && elevations.length === dists.length + 1) ? elevations[i + 1] : 0;
+    const curvDrop = 0.87 * (d * d) / (2 * MP_EARTH_R);
+    const alpha = Math.atan((hSubj - curvDrop - (hPt + 1.6)) / d) * 180.0 / Math.PI;
+    if (alpha > fallbackAlpha) {
+      fallbackAlpha = alpha;
+      fallbackIdx = i;
+    }
+    if (alpha >= -0.75 && alpha <= 35.0) {
+      const score = Math.max(0, alpha) - (i / Math.max(1, dists.length)) * 0.15;
+      if (score < bestScore) {
+        bestScore = score;
+        bestAlpha = alpha;
+        bestIdx = i;
+      }
+    }
+  }
+  if (bestAlpha === null) {
+    return { alpha: fallbackAlpha, idx: fallbackIdx };
+  }
+  return { alpha: bestAlpha, idx: bestIdx };
+}
+
+function _mpRefinePassEpochForTarget(coarseEpoch, isRising, targetAlt) {
+  const startT = coarseEpoch - 240 * 60;
+  const endT = coarseEpoch + 240 * 60;
+  let prevAlt = getMoonAltAz(startT, mpState.subjectLat, mpState.subjectLon).alt;
+  let bestEpoch = null;
+  let bestDist = Infinity;
+
+  for (let t = startT + 60; t <= endT; t += 60) {
+    const alt = getMoonAltAz(t, mpState.subjectLat, mpState.subjectLon).alt;
+    const crossed = isRising
+      ? (prevAlt < targetAlt && alt >= targetAlt)
+      : (prevAlt > targetAlt && alt <= targetAlt);
+    if (crossed) {
+      const dist = Math.abs(t - coarseEpoch);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestEpoch = t;
+      }
+    }
+    prevAlt = alt;
+  }
+  return bestEpoch;
+}
+
+async function _mpFetchElevationArray(latList, lonList) {
+  const CHUNK = 90;
+  const allElev = [];
+  for (let i = 0; i < latList.length; i += CHUNK) {
+    const cLats = latList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
+    const cLons = lonList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
+    const resp = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${cLats}&longitude=${cLons}`);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    const chunkLen = Math.min(i + CHUNK, latList.length) - i;
+    if (!Array.isArray(json.elevation) || json.elevation.length !== chunkLen) {
+      throw new Error('Bad response');
+    }
+    for (let k = 0; k < json.elevation.length; k++) {
+      allElev.push(Number(json.elevation[k]) || 0);
+    }
+  }
+  return allElev;
+}
+
+async function jumpToAdjacentMpPass(delta) {
+  const dir = delta >= 0 ? 1 : -1;
+  const seq = ++_mpAdjacentPassSeq;
+  mpState.autoJumpNextRisePending = false;
+
+  const curDate = document.getElementById('mpInDate')?.value || getMadridNowParts().dateStr;
   let curMins = parseInt(document.getElementById('mpInTimeSlider')?.value, 10);
   if (isNaN(curMins)) curMins = 0;
-  // Si venimos de la tarde/noche (barra estirada hacia la derecha) y avanzamos al día siguiente -> 00:00
-  if (delta > 0 && curMins >= 17 * 60) {
-    curMins = 0;
-  } else if (delta < 0 && curMins <= 6 * 60) {
-    curMins = 1439;
+  const curEpoch = _mpLocalToEpoch(curDate, curMins);
+  const dists = _mpGetDistancesM();
+
+  _mpShowToast(dir > 0
+    ? tr('🔍 Buscando próxima salida/puesta tras 🎯...', '🔍 Finding next rise/set behind 🎯...')
+    : tr('🔍 Buscando salida/puesta anterior tras 🎯...', '🔍 Finding previous rise/set behind 🎯...'));
+
+  const stepSec = 10 * 60;
+  const maxSteps = 10 * 24 * 6;
+  const scanStartEpoch = curEpoch - dir * 4 * 3600;
+  let prevT = scanStartEpoch;
+  let prevAlt = getMoonAltAz(prevT, mpState.subjectLat, mpState.subjectLon).alt;
+  let fallbackMatch = null;
+
+  for (let step = 1; step <= maxSteps; step++) {
+    if (seq !== _mpAdjacentPassSeq) return;
+    const t = scanStartEpoch + dir * step * stepSec;
+    const alt = getMoonAltAz(t, mpState.subjectLat, mpState.subjectLon).alt;
+
+    const crossedHorizon = (prevAlt < 0.4 && alt >= 0.4) || (prevAlt >= 0.4 && alt < 0.4);
+    prevAlt = alt;
+    if (!crossedHorizon) {
+      prevT = t;
+      continue;
+    }
+
+    const loT = Math.min(prevT, t);
+    const hiT = Math.max(prevT, t);
+    let coarseEpoch = Math.round((loT + hiT) / 2);
+    let mPrev = getMoonAltAz(loT, mpState.subjectLat, mpState.subjectLon).alt;
+    for (let mt = loT + 60; mt <= hiT; mt += 60) {
+      const mAlt = getMoonAltAz(mt, mpState.subjectLat, mpState.subjectLon).alt;
+      if ((mPrev < 0.4 && mAlt >= 0.4) || (mPrev >= 0.4 && mAlt < 0.4)) {
+        coarseEpoch = mt;
+        break;
+      }
+      mPrev = mAlt;
+    }
+    prevT = t;
+
+    const isRising = getMoonAltAz(coarseEpoch + 300, mpState.subjectLat, mpState.subjectLon).alt >
+      getMoonAltAz(coarseEpoch - 300, mpState.subjectLat, mpState.subjectLon).alt;
+
+    let evalEpoch = coarseEpoch;
+    let evalElevs = null;
+    let chosenSpot = { alpha: 0, idx: dists.length - 1 };
+
+    for (let pass = 0; pass < 2; pass++) {
+      const pos = getMoonAltAz(evalEpoch, mpState.subjectLat, mpState.subjectLon);
+      const backAz = (pos.az + 180.0) % 360.0;
+      const latList = [mpState.subjectLat];
+      const lonList = [mpState.subjectLon];
+      for (let i = 0; i < dists.length; i++) {
+        const dest = _mpDestPoint(mpState.subjectLat, mpState.subjectLon, dists[i], backAz);
+        latList.push(dest.lat);
+        lonList.push(dest.lon);
+      }
+      try {
+        evalElevs = await _mpFetchElevationArray(latList, lonList);
+      } catch (_e) {
+        evalElevs = null;
+      }
+      if (seq !== _mpAdjacentPassSeq) return;
+
+      chosenSpot = _mpPickBestSpotAlphaForLine(dists, evalElevs);
+      let targetAlt;
+      if (chosenSpot.alpha >= 0.45) {
+        targetAlt = isRising ? (chosenSpot.alpha - 0.15) : (chosenSpot.alpha + 0.15);
+      } else {
+        targetAlt = Math.max(0.1, Math.min(chosenSpot.alpha + 0.55, 0.5));
+      }
+
+      const refined = _mpRefinePassEpochForTarget(coarseEpoch, isRising, targetAlt);
+      if (refined === null) {
+        evalEpoch = null;
+        break;
+      }
+      const shifted = Math.abs(refined - evalEpoch) > 15 * 60;
+      evalEpoch = refined;
+      if (!shifted) break;
+    }
+
+    if (evalEpoch === null) {
+      if (!fallbackMatch) {
+        const okDir = (dir > 0 && coarseEpoch > curEpoch + 5 * 60) || (dir < 0 && coarseEpoch < curEpoch - 5 * 60);
+        if (okDir) fallbackMatch = { epoch: coarseEpoch, isRising, elevs: null };
+      }
+      continue;
+    }
+
+    if (dir > 0 && evalEpoch <= curEpoch + 5 * 60) continue;
+    if (dir < 0 && evalEpoch >= curEpoch - 5 * 60) continue;
+
+    _mpApplyAdjacentPassResult(evalEpoch, isRising, evalElevs);
+    return;
   }
+
+  if (seq !== _mpAdjacentPassSeq) return;
+  if (fallbackMatch) {
+    _mpApplyAdjacentPassResult(fallbackMatch.epoch, fallbackMatch.isRising, fallbackMatch.elevs);
+    return;
+  }
+  _mpShowToast(tr('Sin paso lunar en los próximos 10 días', 'No lunar pass found within 10 days'));
+}
+
+function _mpApplyAdjacentPassResult(epochSec, isRising, preloadedElevs) {
+  const { dateStr: newDate, mins: newMinsRaw } = _mpEpochToDateAndMins(epochSec);
+  const newMins = Math.max(0, Math.min(1439, newMinsRaw));
+  const dateEl = document.getElementById('mpInDate');
   const slider = document.getElementById('mpInTimeSlider');
   const timeEl = document.getElementById('mpInTime');
-  if (slider) slider.value = curMins;
-  if (timeEl) timeEl.value = fmtMins(curMins);
+  if (dateEl) dateEl.value = newDate;
+  if (slider) slider.value = newMins;
+  if (timeEl) timeEl.value = fmtMins(newMins);
+  mpState.userPickedPoint = false;
+  mpState.lastElevations = (preloadedElevs && preloadedElevs.length === _mpGetDistancesM().length + 1) ? preloadedElevs : null;
   _mpSyncAutoFromInputs();
-  _mpRecalculate(false);
+  _mpRecalculate(true);
+
+  const ph = _mpMoonPhaseInfo(epochSec);
+  const tag = isRising
+    ? tr('🌔 Subiendo tras 🎯', '🌔 Rising behind 🎯')
+    : tr('🌘 Bajando tras 🎯', '🌘 Setting behind 🎯');
+  _mpShowToast(`${tag}: ${_mpFormatDateShort(newDate)} ${fmtMins(newMins)} · ${ph.illum}%`);
 }
 
 function onMpAutoChanged() {
@@ -6800,7 +7006,7 @@ function _mpUpdateBottomHud() {
   const dStr = p ? ` · ${_mpFmtDist(p.dist)}` : '';
   statusEl.textContent = `${dot} 🌙 ${mpState.moonIllum}% · Az ${mpState.moonAz.toFixed(0)}° · Alt ${mpState.moonAlt.toFixed(1)}°${dStr}`;
   const distBtn = document.getElementById('mpHudDistBtn');
-  if (distBtn) distBtn.textContent = `📏 ${_mpFmtKmNum(_mpGetClampedMaxDistKm())} km`;
+  if (distBtn) distBtn.textContent = `📏 ${_mpFmtDistBtnLabel(_mpGetClampedMaxDistKm())}`;
 }
 
 function _mpComputeNextRiseBehindTarget() {
@@ -7048,6 +7254,10 @@ function _mpDrawOverlays(moonAz, fitBounds) {
       _mpUpdateBottomHud();
       _mpComputeNextRiseBehindTarget();
       _mpRenderNextRiseHud();
+      const statusTxt = p.fit.status === 'optimal'
+        ? tr('🟢 Óptimo', '🟢 Optimal')
+        : (p.fit.status === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Desalineado', '⚪ Off-angle'));
+      _mpShowPendingTarget(p.lat, p.lon, `${tr('Punto ', 'Spot ')}${_mpFmtDist(p.dist)} · ${statusTxt}`);
     });
     mpState.pointMarkers.push(cm);
   });
@@ -7069,24 +7279,8 @@ async function _mpFetchElevations() {
   const latList = [mpState.subjectLat, ...mpState.points.map(p => p.lat)];
   const lonList = [mpState.subjectLon, ...mpState.points.map(p => p.lon)];
   const expectedLen = mpState.points.length + 1;
-  const CHUNK = 90;
   try {
-    const allElev = [];
-    for (let i = 0; i < latList.length; i += CHUNK) {
-      const cLats = latList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
-      const cLons = lonList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
-      const resp = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${cLats}&longitude=${cLons}`);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const json = await resp.json();
-      if (seq !== mpState.elevSeq) return;
-      const chunkLen = Math.min(i + CHUNK, latList.length) - i;
-      if (!Array.isArray(json.elevation) || json.elevation.length !== chunkLen) {
-        throw new Error('Bad response');
-      }
-      for (let k = 0; k < json.elevation.length; k++) {
-        allElev.push(Number(json.elevation[k]) || 0);
-      }
-    }
+    const allElev = await _mpFetchElevationArray(latList, lonList);
     if (seq !== mpState.elevSeq) return;
     if (allElev.length === expectedLen) {
       mpState.lastElevations = allElev;

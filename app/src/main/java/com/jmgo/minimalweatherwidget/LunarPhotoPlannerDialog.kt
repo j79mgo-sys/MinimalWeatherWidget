@@ -1055,7 +1055,7 @@ object LunarPhotoPlannerDialog {
     background: #2563EB; border-color: #93C5FD; color: #FFFFFF;
   }
   .search-box-wrap {
-    position: absolute; top: 44px; left: 8px; right: 8px; z-index: 650;
+    position: absolute; top: 10px; left: 8px; right: 8px; z-index: 650;
     background: rgba(15, 23, 42, 0.96);
     border: 1px solid rgba(96, 165, 250, 0.55);
     border-radius: 12px; padding: 7px;
@@ -1132,13 +1132,19 @@ object LunarPhotoPlannerDialog {
     font-size: 10.5px; color: #93C5FD; font-weight: 600;
   }
   .pending-pin-actions {
-    display: flex; gap: 8px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   }
   .btn-fix-target {
     width: 100%; background: #DC2626; color: #FFFFFF; border: 1px solid #FCA5A5;
-    border-radius: 10px; padding: 9px 10px;
-    font-size: 12.5px; font-weight: 800; cursor: pointer;
-    text-align: center;
+    border-radius: 10px; padding: 9px 6px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    text-align: center; line-height: 1.2;
+  }
+  .btn-open-gmaps {
+    width: 100%; background: #16A34A; color: #FFFFFF; border: 1px solid #86EFAC;
+    border-radius: 10px; padding: 9px 6px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    text-align: center; line-height: 1.2;
   }
   .btn-cancel-pin {
     background: #334155; color: #F8FAFC; border: none;
@@ -1174,23 +1180,37 @@ object LunarPhotoPlannerDialog {
     border-radius: 7px; padding: 3px 8px;
     font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0;
   }
-  .hud-top-row {
-    display: flex; align-items: center; gap: 6px;
+  .hud-status-row {
+    display: flex; align-items: center;
   }
   .hud-status-text {
     flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; color: #F8FAFC;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .hud-actions-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+  }
   .hud-pill-btn {
     background: #2563EB; color: #FFFFFF; border: 1px solid #93C5FD;
-    border-radius: 9px; padding: 5px 9px;
-    font-size: 11.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    border-radius: 8px; padding: 5px 4px;
+    font-size: 11.5px; font-weight: 800; cursor: pointer;
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .hud-pill-btn.find-btn {
-    background: #0F766E; border-color: #5EEAD4;
+  .hud-pill-btn.util-btn {
+    background: rgba(30, 41, 59, 0.96); border-color: rgba(148, 163, 184, 0.5); color: #F8FAFC;
   }
-  .hud-pill-btn.clear-btn {
-    background: #475569; border-color: #94A3B8; padding: 5px 7px;
+  .hud-pill-btn.util-btn.search-active {
+    background: #2563EB; border-color: #60A5FA; color: #FFFFFF;
+  }
+  .hud-dist-row {
+    display: flex; align-items: center; gap: 5px;
+  }
+  .hud-dist-btn {
+    flex: 1; background: #0F766E; color: #FFFFFF;
+    border: 1px solid #5EEAD4; border-radius: 8px;
+    padding: 4px 8px; font-size: 11.5px; font-weight: 800;
+    text-align: center; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .hud-date-row {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
@@ -1436,7 +1456,10 @@ object LunarPhotoPlannerDialog {
     background: #2563EB; border-color: #2563EB; color: #FFFFFF;
   }
   .inputs-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+  }
+  .cfg-dist-row {
+    display: flex; align-items: center; gap: 6px;
   }
   .field label {
     display: block; font-size: 10.5px; font-weight: 700; color: $textMuted;
@@ -1558,13 +1581,6 @@ object LunarPhotoPlannerDialog {
 <div class="layout">
   <div class="map-wrap" id="mapWrap">
     <div id="plannerMap"></div>
-    <div class="map-floating-top" id="mapFloatingTop">
-      <div class="map-hint-pill" id="mapHintPill"></div>
-      <div class="map-btn-stack">
-        <button class="map-mini-btn" id="btnSearchToggle" onclick="toggleSearchBox()"></button>
-        <button class="map-mini-btn" id="btnLayerToggle" onclick="toggleBaseLayer()"></button>
-      </div>
-    </div>
 
     <div class="search-box-wrap" id="searchBoxWrap">
       <div class="search-input-row">
@@ -1585,6 +1601,7 @@ object LunarPhotoPlannerDialog {
       </div>
       <div class="pending-pin-actions">
         <button class="btn-fix-target" id="btnFixTarget" onclick="confirmPendingTarget()"></button>
+        <button class="btn-open-gmaps" id="btnOpenPendingMaps" onclick="openPendingInGoogleMaps()"></button>
       </div>
     </div>
 
@@ -1593,19 +1610,27 @@ object LunarPhotoPlannerDialog {
         <div class="hud-next-rise-text" id="hudNextRiseText"></div>
         <button class="hud-next-go-btn" id="btnHudNextRiseGo" onclick="jumpToNextRiseMatch()"></button>
       </div>
-      <div class="hud-top-row">
+      <div class="hud-status-row">
         <div class="hud-status-text" id="hudStatusText"></div>
-        <button class="hud-pill-btn find-btn" id="btnHudDist" onclick="openConfigSheet(true)"></button>
+      </div>
+      <div class="hud-actions-row">
+        <button class="hud-pill-btn util-btn" id="btnSearchToggle" onclick="toggleSearchBox()"></button>
+        <button class="hud-pill-btn util-btn" id="btnLayerToggle" onclick="toggleBaseLayer()"></button>
         <button class="hud-pill-btn" id="btnHudConfig" onclick="openConfigSheet(false)"></button>
+      </div>
+      <div class="hud-dist-row">
+        <button type="button" class="hud-day-btn" id="btnHudDistMinus" onclick="stepMaxDistMeters(-250)">◀</button>
+        <button type="button" class="hud-dist-btn" id="btnHudDist" onclick="openConfigSheet(true)"></button>
+        <button type="button" class="hud-day-btn" id="btnHudDistPlus" onclick="stepMaxDistMeters(250)">▶</button>
       </div>
       <div class="hud-date-row">
         <div class="hud-date-nav">
-          <button type="button" class="hud-day-btn" id="btnHudPrevDay" onclick="shiftPlannerDay(-1)">◀</button>
+          <button type="button" class="hud-day-btn" id="btnHudPrevDay" onclick="jumpToAdjacentMoonPass(-1)">◀</button>
           <label class="hud-date-pick-wrap">
             <span id="hudDateLabel">📅</span>
             <input type="date" id="hudDateInput" value="$initialDateIso"/>
           </label>
-          <button type="button" class="hud-day-btn" id="btnHudNextDay" onclick="shiftPlannerDay(1)">▶</button>
+          <button type="button" class="hud-day-btn" id="btnHudNextDay" onclick="jumpToAdjacentMoonPass(1)">▶</button>
         </div>
         <span class="hud-time-val" id="hudTimeVal">21:00</span>
       </div>
@@ -1641,9 +1666,9 @@ object LunarPhotoPlannerDialog {
 
         <div class="auto-row">
           <div class="cfg-date-wrap">
-            <button type="button" class="cfg-day-btn" onclick="shiftPlannerDay(-1)">◀</button>
+            <button type="button" class="cfg-day-btn" onclick="jumpToAdjacentMoonPass(-1)">◀</button>
             <input type="date" id="inDate" value="$initialDateIso" style="flex:1;min-width:0;"/>
-            <button type="button" class="cfg-day-btn" onclick="shiftPlannerDay(1)">▶</button>
+            <button type="button" class="cfg-day-btn" onclick="jumpToAdjacentMoonPass(1)">▶</button>
           </div>
           <input type="time" id="inTime" value="21:00"/>
         </div>
@@ -1667,9 +1692,14 @@ object LunarPhotoPlannerDialog {
             <label id="lblAlt"></label>
             <input type="text" id="inAlt" readonly value="$altStr"/>
           </div>
-          <div class="field">
-            <label id="lblMaxDist"></label>
-            <input type="number" id="inMaxDistKm" min="0.25" max="50" step="0.5" value="$maxDistStr"/>
+        </div>
+
+        <div class="field" style="margin-top:8px;">
+          <label id="lblMaxDist"></label>
+          <div class="cfg-dist-row">
+            <button type="button" class="cfg-day-btn" onclick="stepMaxDistMeters(-250)">◀</button>
+            <input type="number" id="inMaxDistKm" min="0.25" max="50" step="0.25" value="$maxDistStr" style="flex:1;"/>
+            <button type="button" class="cfg-day-btn" onclick="stepMaxDistMeters(250)">▶</button>
           </div>
         </div>
 
@@ -1778,21 +1808,26 @@ function getDistancesM() {
 }
 
 function updateLineTitleUI() {
-  const kmStr = fmtKmNum(getClampedMaxDistKm());
+  const km = getClampedMaxDistKm();
+  const label = km < 1 ? (Math.round(km * 1000) + ' m') : (fmtKmNum(km) + ' km');
   const hudDist = document.getElementById('btnHudDist');
-  if (hudDist) hudDist.textContent = '📏 ' + kmStr + ' km';
+  if (hudDist) hudDist.textContent = '📏 ' + label;
 }
 
-document.getElementById('mapHintPill').textContent = tr(
-  'Toca mapa: fijar 🎯 Artefacto',
-  'Tap map: set 🎯 Subject'
-);
+function stepMaxDistMeters(deltaM) {
+  const curM = Math.round(getClampedMaxDistKm() * 1000);
+  const nextM = Math.max(250, Math.min(50000, Math.round((curM + deltaM) / 250) * 250));
+  document.getElementById('inMaxDistKm').value = fmtKmNum(nextM / 1000.0);
+  onMaxDistChanged();
+}
+
 document.getElementById('btnSearchToggle').textContent = tr('🔍 Buscar', '🔍 Search');
 document.getElementById('inSearchPlace').placeholder = tr(
   'Buscar monumento, calle, lugar...',
   'Search monument, street, place...'
 );
 document.getElementById('btnFixTarget').textContent = tr('🎯 Fijar artefacto aquí', '🎯 Set subject here');
+document.getElementById('btnOpenPendingMaps').textContent = tr('📍 Abrir en Google Maps', '📍 Open in Google Maps');
 document.getElementById('btnLayerToggle').textContent = tr('🗺️ Callejero', '🗺️ Street');
 document.getElementById('btnHudConfig').textContent = tr('⚙️ Config', '⚙️ Config');
 document.getElementById('btnHudNextRiseGo').textContent = tr('⚡ Ir', '⚡ Go');
@@ -1861,7 +1896,7 @@ function onMaxDistChanged() {
   updateLineTitleUI();
   lastElevations = null;
   userPickedPoint = false;
-  autoJumpNextRisePending = true;
+  autoJumpNextRisePending = false;
   recalculateLine(true);
 }
 
@@ -2015,7 +2050,7 @@ function fmtDistCompact(m) {
 // =========================================================================
 // MAPA LEAFLET (Satélite Esri + Etiquetas / OpenStreetMap) — PANTALLA COMPLETA
 // =========================================================================
-const map = L.map('plannerMap', { zoomControl: true }).setView([subjectLat, subjectLon], 14);
+const map = L.map('plannerMap', { zoomControl: false }).setView([subjectLat, subjectLon], 14);
 
 const esriSat = L.tileLayer(
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -2033,7 +2068,7 @@ const osmLayer = L.tileLayer(
 esriSat.addTo(map);
 esriLabels.addTo(map);
 
-['mapFloatingTop', 'searchBoxWrap', 'pendingPinBar', 'mapBottomHud'].forEach(id => {
+['searchBoxWrap', 'pendingPinBar', 'mapBottomHud'].forEach(id => {
   const el = document.getElementById(id);
   if (el) {
     L.DomEvent.disableClickPropagation(el);
@@ -2157,6 +2192,16 @@ function applyFixedTarget(lat, lon, label, fitBounds) {
 function confirmPendingTarget() {
   if (pendingLat === null || pendingLon === null) return;
   applyFixedTarget(pendingLat, pendingLon, pendingLabel, true);
+}
+
+function openPendingInGoogleMaps() {
+  if (pendingLat === null || pendingLon === null) return;
+  const label = pendingLabel || tr('Punto foto Luna', 'Moon photo spot');
+  if (window.AndroidPlanner && window.AndroidPlanner.openGoogleMaps) {
+    window.AndroidPlanner.openGoogleMaps(pendingLat, pendingLon, label);
+  } else {
+    window.open('https://www.google.com/maps/search/?api=1&query=' + pendingLat.toFixed(6) + ',' + pendingLon.toFixed(6), '_blank');
+  }
 }
 
 map.on('click', (e) => {
@@ -2496,26 +2541,217 @@ function formatHudDateLabel(dateStr) {
   return '📅 ' + shortDay;
 }
 
-function shiftPlannerDay(delta) {
-  autoJumpNextRisePending = false;
-  const curDate = document.getElementById('inDate').value || '$initialDateIso';
-  const p = curDate.split('-').map(Number);
-  const dt = new Date(Date.UTC(p[0] || 2026, (p[1] || 1) - 1, (p[2] || 1) + delta));
-  const nextDate = dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
-  document.getElementById('inDate').value = nextDate;
+let adjacentPassSeq = 0;
 
+function pickBestSpotAlphaForLine(dists, elevations) {
+  const hSubj = (elevations && elevations.length === dists.length + 1) ? elevations[0] : 0;
+  let bestAlpha = null;
+  let bestScore = 99999;
+  let bestIdx = dists.length - 1;
+  let fallbackAlpha = -9999;
+  let fallbackIdx = dists.length - 1;
+
+  for (let i = 0; i < dists.length; i++) {
+    const d = dists[i];
+    const hPt = (elevations && elevations.length === dists.length + 1) ? elevations[i + 1] : 0;
+    const curvDrop = 0.87 * (d * d) / (2 * EARTH_R);
+    const alpha = Math.atan((hSubj - curvDrop - (hPt + 1.6)) / d) * 180.0 / Math.PI;
+    if (alpha > fallbackAlpha) {
+      fallbackAlpha = alpha;
+      fallbackIdx = i;
+    }
+    if (alpha >= -0.75 && alpha <= 35.0) {
+      const score = Math.max(0, alpha) - (i / Math.max(1, dists.length)) * 0.15;
+      if (score < bestScore) {
+        bestScore = score;
+        bestAlpha = alpha;
+        bestIdx = i;
+      }
+    }
+  }
+  if (bestAlpha === null) {
+    return { alpha: fallbackAlpha, idx: fallbackIdx };
+  }
+  return { alpha: bestAlpha, idx: bestIdx };
+}
+
+function refinePassEpochForTarget(coarseEpoch, isRising, targetAlt) {
+  const startT = coarseEpoch - 240 * 60;
+  const endT = coarseEpoch + 240 * 60;
+  let prevAlt = getMoonAltAz(startT, subjectLat, subjectLon).alt;
+  let bestEpoch = null;
+  let bestDist = Infinity;
+
+  for (let t = startT + 60; t <= endT; t += 60) {
+    const alt = getMoonAltAz(t, subjectLat, subjectLon).alt;
+    const crossed = isRising
+      ? (prevAlt < targetAlt && alt >= targetAlt)
+      : (prevAlt > targetAlt && alt <= targetAlt);
+    if (crossed) {
+      const dist = Math.abs(t - coarseEpoch);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestEpoch = t;
+      }
+    }
+    prevAlt = alt;
+  }
+  return bestEpoch;
+}
+
+async function fetchElevationArray(latList, lonList) {
+  const CHUNK = 90;
+  const allElev = [];
+  for (let i = 0; i < latList.length; i += CHUNK) {
+    const cLats = latList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
+    const cLons = lonList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
+    const resp = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + cLats + '&longitude=' + cLons);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    const chunkLen = Math.min(i + CHUNK, latList.length) - i;
+    if (!Array.isArray(json.elevation) || json.elevation.length !== chunkLen) {
+      throw new Error('Bad format');
+    }
+    for (let k = 0; k < json.elevation.length; k++) {
+      allElev.push(Number(json.elevation[k]) || 0);
+    }
+  }
+  return allElev;
+}
+
+async function jumpToAdjacentMoonPass(delta) {
+  const dir = delta >= 0 ? 1 : -1;
+  const seq = ++adjacentPassSeq;
+  autoJumpNextRisePending = false;
+
+  const curDate = document.getElementById('inDate').value || '$initialDateIso';
   let curMins = parseInt(document.getElementById('inTimeSlider').value, 10);
   if (isNaN(curMins)) curMins = 0;
-  // Si venimos de la tarde/noche (barra estirada a la derecha) y pasamos al día siguiente -> 00:00
-  if (delta > 0 && curMins >= 17 * 60) {
-    curMins = 0;
-  } else if (delta < 0 && curMins <= 6 * 60) {
-    curMins = 1439;
+  const curEpoch = localDateTimeToEpochSec(curDate, curMins);
+  const dists = getDistancesM();
+
+  showToast(dir > 0
+    ? tr('🔍 Buscando próxima salida/puesta tras 🎯...', '🔍 Finding next rise/set behind 🎯...')
+    : tr('🔍 Buscando salida/puesta anterior tras 🎯...', '🔍 Finding previous rise/set behind 🎯...'));
+
+  const stepSec = 10 * 60;
+  const maxSteps = 10 * 24 * 6; // 10 días en pasos de 10 min
+  const scanStartEpoch = curEpoch - dir * 4 * 3600;
+  let prevT = scanStartEpoch;
+  let prevAlt = getMoonAltAz(prevT, subjectLat, subjectLon).alt;
+  let fallbackMatch = null;
+
+  for (let step = 1; step <= maxSteps; step++) {
+    if (seq !== adjacentPassSeq) return;
+    const t = scanStartEpoch + dir * step * stepSec;
+    const alt = getMoonAltAz(t, subjectLat, subjectLon).alt;
+
+    const crossedHorizon = (prevAlt < 0.4 && alt >= 0.4) || (prevAlt >= 0.4 && alt < 0.4);
+    prevAlt = alt;
+    if (!crossedHorizon) {
+      prevT = t;
+      continue;
+    }
+
+    // Refinar cruce de 0.4° al minuto exacto
+    const loT = Math.min(prevT, t);
+    const hiT = Math.max(prevT, t);
+    let coarseEpoch = Math.round((loT + hiT) / 2);
+    let mPrev = getMoonAltAz(loT, subjectLat, subjectLon).alt;
+    for (let mt = loT + 60; mt <= hiT; mt += 60) {
+      const mAlt = getMoonAltAz(mt, subjectLat, subjectLon).alt;
+      if ((mPrev < 0.4 && mAlt >= 0.4) || (mPrev >= 0.4 && mAlt < 0.4)) {
+        coarseEpoch = mt;
+        break;
+      }
+      mPrev = mAlt;
+    }
+    prevT = t;
+
+    const isRising = getMoonAltAz(coarseEpoch + 300, subjectLat, subjectLon).alt >
+      getMoonAltAz(coarseEpoch - 300, subjectLat, subjectLon).alt;
+
+    // Evaluar relieve real a lo largo de la línea de disparo de este cruce
+    let evalEpoch = coarseEpoch;
+    let evalElevs = null;
+    let chosenSpot = { alpha: 0, idx: dists.length - 1 };
+
+    for (let pass = 0; pass < 2; pass++) {
+      const pos = getMoonAltAz(evalEpoch, subjectLat, subjectLon);
+      const backAz = (pos.az + 180.0) % 360.0;
+      const latList = [subjectLat];
+      const lonList = [subjectLon];
+      for (let i = 0; i < dists.length; i++) {
+        const dest = destinationPoint(subjectLat, subjectLon, dists[i], backAz);
+        latList.push(dest.lat);
+        lonList.push(dest.lon);
+      }
+      try {
+        evalElevs = await fetchElevationArray(latList, lonList);
+      } catch (_e) {
+        evalElevs = null;
+      }
+      if (seq !== adjacentPassSeq) return;
+
+      chosenSpot = pickBestSpotAlphaForLine(dists, evalElevs);
+      let targetAlt;
+      if (chosenSpot.alpha >= 0.45) {
+        targetAlt = isRising ? (chosenSpot.alpha - 0.15) : (chosenSpot.alpha + 0.15);
+      } else {
+        targetAlt = Math.max(0.1, Math.min(chosenSpot.alpha + 0.55, 0.5));
+      }
+
+      const refined = refinePassEpochForTarget(coarseEpoch, isRising, targetAlt);
+      if (refined === null) {
+        evalEpoch = null;
+        break;
+      }
+      const shifted = Math.abs(refined - evalEpoch) > 15 * 60;
+      evalEpoch = refined;
+      if (!shifted) break;
+    }
+
+    if (evalEpoch === null) {
+      if (!fallbackMatch) {
+        const okDir = (dir > 0 && coarseEpoch > curEpoch + 5 * 60) || (dir < 0 && coarseEpoch < curEpoch - 5 * 60);
+        if (okDir) fallbackMatch = { epoch: coarseEpoch, isRising, elevs: null };
+      }
+      continue;
+    }
+
+    // Evitar quedarnos en el mismo evento actual
+    if (dir > 0 && evalEpoch <= curEpoch + 5 * 60) continue;
+    if (dir < 0 && evalEpoch >= curEpoch - 5 * 60) continue;
+
+    applyAdjacentMoonPassResult(evalEpoch, isRising, evalElevs);
+    return;
   }
-  document.getElementById('inTimeSlider').value = curMins;
-  document.getElementById('inTime').value = fmtTime(curMins);
+
+  if (seq !== adjacentPassSeq) return;
+  if (fallbackMatch) {
+    applyAdjacentMoonPassResult(fallbackMatch.epoch, fallbackMatch.isRising, fallbackMatch.elevs);
+    return;
+  }
+  showToast(tr('Sin paso lunar en los próximos 10 días', 'No lunar pass found within 10 days'));
+}
+
+function applyAdjacentMoonPassResult(epochSec, isRising, preloadedElevs) {
+  const dt = new Date(epochSec * 1000);
+  const newDate = toLocalDateStr(dt);
+  const newMins = Math.max(0, Math.min(1439, dt.getHours() * 60 + dt.getMinutes()));
+  document.getElementById('inDate').value = newDate;
+  document.getElementById('inTimeSlider').value = newMins;
+  document.getElementById('inTime').value = fmtTime(newMins);
+  userPickedPoint = false;
+  lastElevations = (preloadedElevs && preloadedElevs.length === getDistancesM().length + 1) ? preloadedElevs : null;
   syncAutoMoonFromInputs();
-  recalculateLine(false);
+  recalculateLine(true);
+
+  const ph = getMoonPhaseInfo(epochSec);
+  const tag = isRising
+    ? tr('🌔 Subiendo tras 🎯', '🌔 Rising behind 🎯')
+    : tr('🌘 Bajando tras 🎯', '🌘 Setting behind 🎯');
+  showToast(tag + ': ' + formatDateShort(newDate) + ' ' + fmtTime(newMins) + ' · ' + ph.illum + '%');
 }
 
 function applyPreset(kind) {
@@ -2831,6 +3067,10 @@ function drawMapOverlays(moonAz, fitMapBounds) {
       updateBottomHud();
       computeNextRiseBehindTarget();
       renderNextRiseHud();
+      const statusTxt = p.fit.status === 'optimal'
+        ? tr('🟢 Óptimo', '🟢 Optimal')
+        : (p.fit.status === 'close' ? tr('🟡 Cercano', '🟡 Close') : tr('⚪ Desalineado', '⚪ Off-angle'));
+      showPendingTarget(p.lat, p.lon, tr('Punto ', 'Spot ') + fmtDist(p.dist) + ' · ' + statusTxt);
     });
     pointMarkers.push(cm);
   });
@@ -2869,24 +3109,8 @@ async function fetchRealElevations() {
   const latList = [subjectLat, ...currentPoints.map(p => p.lat)];
   const lonList = [subjectLon, ...currentPoints.map(p => p.lon)];
   const expectedLen = currentPoints.length + 1;
-  const CHUNK = 90;
   try {
-    const allElev = [];
-    for (let i = 0; i < latList.length; i += CHUNK) {
-      const cLats = latList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
-      const cLons = lonList.slice(i, i + CHUNK).map(v => v.toFixed(5)).join(',');
-      const resp = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + cLats + '&longitude=' + cLons);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const json = await resp.json();
-      if (seq !== elevFetchSeq) return;
-      const chunkLen = Math.min(i + CHUNK, latList.length) - i;
-      if (!Array.isArray(json.elevation) || json.elevation.length !== chunkLen) {
-        throw new Error('Bad format');
-      }
-      for (let k = 0; k < json.elevation.length; k++) {
-        allElev.push(Number(json.elevation[k]) || 0);
-      }
-    }
+    const allElev = await fetchElevationArray(latList, lonList);
     if (seq !== elevFetchSeq) return;
     if (allElev.length === expectedLen) {
       lastElevations = allElev;

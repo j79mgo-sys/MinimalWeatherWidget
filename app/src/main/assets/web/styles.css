@@ -2668,7 +2668,7 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 }
 .mp-search-box {
   position: absolute;
-  top: 44px;
+  top: 10px;
   left: 8px;
   right: 8px;
   z-index: 650;
@@ -2799,7 +2799,8 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 }
 .mp-pending-coords { font-size: 0.68rem; color: #93C5FD; font-weight: 600; }
 .mp-pending-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 .mp-fix-btn {
@@ -2808,11 +2809,25 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   color: #FFFFFF;
   border: 1px solid #FCA5A5;
   border-radius: 10px;
-  padding: 9px 10px;
-  font-size: 0.82rem;
+  padding: 9px 6px;
+  font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
   text-align: center;
+  line-height: 1.2;
+}
+.mp-open-gmaps-btn {
+  width: 100%;
+  background: #16A34A;
+  color: #FFFFFF;
+  border: 1px solid #86EFAC;
+  border-radius: 10px;
+  padding: 9px 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.2;
 }
 .mp-cancel-pin-btn {
   background: #334155;
@@ -2872,7 +2887,7 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   cursor: pointer;
   flex-shrink: 0;
 }
-.mp-hud-top-row { display: flex; align-items: center; gap: 6px; }
+.mp-hud-status-row { display: flex; align-items: center; }
 .mp-hud-status {
   flex: 1;
   min-width: 0;
@@ -2883,18 +2898,55 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.mp-hud-actions-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
 .mp-hud-btn {
   background: #2563EB;
   color: #FFFFFF;
   border: 1px solid #93C5FD;
-  border-radius: 9px;
-  padding: 5px 9px;
-  font-size: 0.74rem;
+  border-radius: 8px;
+  padding: 5px 4px;
+  font-size: 0.72rem;
   font-weight: 800;
   cursor: pointer;
-  flex-shrink: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.mp-hud-btn.dist-btn { background: #0F766E; border-color: #5EEAD4; }
+.mp-hud-btn.util-btn {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: rgba(148, 163, 184, 0.5);
+  color: #F8FAFC;
+}
+.mp-hud-btn.util-btn.search-active {
+  background: #2563EB;
+  border-color: #60A5FA;
+  color: #FFFFFF;
+}
+.mp-hud-dist-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.mp-hud-dist-btn {
+  flex: 1;
+  background: #0F766E;
+  color: #FFFFFF;
+  border: 1px solid #5EEAD4;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .mp-hud-date-row {
   display: flex;
   align-items: center;
@@ -3271,9 +3323,14 @@ body.dark-theme .mp-cfg-day-btn {
 .mp-chip-btn.active { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
 .mp-inputs-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   margin-top: 8px;
+}
+.mp-cfg-dist-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .mp-field label {
   display: block;
