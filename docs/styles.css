@@ -2799,28 +2799,17 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 }
 .mp-pending-coords { font-size: 0.68rem; color: #93C5FD; font-weight: 600; }
 .mp-pending-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
   gap: 8px;
 }
 .mp-fix-btn {
+  width: 100%;
   background: #DC2626;
   color: #FFFFFF;
   border: 1px solid #FCA5A5;
   border-radius: 10px;
   padding: 9px 10px;
-  font-size: 0.8rem;
-  font-weight: 800;
-  cursor: pointer;
-  text-align: center;
-}
-.mp-fix-photo-btn {
-  background: #0284C7;
-  color: #FFFFFF;
-  border: 1px solid #7DD3FC;
-  border-radius: 10px;
-  padding: 9px 10px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
   text-align: center;
@@ -2905,11 +2894,81 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   cursor: pointer;
   flex-shrink: 0;
 }
-.mp-hud-btn.find-btn { background: #0F766E; border-color: #5EEAD4; }
-.mp-hud-btn.clear-btn { background: #475569; border-color: #94A3B8; padding: 5px 7px; }
-.mp-hud-slider-row { display: flex; align-items: center; gap: 7px; }
-.mp-hud-time-val { font-size: 0.76rem; font-weight: 800; color: #FDE68A; min-width: 40px; }
+.mp-hud-btn.dist-btn { background: #0F766E; border-color: #5EEAD4; }
+.mp-hud-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mp-hud-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mp-hud-day-btn {
+  background: rgba(30, 41, 59, 0.96);
+  color: #E2E8F0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mp-hud-day-btn:active {
+  background: #2563EB;
+  border-color: #93C5FD;
+  color: #FFFFFF;
+}
+.mp-hud-date-pick-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.96);
+  color: #F8FAFC;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  overflow: hidden;
+}
+.mp-hud-date-pick-wrap input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.mp-hud-slider-row { display: flex; align-items: center; gap: 6px; }
+.mp-hud-slider-bound { font-size: 0.64rem; font-weight: 700; color: #94A3B8; flex-shrink: 0; }
+.mp-hud-time-val { font-size: 0.82rem; font-weight: 900; color: #FDE68A; min-width: 44px; text-align: right; }
 .mp-hud-slider-row input[type="range"] { flex: 1; accent-color: #38BDF8; margin: 0; }
+.mp-cfg-date-wrap { display: flex; align-items: center; gap: 4px; flex: 1.3; }
+.mp-cfg-day-btn {
+  background: #F8FAFC;
+  color: #1E293B;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+body.dark-theme .mp-cfg-day-btn {
+  background: #0F172A;
+  color: #E2E8F0;
+  border-color: #334155;
+}
 .mp-config-sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -2952,55 +3011,6 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   font-size: 0.76rem;
   font-weight: 800;
   cursor: pointer;
-}
-.mp-photo-pin {
-  background: #0284C7;
-  color: #FFFFFF;
-  border: 2px solid #FFFFFF;
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-.mp-sight-label {
-  background: rgba(15, 23, 42, 0.92);
-  color: #7DD3FC;
-  border: 1px solid #38BDF8;
-  border-radius: 999px;
-  padding: 2px 7px;
-  font-size: 10.5px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.mp-sight-label.aligned { color: #86EFAC; border-color: #22C55E; }
-.mp-dual-card { border: 1.5px solid #0284C7 !important; }
-.mp-align-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: #F8FAFC;
-  border: 1px solid #CBD5E1;
-  border-radius: 10px;
-  padding: 8px 10px;
-}
-.mp-align-item-info { flex: 1; min-width: 0; }
-.mp-align-item-title { font-size: 0.78rem; font-weight: 800; }
-.mp-align-item-sub { font-size: 0.69rem; color: #64748B; margin-top: 2px; }
-.mp-align-go-btn {
-  background: #2563EB;
-  color: #FFFFFF;
-  border: none;
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  cursor: pointer;
-  flex-shrink: 0;
 }
 .mp-pending-pin {
   background: #0284C7;
@@ -3241,13 +3251,13 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
   margin: 4px 0 7px 0;
 }
 .mp-slider-row input[type="range"] { flex: 1; accent-color: #2563EB; }
-.mp-preset-row, .mp-zoom-pills {
+.mp-preset-row, .mp-dist-presets {
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
   align-items: center;
 }
-.mp-zoom-pills { margin-top: 7px; font-size: 0.72rem; font-weight: 700; color: #64748B; }
+.mp-dist-presets { margin-top: 7px; font-size: 0.72rem; font-weight: 700; color: #64748B; }
 .mp-chip-btn {
   background: #F8FAFC;
   color: #2563EB;
@@ -3373,30 +3383,6 @@ body.dark-theme .moon-planner-cta-sub { color: #CBD5E1; }
 .mp-metric-lbl { font-size: 0.68rem; font-weight: 700; color: #64748B; }
 .mp-metric-val { font-size: 0.8rem; font-weight: 800; margin-top: 2px; }
 .mp-metric-sub { font-size: 0.69rem; color: #64748B; margin-top: 2px; }
-.mp-frame-lbl {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #64748B;
-  margin-bottom: 4px;
-}
-.mp-frame-preview {
-  height: 48px;
-  border-radius: 8px;
-  background: #0B1220;
-  border: 1px solid #334155;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-.mp-frame-moon {
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #FEF9C3, #FACC15 65%, #CA8A04);
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
-}
 .mp-coords-line {
   font-size: 0.72rem;
   color: #64748B;
@@ -3466,8 +3452,7 @@ body.dark-theme .mp-verdict-note,
 body.dark-theme .mp-chip-btn,
 body.dark-theme .mp-plan-mini-btn,
 body.dark-theme .mp-save-plan-box,
-body.dark-theme .mp-saved-plan-item,
-body.dark-theme .mp-align-item {
+body.dark-theme .mp-saved-plan-item {
   background: #0F172A;
   border-color: #334155;
   color: #E2E8F0;
@@ -3497,13 +3482,11 @@ body.dark-theme .mp-phase-pill {
 body.dark-theme .mp-field label,
 body.dark-theme .mp-metric-lbl,
 body.dark-theme .mp-metric-sub,
-body.dark-theme .mp-frame-lbl,
 body.dark-theme .mp-legend-row,
 body.dark-theme .mp-coords-line,
 body.dark-theme .mp-target-name-lbl,
 body.dark-theme .mp-save-plan-summary,
 body.dark-theme .mp-saved-plan-meta,
-body.dark-theme .mp-align-item-sub,
 body.dark-theme #mpElevStatus { color: #94A3B8; }
 
 /* Hoja imprimible / Exportar a PDF del Planificador Foto Luna */
