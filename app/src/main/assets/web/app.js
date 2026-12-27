@@ -163,10 +163,10 @@ function renderWebHelpManual(en) {
       <li><b>⚠️ AEMET Warnings &amp; 💧 Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET alerts, provincial MITECO reservoirs with ≤ 40% pre-alert and ≤ 25% drought alerts based on provincial average, and the 🏞️ national explorer), and hidden outside Spain.</li>
     </ul>
 
-    <h4>4. 🌙 MOON, COMPASS &amp; 🗺️ MOON PHOTO PLANNER</h4>
+    <h4>4. 🌙 MOON, 🗺️ PLANNER &amp; 📷 AR</h4>
     <ul>
+      <li><b>🗺️ Top Planner button</b>: Opening the <b>🌙 Moon</b> module puts the <b>Planner</b> button right at the top (with zoom presets <b>1x–120x</b> including 25x, 50x, 75x, 100x &amp; 120x, landmark search, <b>🎯 Pin</b>, saved plans and <b>PDF</b> export). On the Android app it also includes a live <b>📷 AR camera</b> with Sun calibration and Freeze mode.</li>
       <li><b>🌙 Fullscreen Moon View</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
-      <li><b>🗺️ Moon Photo Map Planner (250 m – 2 km)</b>: Plots shooting spots on the map for your lens zoom (up to <b>120x</b>) in automatic time-slider or manual mode, with place/landmark search, <b>🎯 Pin</b> confirmation, saved plans and <b>PDF</b> export.</li>
       <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
       <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
     </ul>
@@ -211,10 +211,10 @@ function renderWebHelpManual(en) {
       <li><b>⚠️ Avisos AEMET y 💧 Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET, los embalses provinciales (con prealerta ≤ 40% y sequía ≤ 25% según la media provincial) y el explorador nacional (🏞️). Fuera de España se ocultan automáticamente.</li>
     </ul>
 
-    <h4>4. 🌙 LUNA, BRÚJULA Y 🗺️ PLANIFICADOR FOTO LUNA</h4>
+    <h4>4. 🌙 LUNA, 🗺️ PLANIFICADOR Y 📷 RA</h4>
     <ul>
+      <li><b>🗺️ Planificador arriba del todo</b>: Nada más abrir el módulo <b>🌙 Luna</b> tienes el botón <b>Planificador</b> en la parte superior (250 m – 2 km, presets de zoom <b>1x–120x</b> incluyendo 25x, 50x, 75x, 100x y 120x, buscador de monumentos, botón <b>🎯 Fijar</b>, planes guardados y exportación <b>PDF</b>). En la app Android incluye además cámara de <b>📷 Realidad Aumentada (RA)</b> con calibración solar y modo Congelar.</li>
       <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
-      <li><b>🗺️ Planificador Foto Luna en mapa (250 m – 2 km)</b>: Calcula en el mapa la línea de puntos desde donde disparar con tu zoom (hasta <b>120x</b>) en modo automático por hora o manual, con buscador de monumentos/lugares, botón <b>🎯 Fijar</b>, guardado de planes y exportación a <b>PDF</b>.</li>
       <li><b>🧭 Brújula de horizonte</b>: Apunta con el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
       <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
     </ul>
@@ -5128,6 +5128,10 @@ function renderMoonCard(data) {
     : '';
 
   container.innerHTML = `
+    <button type="button" class="moon-top-planner-btn" onclick="openMoonPhotoPlanner('${selectedDateStr}', ${(arcData.nowAz ?? 0).toFixed(1)}, ${(arcData.nowAlt ?? 0).toFixed(1)})">
+      ${tr('🗺️ Planificador', '🗺️ Planner')}
+    </button>
+
     <div class="moon-box">
       <div class="moon-date-bar">
         <button type="button" class="moon-date-nav-btn" onclick="shiftMoonSelectedDate(-1)" aria-label="Previous day">◀</button>
@@ -5166,10 +5170,6 @@ function renderMoonCard(data) {
       <div class="moon-verdict-banner ${bannerClass}" ${bannerClickAttr} style="margin-bottom:0;">
         ${bannerRowsHtml}
       </div>
-      <button type="button" class="moon-planner-cta" onclick="openMoonPhotoPlanner('${selectedDateStr}', ${arcData.nowAzDeg.toFixed(1)}, ${arcData.nowAltDeg.toFixed(1)})">
-        <div class="moon-planner-cta-title">${tr('🗺️ Planificador foto en mapa (250 m – 2 km) →', '🗺️ Moon photo map planner (250 m – 2 km) →')}</div>
-        <div class="moon-planner-cta-sub">${tr('Marca tu objetivo, desliza la hora, ajusta el zoom (hasta 120x), abre los puntos en Google Maps o exporta el plan en PDF.', 'Pin your target, slide the time, set zoom (up to 120x), open spots in Google Maps or export the plan as PDF.')}</div>
-      </button>
     </div>
 
     <div class="moon-box" style="margin-bottom:0;">
@@ -6061,7 +6061,7 @@ function _mpInitStaticLabels() {
   const pillsWrap = document.getElementById('mpZoomPills');
   if (pillsWrap) {
     pillsWrap.innerHTML = `<span>${tr('Zoom:', 'Zoom:')}</span>`;
-    [1, 3, 5, 10, 20, 30, 50, 100, 120].forEach(z => {
+    [1, 2, 5, 10, 25, 50, 75, 100, 120].forEach(z => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'mp-chip-btn';

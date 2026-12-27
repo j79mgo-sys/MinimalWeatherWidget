@@ -457,6 +457,13 @@ object LunarCardHelper {
         }
 
         // Contenedores dinámicos para re-renderizar limpiamente al cambiar de fecha
+        val topPlannerSlot = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        }
         val block1Slot = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
@@ -479,6 +486,7 @@ object LunarCardHelper {
             )
         }
 
+        body.addView(topPlannerSlot)
         body.addView(block1Slot)
         body.addView(block2Slot)
         body.addView(block3Slot)
@@ -544,6 +552,87 @@ object LunarCardHelper {
                 cloudCover = setCloud,
                 moonAzDeg = setAz
             )
+
+            // ============================================================
+            // BARRA SUPERIOR: Botón horizontal alargado "Planificador" + "RA"
+            // ============================================================
+            topPlannerSlot.removeAllViews()
+            val topActionsRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val btnTopPlanner = TextView(context).apply {
+                text = AppLang.tr(context, "🗺️ Planificador", "🗺️ Planner")
+                textSize = 14.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = GradientDrawable().apply {
+                    setColor(if (palette.isDark) Color.parseColor("#2563EB") else Color.parseColor("#2B6CB0"))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), if (palette.isDark) Color.parseColor("#60A5FA") else Color.parseColor("#1D4ED8"))
+                }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(8)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    LunarPhotoPlannerDialog.show(
+                        context = context,
+                        lat = lat,
+                        lon = lon,
+                        initialDate = date,
+                        initialAzDeg = selArc.nowAzDeg,
+                        initialAltDeg = selArc.nowAltDeg
+                    )
+                }
+            }
+            val btnTopAr = TextView(context).apply {
+                text = AppLang.tr(context, "📷 RA", "📷 AR")
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                background = GradientDrawable().apply {
+                    setColor(if (palette.isDark) Color.parseColor("#4F46E5") else Color.parseColor("#4338CA"))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), if (palette.isDark) Color.parseColor("#818CF8") else Color.parseColor("#3730A3"))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val initMin = if (isToday) {
+                        nowZdt.hour * 60 + nowZdt.minute
+                    } else if (selMoon.riseTotalMins in 0..1439) {
+                        selMoon.riseTotalMins
+                    } else {
+                        21 * 60
+                    }
+                    val savedZoom = prefs.getFloat("lunar_planner_zoom_x", 1f).coerceIn(1f, 120f)
+                    LunarArActivity.launch(
+                        context = context,
+                        lat = lat,
+                        lon = lon,
+                        date = date,
+                        minuteOfDay = initMin,
+                        zoomX = if (savedZoom > 10f) 5f else savedZoom
+                    )
+                }
+            }
+            topActionsRow.addView(btnTopPlanner)
+            topActionsRow.addView(btnTopAr)
+            topPlannerSlot.addView(topActionsRow)
 
             // ============================================================
             // BLOQUE 1: Selector de fecha + Elevación + Brújula en vivo
@@ -938,53 +1027,6 @@ object LunarCardHelper {
                 )
             )
 
-            // Acceso al Planificador de alineación lunar en mapa (250 m – 2 km)
-            val plannerBtnCard = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                background = GradientDrawable().apply {
-                    setColor(palette.accentBlueBg)
-                    cornerRadius = dp(10).toFloat()
-                    setStroke(dp(1), palette.accentBlueBorder)
-                }
-                setPadding(dp(10), dp(8), dp(10), dp(8))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(8) }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    LunarPhotoPlannerDialog.show(
-                        context = context,
-                        lat = lat,
-                        lon = lon,
-                        initialDate = date,
-                        initialAzDeg = selArc.nowAzDeg,
-                        initialAltDeg = selArc.nowAltDeg
-                    )
-                }
-            }
-            plannerBtnCard.addView(TextView(context).apply {
-                text = AppLang.tr(
-                    context,
-                    "🗺️ Planificador foto en mapa (250 m – 2 km) →",
-                    "🗺️ Moon photo map planner (250 m – 2 km) →"
-                )
-                textSize = 12.5f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(palette.accentBlue)
-            })
-            plannerBtnCard.addView(TextView(context).apply {
-                text = AppLang.tr(
-                    context,
-                    "Marca tu objetivo, desliza la hora, ajusta el zoom (hasta 120x), abre los puntos en Google Maps o exporta el plan en PDF.",
-                    "Pin your target, slide the time, set zoom (up to 120x), open spots in Google Maps or export the plan as PDF."
-                )
-                textSize = 11f
-                setTextColor(palette.textSecondary)
-                setPadding(0, dp(2), 0, 0)
-            })
-            photoBox.addView(plannerBtnCard)
             block2Slot.addView(photoBox)
 
             // ============================================================

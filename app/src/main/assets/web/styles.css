@@ -2504,6 +2504,32 @@ body.dark-theme .compare-hint { color: #94A3B8; }
 /* =========================================================================
    PLANIFICADOR FOTO LUNA EN MAPA (250 m – 2 km)
    ========================================================================= */
+.moon-top-planner-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: #2B6CB0;
+  border: 1px solid #1D4ED8;
+  color: #FFFFFF;
+  font-size: 0.96rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(43, 108, 176, 0.25);
+}
+.moon-top-planner-btn:active {
+  transform: scale(0.99);
+}
+body.dark-theme .moon-top-planner-btn {
+  background: #2563EB;
+  border-color: #60A5FA;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+
 .moon-planner-cta {
   margin-top: 8px;
   padding: 9px 11px;

@@ -170,6 +170,30 @@ object LunarPhotoPlannerDialog {
                 }
             }
 
+            val btnArHeader = TextView(context).apply {
+                text = AppLang.tr(context, "📷 RA", "📷 AR")
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#7C3AED"))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(5) }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    try {
+                        webView.evaluateJavascript("triggerArCamera()", null)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+
             val btnClose = TextView(context).apply {
                 text = "✕"
                 textSize = 14f
@@ -189,6 +213,7 @@ object LunarPhotoPlannerDialog {
             }
 
             headerBar.addView(tvTitle)
+            headerBar.addView(btnArHeader)
             headerBar.addView(btnPlansHeader)
             headerBar.addView(btnExportHeader)
             headerBar.addView(btnClose)
@@ -333,6 +358,25 @@ object LunarPhotoPlannerDialog {
             prefs.edit()
                 .putString(PREF_SAVED_PLANS, plansJson)
                 .apply()
+        }
+
+        @JavascriptInterface
+        fun openArCamera(lat: Double, lon: Double, dateStr: String, minuteOfDay: Int, zoomX: Double) {
+            webView.post {
+                val parsedDate = try {
+                    LocalDate.parse(dateStr)
+                } catch (_: Exception) {
+                    LocalDate.now()
+                }
+                LunarArActivity.launch(
+                    context = context,
+                    lat = lat,
+                    lon = lon,
+                    date = parsedDate,
+                    minuteOfDay = minuteOfDay.coerceIn(0, 1439),
+                    zoomX = zoomX.toFloat().coerceIn(1f, 120f)
+                )
+            }
         }
 
         @JavascriptInterface
@@ -1589,7 +1633,7 @@ document.getElementById('legendRow').innerHTML =
   '<span>🟡 ' + tr('Cercano (±1,5°)', 'Close (±1.5°)') + '</span>' +
   '<span>⚪ ' + tr('Desalineado', 'Off-angle') + '</span>';
 
-const zoomPresets = [1, 3, 5, 10, 20, 30, 50, 100, 120];
+const zoomPresets = [1, 2, 5, 10, 25, 50, 75, 100, 120];
 const zoomPillsRow = document.getElementById('zoomPillsRow');
 zoomPresets.forEach(z => {
   const b = document.createElement('button');
@@ -2624,6 +2668,17 @@ function restoreAfterPdf() {
   if (floating) floating.style.visibility = 'visible';
   if (pendingBar) pendingBar.style.visibility = 'visible';
   if (zoomCtrl) zoomCtrl.style.visibility = 'visible';
+}
+
+function triggerArCamera() {
+  const dStr = document.getElementById('inDate').value || '$initialDateIso';
+  const tStr = document.getElementById('inTime').value || '21:00';
+  const parts = tStr.split(':');
+  const mins = ((parseInt(parts[0], 10) || 0) * 60) + (parseInt(parts[1], 10) || 0);
+  const z = getClampedZoom();
+  if (window.AndroidPlanner && typeof window.AndroidPlanner.openArCamera === 'function') {
+    window.AndroidPlanner.openArCamera(subjectLat, subjectLon, dStr, mins, z);
+  }
 }
 
 // Listeners de controles (modo Auto con barra horaria)

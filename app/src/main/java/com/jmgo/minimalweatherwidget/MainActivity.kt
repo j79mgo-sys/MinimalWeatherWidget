@@ -1280,12 +1280,12 @@ class MainActivity : ComponentActivity() {
               <li><b>⚠️ Avisos AEMET y 💧 Embalses (España)</b>: En ubicaciones de España se muestran automáticamente los avisos oficiales de AEMET y el estado de embalses provincial (con aviso de prealerta ≤ 40% y sequía ≤ 25% según la media provincial, más acceso a otras provincias). Fuera de España se ocultan automáticamente.</li>
             </ul>
 
-            <h4 style="color:$hColor;">4. 🌙 LUNA, BRÚJULA Y 🗺️ PLANIFICADOR FOTO LUNA</h4>
+            <h4 style="color:$hColor;">4. 🌙 LUNA, 🗺️ PLANIFICADOR Y 📷 REALIDAD AUMENTADA (RA)</h4>
             <ul>
-              <li><b>🌙 Vista Luna a pantalla completa</b>: Disco lunar realista con % exacto de iluminación y orientación, acimut/elevación actuales, gráfico de arco lunar y cuenta atrás (escaneo de 30 días) hacia la próxima ventana óptima.</li>
-              <li><b>🗺️ Planificador Foto Luna en mapa (250 m – 2 km)</b>: Calcula en el mapa la línea de puntos desde donde disparar con tu zoom (hasta <b>120x</b>) en modo automático por hora o manual, con buscador de monumentos/lugares, botón <b>🎯 Fijar</b>, guardado de planes y exportación a <b>PDF</b>.</li>
-              <li><b>🧭 Brújula de horizonte</b>: Apunta el móvil hacia el horizonte para localizar en vivo la dirección de la Luna o su salida/puesta, con guía de calibración en ocho (∞).</li>
-              <li><b>📷 Cámara lunar inteligente</b>: Cruza tu ventana solar/lunar configurable con la nubosidad prevista: <b>📷 ¡Óptima!</b> (&lt;40%), <b>📷⛅</b> (40–74%) o <b>📷☁️</b> (≥75%). Pulsa cualquier evento 📷 para ver nubes por capas, acimutes y crepúsculos.</li>
+              <li><b>🗺️ Planificador y 📷 RA arriba del todo</b>: Nada más abrir el módulo <b>🌙 Luna</b> tienes el acceso directo al <b>Planificador en mapa</b> (250 m – 2 km) y al visor de <b>Realidad Aumentada (RA)</b>.</li>
+              <li><b>📷 Realidad Aumentada (RA) estilo PhotoPills</b>: Superpone sobre tu cámara en vivo el arco y disco real de la Luna y el Sol a escala angular exacta con presets de zoom <b>1x, 2x, 5x, 10x, 25x, 50x, 75x, 100x y 120x</b>, <b>calibración guiada con el Sol</b> (o Luna real), deslizador de fecha/hora en vivo, <b>marco guía de encuadre (📐)</b> y modo <b>❄️ Congelar</b> para probar 25x–120x sin pulso.</li>
+              <li><b>🗺️ Planificador Foto Luna en mapa (250 m – 2 km)</b>: Calcula la línea de disparo con tu zoom (<b>1x–120x</b>), buscador de monumentos/lugares, botón <b>🎯 Fijar</b>, guardado de planes, salto directo a <b>📷 RA</b> y exportación a <b>PDF</b>.</li>
+              <li><b>🌙 Elevación, brújula y ventana fotográfica</b>: Disco lunar realista con % exacto de iluminación, gráfico de elevación, brújula de horizonte (calibración en ∞) y cámara lunar inteligente filtrada por nubosidad (<b>📷 ¡Óptima!</b> &lt;40%, <b>📷⛅</b> 40–74% o <b>📷☁️</b> ≥75%).</li>
             </ul>
 
             <h4 style="color:$hColor;">5. 🏃 DEPORTE AL AIRE LIBRE Y 🌋 TERREMOTOS</h4>
@@ -1335,12 +1335,12 @@ class MainActivity : ComponentActivity() {
               <li><b>⚠️ AEMET Warnings &amp; 💧 Reservoirs (Spain)</b>: Automatically shown for locations in Spain (official AEMET alerts and provincial MITECO reservoirs with ≤ 40% pre-alert and ≤ 25% drought alerts based on provincial average, plus other provinces explorer), and hidden outside Spain.</li>
             </ul>
 
-            <h4 style="color:$hColor;">4. 🌙 MOON, COMPASS &amp; 🗺️ MOON PHOTO PLANNER</h4>
+            <h4 style="color:$hColor;">4. 🌙 MOON, 🗺️ PLANNER &amp; 📷 AUGMENTED REALITY (AR)</h4>
             <ul>
-              <li><b>🌙 Fullscreen Moon View</b>: Realistic lunar disk with exact illumination % and orientation, current azimuth/elevation, elevation arc chart and a 30-day scan countdown to the next optimal photo window.</li>
-              <li><b>🗺️ Moon Photo Map Planner (250 m – 2 km)</b>: Plots shooting spots on the map for your lens zoom (up to <b>120x</b>) in automatic time-slider or manual mode, with place/landmark search, <b>🎯 Pin</b> confirmation, saved plans and <b>PDF</b> export.</li>
-              <li><b>🧭 Horizon Compass</b>: Point your phone toward the horizon to find the Moon's live position or rise/set azimuth, including a figure-8 (∞) calibration guide.</li>
-              <li><b>📷 Smart Moon Camera</b>: Cross-checks your configurable sunrise/sunset window against forecast cloud cover: <b>📷 Optimal!</b> (&lt;40%), <b>📷⛅</b> (40–74%) or <b>📷☁️</b> (≥75%). Tap any 📷 event to inspect cloud layers, azimuths and twilights.</li>
+              <li><b>🗺️ Planner &amp; 📷 AR right at the top</b>: Opening the <b>🌙 Moon</b> module immediately gives you quick top access to the <b>Map Planner</b> (250 m – 2 km) and the live <b>Augmented Reality (AR)</b> camera view.</li>
+              <li><b>📷 PhotoPills-style Augmented Reality (AR)</b>: Overlays the real-scale Moon &amp; Sun arcs and disks over your live camera with zoom presets <b>1x, 2x, 5x, 10x, 25x, 50x, 75x, 100x &amp; 120x</b>, <b>guided Sun calibration</b> (or real Moon), live date/time slider, <b>framing guide box (📐)</b> and <b>❄️ Freeze</b> mode to preview 25x–120x with zero hand shake.</li>
+              <li><b>🗺️ Moon Photo Map Planner (250 m – 2 km)</b>: Plots shooting spots for your lens zoom (<b>1x–120x</b>), place/landmark search, <b>🎯 Pin</b> confirmation, saved plans, direct launch to <b>📷 AR</b> and <b>PDF</b> export.</li>
+              <li><b>🌙 Elevation, compass &amp; photo window</b>: Realistic lunar disk with exact illumination %, elevation arc chart, horizon compass (figure-8 ∞ calibration) and cloud-filtered smart moon camera (<b>📷 Optimal!</b> &lt;40%, <b>📷⛅</b> 40–74% or <b>📷☁️</b> ≥75%).</li>
             </ul>
 
             <h4 style="color:$hColor;">5. 🏃 OUTDOOR SPORTS &amp; 🌋 EARTHQUAKES</h4>
